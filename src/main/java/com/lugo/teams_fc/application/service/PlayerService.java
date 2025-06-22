@@ -2,12 +2,13 @@ package com.lugo.teams_fc.application.service;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
+import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class PlayerService {
@@ -19,20 +20,37 @@ public class PlayerService {
     }
 
     public PlayerDTO save(PlayerDTO dto) {
-        var entity = PlayerMapper.toEntity(dto);
-        var saved = playerRepository.save(entity);
+        Player player = PlayerMapper.toEntity(dto);
+        Player saved = playerRepository.save(player);
         return PlayerMapper.toDTO(saved);
     }
 
-    public Optional<PlayerDTO> findById(Long id) {
-        return playerRepository.findById(id)
-                .map(PlayerMapper::toDTO);
+    public PlayerDTO update(Long id, PlayerDTO dto) {
+        Optional<Player> optionalPlayer = playerRepository.findById(id);
+        if (optionalPlayer.isPresent()) {
+            Player player = PlayerMapper.toEntity(dto);
+            player.setId(id); // aseguramos que mantiene el ID original
+            Player updated = playerRepository.save(player);
+            return PlayerMapper.toDTO(updated);
+        }
+        throw new RuntimeException("Jugador no encontrado con id: " + id);
     }
 
     public List<PlayerDTO> findAll() {
-        return playerRepository.findAll().stream()
-                .map(PlayerMapper::toDTO)
-                .collect(Collectors.toList());
+        List<PlayerDTO> result = new ArrayList<>();
+        List<Player> players = playerRepository.findAll();
+        for (Player player : players) {
+            result.add(PlayerMapper.toDTO(player));
+        }
+        return result;
+    }
+
+    public PlayerDTO findById(Long id) {
+        Optional<Player> playerOpt = playerRepository.findById(id);
+        if (playerOpt.isPresent()) {
+            return PlayerMapper.toDTO(playerOpt.get());
+        }
+        throw new RuntimeException("Jugador no encontrado con id: " + id);
     }
 
     public void delete(Long id) {
@@ -40,8 +58,19 @@ public class PlayerService {
     }
 
     public Optional<PlayerDTO> findByUsername(String username) {
-        return playerRepository.findByUserName(username)
-                .map(PlayerMapper::toDTO);
+        Optional<Player> player = playerRepository.findByUserName(username);
+        if (player.isPresent()) {
+            return Optional.of(PlayerMapper.toDTO(player.get()));
+        }
+        return Optional.empty();
     }
 
+    public List<PlayerDTO> searchByUsernameOrName(String query) {
+        List<Player> players = playerRepository.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(query, query);
+        List<PlayerDTO> dtos = new ArrayList<>();
+        for (Player p : players) {
+            dtos.add(PlayerMapper.toDTO(p));
+        }
+        return dtos;
+    }
 }
