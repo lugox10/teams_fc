@@ -12,7 +12,7 @@ public class PersonalDataMapper {
                 dto.email(),
                 dto.password(),
                 dto.barrioResidencia(),
-                dto.contactoEmergencia(),
+                dto.telefonoEmergencia (),
                 dto.edad(),
                 dto.eps()
         );

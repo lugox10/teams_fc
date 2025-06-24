@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.config;
 
 import com.lugo.teams_fc.domain.model.*;
-import com.lugo.teams_fc.domain.repository.PlayerRepository;
+import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,11 +20,11 @@ public class AdminInitializer {
 
                 PersonalData personalData = new PersonalData(
                         "Calle 123",
-                        300123456,
+                        "300123456",
                         "admin@example.com",
                         new BCryptPasswordEncoder().encode("admin123"),
                         "Centro",
-                        310514772,
+                        "310514772",
                         40,
                         "SaludTotal"
                 );

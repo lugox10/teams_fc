@@ -57,7 +57,7 @@ public class AuthController {
                 dto.personalData().email(),
                 encodedPassword,
                 dto.personalData().barrioResidencia(),
-                dto.personalData().contactoEmergencia(),
+                dto.personalData().telefonoEmergencia(),
                 dto.personalData().edad(),
                 dto.personalData().eps()
         );

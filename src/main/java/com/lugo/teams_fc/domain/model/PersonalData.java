@@ -12,11 +12,11 @@ import lombok.NoArgsConstructor;
 public class PersonalData {
 
     private String direccion;
-    private int telefono;
+    private String telefono;
     private String email;
     private String password;
     private String barrioResidencia;
-    private int contactoEmergencia;
+    private String contactoEmergencia;
     private int edad;
     private String eps;
 }

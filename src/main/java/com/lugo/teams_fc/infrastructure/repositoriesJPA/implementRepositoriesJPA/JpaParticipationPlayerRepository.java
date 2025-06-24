@@ -1,0 +1,47 @@
+// JpaParticipationRepository.java
+package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJPA;
+
+import com.lugo.teams_fc.domain.model.ParticipationPlayer;
+import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
+import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataParticipationPlayerRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class JpaParticipationPlayerRepository implements ParticipationPlayerRepository {
+
+    private final DataParticipationPlayerRepository springDataRepo;
+
+    public JpaParticipationPlayerRepository (DataParticipationPlayerRepository springDataRepo) {
+        this.springDataRepo = springDataRepo;
+    }
+
+    @Override
+    public ParticipationPlayer findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId) {
+        return springDataRepo.findByJugadorIdAndEncuentroId(jugadorId, encuentroId);
+    }
+
+    @Override
+    public ParticipationPlayer save (ParticipationPlayer participation) {
+        return springDataRepo.save(participation);
+    }
+
+    @Override
+    public Optional<ParticipationPlayer> findById (Long id) {
+        return springDataRepo.findById(id);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findByJugadorId (Long jugadorId) {
+        return springDataRepo.findByJugadorId(jugadorId);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findByEncuentroId (Long encuentroId) {
+        return springDataRepo.findByEncuentroId(encuentroId);
+    }
+
+
+}

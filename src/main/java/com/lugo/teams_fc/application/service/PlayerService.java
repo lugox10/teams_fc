@@ -3,7 +3,7 @@ package com.lugo.teams_fc.application.service;
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
 import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.domain.repository.PlayerRepository;
+import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

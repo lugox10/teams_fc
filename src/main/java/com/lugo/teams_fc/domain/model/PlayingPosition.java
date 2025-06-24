@@ -4,6 +4,7 @@ public enum PlayingPosition {
     ARQUERO,
     DEFENSA,
     MEDIOCAMPISTA,
+    VOLANTE,
     THE_BEST_PLAYER,
     DELANTERO
 }
