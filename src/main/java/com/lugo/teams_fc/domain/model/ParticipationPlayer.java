@@ -17,7 +17,7 @@ public class ParticipationPlayer {
     private Long id;
 
     private boolean asistenciaConfirmada;
-    private boolean esArquero;
+    private boolean fueArquero;
 
     @Enumerated(EnumType.STRING)
     private PlayingPosition posicionDeJuego;

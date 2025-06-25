@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.domain.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -13,6 +14,7 @@ public class PersonalData {
 
     private String direccion;
     private String telefono;
+    @Column (name = "email", unique = true, nullable = false)
     private String email;
     private String password;
     private String barrioResidencia;

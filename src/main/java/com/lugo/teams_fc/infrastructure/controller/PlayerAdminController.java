@@ -7,6 +7,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/admin/players")
@@ -35,7 +36,7 @@ public class PlayerAdminController {
     }
 
     @GetMapping("/{id}")
-    public PlayerDTO getPlayerById(@PathVariable Long id) {
+    public Optional<PlayerDTO> getPlayerById(@PathVariable Long id) {
         return playerService.findById(id);
     }
 

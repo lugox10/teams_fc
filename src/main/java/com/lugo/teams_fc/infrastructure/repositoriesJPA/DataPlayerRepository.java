@@ -11,4 +11,5 @@ public interface DataPlayerRepository extends JpaRepository<Player, Long> {
     boolean existsByUserName(String userName);
     List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(String userName, String name);
 
+
 }

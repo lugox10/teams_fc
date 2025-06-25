@@ -19,7 +19,9 @@ public class Player {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(name = "username", unique = true, nullable = false)
     private String userName;
+
     private String name;
     private String lastName;
     private String photo;

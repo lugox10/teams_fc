@@ -10,7 +10,7 @@ public class ParticipationPlayerMapper {
 
         dto.setId(participacion.getId());
         dto.setAsistenciaConfirmada(participacion.isAsistenciaConfirmada());
-        dto.setEsArquero (participacion.isEsArquero());
+        dto.setFueArquero (participacion.isFueArquero());
         dto.setPosicionJugó(participacion.getPosicionDeJuego ());
         dto.setGolesMarcados(participacion.getGolesMarcados());
         dto.setAsistencias(participacion.getAsistencias());
