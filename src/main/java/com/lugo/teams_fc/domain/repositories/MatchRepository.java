@@ -1,3 +1,4 @@
+// MatchRepository.java
 package com.lugo.teams_fc.domain.repositories;
 
 import com.lugo.teams_fc.domain.model.Match;
@@ -8,15 +9,15 @@ import java.util.Optional;
 
 public interface MatchRepository {
 
-        Match save(Match match);
-        Optional<Match> findById(Long id);
-        Optional<Match> findByFecha(LocalDate fecha);
-        Optional<Match> findCurrentWeekMatch(LocalDate startOfWeek, LocalDate endOfWeek);
-        List<Match> findAll(); // Asegúrate de tenerlo para listar encuentros
+    Match save(Match match);
 
-    Optional<Match> findCurrentWeekMatch2 (LocalDate startOfWeek, LocalDate endOfWeek);
+    Optional<Match> findById(Long id);
 
-    void deleteById(Long id); // Para eliminar un encuentro
+    Optional<Match> findByFecha(LocalDate fecha);
 
+    Optional<Match> findMatchesInWeek(LocalDate start, LocalDate end);
 
+    List<Match> findAll();
+
+    void deleteById(Long id);
 }

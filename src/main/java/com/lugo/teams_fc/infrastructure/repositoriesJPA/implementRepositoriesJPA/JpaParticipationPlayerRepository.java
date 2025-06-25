@@ -19,8 +19,8 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     }
 
     @Override
-    public ParticipationPlayer findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId) {
-        return springDataRepo.findByJugadorIdAndEncuentroId(jugadorId, encuentroId);
+    public Optional<ParticipationPlayer> findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId) {
+        return Optional.ofNullable (springDataRepo.findByJugadorIdAndEncuentroId (jugadorId, encuentroId));
     }
 
     @Override

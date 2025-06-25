@@ -8,7 +8,7 @@ public class MatchMapper {
     public static MatchDTO toDto(Match match) {
         MatchDTO dto = new MatchDTO();
         dto.setFecha(match.getFecha());
-        dto.setJornada(match.getJornada());
+        dto.setJornada (match.getJornada ());
         dto.setEstado(match.getEstado());
         dto.setUbicacion(match.getUbicacion());
         dto.setTipoDeCancha(match.getTipoDeCancha());

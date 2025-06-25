@@ -1,8 +1,6 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
-import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.security.JwtUtil;
+import com.lugo.teams_fc.application.service.serviceImpl.PlayerService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -11,7 +9,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.*;
 

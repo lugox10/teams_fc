@@ -1,12 +1,13 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.application.service.serviceImpl.PlayerService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/admin/players")
@@ -35,7 +36,7 @@ public class PlayerAdminController {
     }
 
     @GetMapping("/{id}")
-    public PlayerDTO getPlayerById(@PathVariable Long id) {
+    public Optional<PlayerDTO> getPlayerById(@PathVariable Long id) {
         return playerService.findById(id);
     }
 
@@ -43,4 +44,5 @@ public class PlayerAdminController {
     public List<PlayerDTO> searchPlayers(@RequestParam("q") String query) {
         return playerService.searchByUsernameOrName(query);
     }
+
 }

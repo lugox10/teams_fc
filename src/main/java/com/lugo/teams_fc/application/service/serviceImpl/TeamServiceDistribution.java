@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service;
+package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.domain.model.Team;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
@@ -10,11 +10,11 @@ import java.util.List;
 @Service
 public class TeamServiceDistribution {
 
-    public int contarPorPosicion(Team equipo, PlayingPosition posicion) {
+    public int contarPorPosicion(Team equipo,  PlayingPosition posicionDeJuego) {
         int contador = 0;
         List<ParticipationPlayer> participaciones = equipo.getParticipaciones();
         for (ParticipationPlayer participo : participaciones) {
-            if (participo.getPosicionDeJuego () == posicion) {
+            if (participo.getPosicionDeJuego () == posicionDeJuego) {
                 contador++;
             }
         }
@@ -36,7 +36,7 @@ public class TeamServiceDistribution {
         int contador = 0;
         for (ParticipationPlayer participo: equipo.getParticipaciones()) {
             PlayingPosition pos = participo.getPosicionDeJuego ();
-            if (pos == PlayingPosition.VOLANTE || pos == PlayingPosition.THE_BEST_PLAYER || pos == PlayingPosition.DELANTERO) {
+            if (pos == PlayingPosition.MEDIOCAMPISTA || pos == PlayingPosition.THE_BEST_PLAYER || pos == PlayingPosition.DELANTERO) {
                 contador++;
             }
         }

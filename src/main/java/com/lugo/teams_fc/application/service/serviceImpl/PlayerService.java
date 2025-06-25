@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service;
+package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
@@ -45,10 +45,10 @@ public class PlayerService {
         return result;
     }
 
-    public PlayerDTO findById(Long id) {
+    public Optional<PlayerDTO> findById(Long id) {
         Optional<Player> playerOpt = playerRepository.findById(id);
         if (playerOpt.isPresent()) {
-            return PlayerMapper.toDTO(playerOpt.get());
+            return Optional.of (PlayerMapper.toDTO (playerOpt.get ()));
         }
         throw new RuntimeException("Jugador no encontrado con id: " + id);
     }
@@ -73,4 +73,6 @@ public class PlayerService {
         }
         return dtos;
     }
+
+
 }

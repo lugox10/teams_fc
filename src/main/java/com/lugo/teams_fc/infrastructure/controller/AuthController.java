@@ -3,7 +3,7 @@ package com.lugo.teams_fc.infrastructure.controller;
 import com.lugo.teams_fc.domain.model.RoleType;
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.dto.LoginRequest;
-import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.application.service.serviceImpl.PlayerService;
 import com.lugo.teams_fc.security.JwtUtil;
 import jakarta.validation.Valid;
 import org.springframework.security.authentication.*;
@@ -48,6 +48,10 @@ public class AuthController {
 
     @PostMapping("/register")
     public PlayerDTO register(@Valid @RequestBody PlayerDTO dto) {
+        if (playerService.findAll().stream()
+                .anyMatch(p -> p.userName().equals(dto.userName()))) {
+            throw new RuntimeException("El nombre de usuario ya está en uso");
+        }
         var encodedPassword = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
                 .encode(dto.personalData().password());
 
