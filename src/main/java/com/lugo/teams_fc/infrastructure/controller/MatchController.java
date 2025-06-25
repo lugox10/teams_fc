@@ -1,120 +1,64 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.MatchDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
-import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
 import com.lugo.teams_fc.application.service.MatchService;
-import com.lugo.teams_fc.application.service.TeamService;
 import com.lugo.teams_fc.domain.model.Match;
-import com.lugo.teams_fc.domain.model.ParticipationPlayer;
-import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.domain.repositories.MatchRepository;
-import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
-import com.lugo.teams_fc.domain.repositories.PlayerRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/encuentros")
 public class MatchController {
 
     private final MatchService matchService;
-    private final TeamService teamService;
-    private final PlayerRepository playerRepository;
-    private final ParticipationPlayerRepository participationRepository;
-    private final MatchRepository matchRepository;
 
-    public MatchController(
-            MatchService matchService,
-            TeamService teamService,
-            PlayerRepository playerRepository,
-            ParticipationPlayerRepository participationRepository,
-            MatchRepository matchRepository
-    ) {
+    public MatchController(MatchService matchService) {
         this.matchService = matchService;
-        this.teamService = teamService;
-        this.playerRepository = playerRepository;
-        this.participationRepository = participationRepository;
-        this.matchRepository = matchRepository;
     }
 
-    // ✅ Público: ver o crear el match del día
+    // 🟢 Público: Ver encuentro de hoy
     @GetMapping("/actual")
     public Match verEncuentroActual() {
-        return matchService.obtenerOCrearEncuentroDeHoy();
+        return matchService.obtenerEncuentroDeHoy()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aún no hay un encuentro programado para hoy"));
     }
 
-    // 🔒 Solo admin: crear un nuevo match
+    // 🛡️ Solo Admin: Crear nuevo encuentro para una fecha elegida
     @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/nuevo")
+    @PostMapping("/actual")
     public Match crearNuevoEncuentro(@RequestBody MatchDTO dto) {
         return matchService.crearEncuentro(dto);
     }
-
-    // ✅ Público: confirmar participación y asignación automática
-    @PostMapping("/confirmar/{userName}")
-    public ParticipationPlayerDTO confirmarParticipacion(@PathVariable String userName) {
-        teamService.asignarJugadorAlEncuentroDeHoy(userName);
-
-        Match match = matchService.obtenerOCrearEncuentroDeHoy();
-        Player jugador = playerRepository.findByUserName(userName)
-                .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
-
-        for (ParticipationPlayer p : participationRepository.findByJugadorId(jugador.getId())) {
-            if (p.getEncuentro().getId().equals(match.getId())) {
-                return ParticipationPlayerMapper.toDTO(p);
-            }
-        }
-
-        throw new RuntimeException("No se pudo registrar la participación");
+//revizar este metod ojo
+    // 🛡️ Solo Admin: Cerrar el encuentro actual
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/actual/cerrar")
+    public Match cerrarEncuentroActual() {
+        return matchService.cerrarEncuentroDeHoy();
     }
 
-    // ✅ Público: listar todos los encuentros históricos
+    // ✅ Extra: Todos los encuentros
     @GetMapping
     public List<Match> listarTodosLosEncuentros() {
-        return matchRepository.findAll();
+        return matchService.obtenerTodosLosEncuentros();
     }
 
-    // ✅ Público: ver participantes de un encuentro específico
-    @GetMapping("/{id}/participantes")
-    public List<ParticipationPlayerDTO> listarParticipantes(@PathVariable Long id) {
-        List<ParticipationPlayer> lista = participationRepository.findByEncuentroId(id);
-        return lista.stream()
-                .map(ParticipationPlayerMapper::toDTO)
-                .collect(Collectors.toList());
-    }
-
-    // 🔒 Solo admin: actualizar un match
+    // ✅ Extra: Actualizar cualquier encuentro por ID
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public Match actualizarEncuentro(@PathVariable Long id, @RequestBody MatchDTO dto) {
-        Optional<Match> existente = matchRepository.findById(id);
-        if (existente.isPresent()) {
-            Match match = existente.get();
-            match.setFecha(dto.getFecha());
-            match.setJornada(dto.getJornada());
-            match.setEstado(dto.getEstado());
-            match.setUbicacion(dto.getUbicacion());
-            match.setTipoDeCancha(dto.getTipoDeCancha());
-            match.setDuracion(dto.getDuracion());
-            match.setClima(dto.getClima());
-            return matchRepository.save(match);
-        } else {
-            throw new RuntimeException("Encuentro no encontrado con ID: " + id);
-        }
+        return matchService.actualizarEncuentro(id, dto);
     }
 
-    // 🔒 Solo admin: eliminar un encuentro
+    // ✅ Extra: Eliminar encuentro por ID
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminarEncuentro(@PathVariable Long id) {
-        if (!matchRepository.findById(id).isPresent()) {
-            throw new RuntimeException("No se encontró el encuentro con ID: " + id);
-        }
-        matchRepository.deleteById(id);
+        matchService.eliminarEncuentro(id);
     }
 }

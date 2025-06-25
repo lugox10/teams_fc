@@ -1,9 +1,11 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.application.service.serviceImpl.PlayerService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,26 +22,58 @@ public class PlayerUserController {
         this.playerService = playerService;
     }
 
-    // Ver su propio perfil
-    @GetMapping("/profile/{username}")
-    public PlayerDTO getOwnProfile(@PathVariable String username) {
-        Optional<PlayerDTO> playerOpt = playerService.findByUsername(username);
-        if (playerOpt.isPresent()) {
-            return playerOpt.get();
-        } else {
+    //ok
+    @GetMapping("/perfil")
+    public PlayerDTO obtenerPerfilPropio(@AuthenticationPrincipal UserDetails userDetails) {
+        return playerService.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
+    }
+//funciona ok
+    @PutMapping("/actualizarPerfilPropio")
+    public PlayerDTO actualizarPerfilPropio(
+            @Valid @RequestBody PlayerDTO dto,
+            @AuthenticationPrincipal UserDetails userDetails) {
+
+        String usernameFromToken = userDetails.getUsername();
+
+        // Buscar al jugador por username (el del token, no el del body)
+        Optional<PlayerDTO> jugador = playerService.findByUsername(usernameFromToken);
+
+        if (jugador.isEmpty()) {
             throw new RuntimeException("Jugador no encontrado");
         }
+
+        PlayerDTO actual = jugador.get();
+
+        // Validar que el username del body no fue modificado
+        if (!dto.userName().equalsIgnoreCase(actual.userName())) {
+            throw new RuntimeException("No puedes cambiar tu nombre de usuario");
+        }
+        if (dto.personalData().password() != null && !dto.personalData().password().isBlank()) {
+            throw new RuntimeException("No puedes actualizar la contraseña desde este endpoint");
+        }
+        // Crear un nuevo DTO con los campos originales que no deben cambiar
+        PlayerDTO dtoSeguro = new PlayerDTO(
+                actual.id(),                           // mantener ID original
+                actual.userName(),                     // asegurar username
+                dto.name(),                            // permitir cambiar el nombre
+                dto.lastName(),
+                dto.photo(),
+                dto.playingPosition(),
+                dto.personalData(),
+                actual.registrationDate(),             // no permitir cambiar fecha
+                actual.role()                          // no permitir cambiar rol
+        );
+
+        return playerService.update(actual.id(), dtoSeguro);
     }
 
-    // Actualizar su propio perfil
-    @PutMapping("/{id}")
-    public PlayerDTO updateOwnProfile(@PathVariable Long id, @Valid @RequestBody PlayerDTO dto) {
-        return playerService.update(id, dto);
-    }
-
-    // Buscar otros jugadores por nombre o username
-    @GetMapping("/search")
-    public List<PlayerDTO> searchPlayers(@RequestParam("q") String query) {
-        return playerService.searchByUsernameOrName(query);
+//ok
+    @GetMapping("/buscar")
+    public List<PlayerDTO> buscarJugadores(@RequestParam("q") String query) {
+        if (query == null || query.trim().length() < 2) {
+            throw new IllegalArgumentException("La búsqueda debe tener al menos 2 caracteres.");
+        }
+        return playerService.searchByUsernameOrName(query.trim());
     }
 }

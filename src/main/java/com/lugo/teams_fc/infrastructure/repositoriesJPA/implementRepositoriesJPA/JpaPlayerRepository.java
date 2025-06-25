@@ -48,8 +48,13 @@ public class JpaPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(String userName, String name) {
-        return springDataRepo.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(userName, name);
+    public List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            String userName,
+            String name,
+            String lastName
+    ) {
+        return springDataRepo.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                userName, name, lastName
+        );
     }
-
 }

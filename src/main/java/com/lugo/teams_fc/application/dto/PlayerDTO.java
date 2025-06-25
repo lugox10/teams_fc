@@ -1,16 +1,23 @@
 package com.lugo.teams_fc.application.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import com.lugo.teams_fc.domain.model.RoleType;
+import jakarta.persistence.Column;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.*;
 
 import java.time.LocalDateTime;
+
+
 
 public record PlayerDTO(
         Long id,
 
+        @Size(min = 4, max = 15)
         @NotBlank(message = "Username es obligatorio")
+
         String userName,
 
         @NotBlank(message = "Name es obligatorio")
@@ -29,9 +36,9 @@ public record PlayerDTO(
         @NotNull(message = "PersonalData es obligatorio")
         PersonalDataDTO personalData,
 
+        @Column (name = "registration_date")
         LocalDateTime registrationDate,
 
-        @NotNull(message = "Rol es obligatorio")
         RoleType role
 ) {
     public PlayerDTO withId(Long newId) {
@@ -60,5 +67,9 @@ public record PlayerDTO(
                 this.registrationDate,
                 this.role
         );
+    }
+
+    public String getUserName () {
+        return userName.toLowerCase().toUpperCase ();
     }
 }

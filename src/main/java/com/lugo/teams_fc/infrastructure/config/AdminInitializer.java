@@ -15,7 +15,7 @@ public class AdminInitializer {
     @Bean
     public CommandLineRunner createAdmin(PlayerRepository repository) {
         return args -> {
-            String username = "admin";
+            String username = "andreslugo";
             if (repository.findAll().stream().noneMatch(p -> p.getUserName().equals(username))) {
 
                 PersonalData personalData = new PersonalData(

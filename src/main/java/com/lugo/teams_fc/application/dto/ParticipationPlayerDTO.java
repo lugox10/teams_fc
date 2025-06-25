@@ -8,7 +8,7 @@ public class ParticipationPlayerDTO {
 
     private Long id;
     private boolean asistenciaConfirmada;
-    private boolean esArquero;
+    private boolean fueArquero;
     private PlayingPosition posicionJugó;
     private int golesMarcados;
     private int asistencias;

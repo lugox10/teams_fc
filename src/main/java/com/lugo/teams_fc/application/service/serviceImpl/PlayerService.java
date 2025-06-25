@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service;
+package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
@@ -29,7 +29,7 @@ public class PlayerService {
         Optional<Player> optionalPlayer = playerRepository.findById(id);
         if (optionalPlayer.isPresent()) {
             Player player = PlayerMapper.toEntity(dto);
-            player.setId(id); // aseguramos que mantiene el ID original
+            player.setId(id);
             Player updated = playerRepository.save(player);
             return PlayerMapper.toDTO(updated);
         }
@@ -45,12 +45,9 @@ public class PlayerService {
         return result;
     }
 
-    public PlayerDTO findById(Long id) {
+    public Optional<PlayerDTO> findById(Long id) {
         Optional<Player> playerOpt = playerRepository.findById(id);
-        if (playerOpt.isPresent()) {
-            return PlayerMapper.toDTO(playerOpt.get());
-        }
-        throw new RuntimeException("Jugador no encontrado con id: " + id);
+        return playerOpt.map(PlayerMapper::toDTO);
     }
 
     public void delete(Long id) {
@@ -59,18 +56,17 @@ public class PlayerService {
 
     public Optional<PlayerDTO> findByUsername(String username) {
         Optional<Player> player = playerRepository.findByUserName(username);
-        if (player.isPresent()) {
-            return Optional.of(PlayerMapper.toDTO(player.get()));
-        }
-        return Optional.empty();
+        return player.map(PlayerMapper::toDTO);
     }
 
     public List<PlayerDTO> searchByUsernameOrName(String query) {
-        List<Player> players = playerRepository.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(query, query);
-        List<PlayerDTO> dtos = new ArrayList<>();
-        for (Player p : players) {
-            dtos.add(PlayerMapper.toDTO(p));
+        List<Player> resultados = playerRepository
+                .findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(query, query, query);
+
+        List<PlayerDTO> jugadores = new ArrayList<>();
+        for (Player jugador : resultados) {
+            jugadores.add(PlayerMapper.toDTO(jugador));
         }
-        return dtos;
+        return jugadores;
     }
 }

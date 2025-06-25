@@ -1,4 +1,3 @@
-// JpaMatchRepository.java
 package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJPA;
 
 import com.lugo.teams_fc.domain.model.Match;
@@ -20,23 +19,13 @@ public class JpaMatchRepository implements MatchRepository {
     }
 
     @Override
-    public Match save (Match match) {
+    public Match save(Match match) {
         return springDataRepo.save(match);
     }
 
     @Override
-    public Optional<Match> findById (Long id) {
+    public Optional<Match> findById(Long id) {
         return springDataRepo.findById(id);
-    }
-
-    @Override
-    public Optional<Match> findCurrentWeekMatch (LocalDate startOfWeek, LocalDate endOfWeek) {
-        return springDataRepo.findFirstByFechaBetweenOrderByFechaDesc(startOfWeek, endOfWeek);
-    }
-
-    @Override
-    public List<Match> findAll () {
-        return List.of ();
     }
 
     @Override
@@ -45,14 +34,17 @@ public class JpaMatchRepository implements MatchRepository {
     }
 
     @Override
-    public Optional<Match> findCurrentWeekMatch2 (LocalDate startOfWeek, LocalDate endOfWeek) {
-        return springDataRepo.findCurrentWeekMatch(startOfWeek, endOfWeek);
+    public Optional<Match> findMatchesInWeek(LocalDate start, LocalDate end) {
+        return springDataRepo.findCurrentWeekMatch(start, end);
+    }
+
+    @Override
+    public List<Match> findAll() {
+        return springDataRepo.findAll();
     }
 
     @Override
     public void deleteById(Long id) {
         springDataRepo.deleteById(id);
     }
-
-
 }

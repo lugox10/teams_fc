@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.domain.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -19,12 +20,16 @@ public class Player {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @NotNull
+    @Column(name = "username", unique = true, nullable = false)
     private String userName;
+    @NotNull
     private String name;
     private String lastName;
     private String photo;
 
     @Enumerated(EnumType.STRING)
+    @NotNull
     private PlayingPosition playingPosition;
 
     @Embedded

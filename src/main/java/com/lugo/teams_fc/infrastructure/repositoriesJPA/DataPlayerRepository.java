@@ -7,8 +7,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DataPlayerRepository extends JpaRepository<Player, Long> {
-    Optional<Player> findByUserName(String userName);
-    boolean existsByUserName(String userName);
-    List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(String userName, String name);
 
+    Optional<Player> findByUserName(String userName);
+
+    boolean existsByUserName(String userName);
+
+    List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            String userName,
+            String name,
+            String lastName
+    );
 }

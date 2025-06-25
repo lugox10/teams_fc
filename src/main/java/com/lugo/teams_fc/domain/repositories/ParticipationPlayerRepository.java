@@ -6,14 +6,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ParticipationPlayerRepository {
-    ParticipationPlayer save (ParticipationPlayer participation);
+    ParticipationPlayer save(ParticipationPlayer participation);
 
-    Optional<ParticipationPlayer> findById (Long id);
+    Optional<ParticipationPlayer> findById(Long id);
 
-    List<ParticipationPlayer> findByJugadorId (Long jugadorId);
+    List<ParticipationPlayer> findByJugadorId(Long jugadorId);
 
-    List<ParticipationPlayer> findByEncuentroId (Long encuentroId);
+    List<ParticipationPlayer> findByEncuentroId(Long encuentroId);
 
-    ParticipationPlayer findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
-
+    Optional<ParticipationPlayer> findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
 }
