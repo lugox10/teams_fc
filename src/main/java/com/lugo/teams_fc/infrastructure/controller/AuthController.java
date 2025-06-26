@@ -2,8 +2,10 @@ package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.domain.model.RoleType;
 import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.application.dto.LoginRequest;
+import com.lugo.teams_fc.application.service.serviceImpl.PlayerService;
 import com.lugo.teams_fc.security.JwtUtil;
+import jakarta.validation.Valid;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.*;
@@ -25,14 +27,14 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Map<String, String> login(@RequestBody Map<String, String> credentials) {
+    public Map<String, String> login(@Valid @RequestBody LoginRequest request) {
         try {
             var auth = new UsernamePasswordAuthenticationToken(
-                    credentials.get("username"), credentials.get("password"));
+                    request.username(), request.password());
             authManager.authenticate(auth);
 
             var player = playerService.findAll().stream()
-                    .filter(p -> p.userName().equals(credentials.get("username")))
+                    .filter(p -> p.userName().equals(request.username()))
                     .findFirst()
                     .orElseThrow();
 
@@ -43,8 +45,13 @@ public class AuthController {
         }
     }
 
+
     @PostMapping("/register")
-    public PlayerDTO register(@RequestBody PlayerDTO dto) {
+    public PlayerDTO register(@Valid @RequestBody PlayerDTO dto) {
+        if (playerService.findAll().stream()
+                .anyMatch(p -> p.userName().equals(dto.userName()))) {
+            throw new RuntimeException("El nombre de usuario ya está en uso");
+        }
         var encodedPassword = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
                 .encode(dto.personalData().password());
 
@@ -54,7 +61,7 @@ public class AuthController {
                 dto.personalData().email(),
                 encodedPassword,
                 dto.personalData().barrioResidencia(),
-                dto.personalData().contactoEmergencia(),
+                dto.personalData().telefonoEmergencia(),
                 dto.personalData().edad(),
                 dto.personalData().eps()
         );
@@ -68,7 +75,7 @@ public class AuthController {
                 dto.playingPosition(),
                 newPersonalData,
                 dto.registrationDate(),
-                dto.role() != null ? dto.role() : RoleType.USER
+                RoleType.USER
         );
 
         return playerService.save(newDto);

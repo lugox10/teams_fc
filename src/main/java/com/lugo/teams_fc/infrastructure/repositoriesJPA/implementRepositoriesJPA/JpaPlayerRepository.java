@@ -1,7 +1,8 @@
-package com.lugo.teams_fc.infrastructure.repository;
+package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJPA;
 
 import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.domain.repository.PlayerRepository;
+import com.lugo.teams_fc.domain.repositories.PlayerRepository;
+import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataPlayerRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -37,7 +38,20 @@ public class JpaPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public Optional<Player> findByUserName (String userName) {
-        return Optional.empty ();
+    public Optional<Player> findByUserName(String userName) {
+        return springDataRepo.findByUserName(userName);
     }
+
+    @Override
+    public boolean existsByUserName(String userName) {
+        return springDataRepo.existsByUserName(userName);
+    }
+
+    @Override
+    public List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(String userName, String name) {
+        return springDataRepo.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCase(userName, name);
+    }
+
+
+
 }

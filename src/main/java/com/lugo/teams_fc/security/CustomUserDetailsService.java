@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.security;
 
-import com.lugo.teams_fc.domain.repository.PlayerRepository;
+import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
