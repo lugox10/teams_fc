@@ -1,0 +1,60 @@
+package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJPA;
+
+import com.lugo.teams_fc.domain.model.Player;
+import com.lugo.teams_fc.domain.repositories.PlayerRepository;
+import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataPlayerRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class JpaPlayerRepository implements PlayerRepository {
+
+    private final DataPlayerRepository springDataRepo;
+
+    public JpaPlayerRepository(DataPlayerRepository springDataRepo) {
+        this.springDataRepo = springDataRepo;
+    }
+
+    @Override
+    public Player save(Player player) {
+        return springDataRepo.save(player);
+    }
+
+    @Override
+    public Optional<Player> findById(Long id) {
+        return springDataRepo.findById(id);
+    }
+
+    @Override
+    public List<Player> findAll() {
+        return springDataRepo.findAll();
+    }
+
+    @Override
+    public void deleteById(Long id) {
+        springDataRepo.deleteById(id);
+    }
+
+    @Override
+    public Optional<Player> findByUserNameIgnoreCase (String userName) {
+        return springDataRepo.findByUserName(userName);
+    }
+
+    @Override
+    public boolean existsByUserNameIgnoreCase    (String userName) {
+        return springDataRepo.existsByUserName(userName);
+    }
+
+    @Override
+    public List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            String userName,
+            String name,
+            String lastName
+    ) {
+        return springDataRepo.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                userName, name, lastName
+        );
+    }
+}

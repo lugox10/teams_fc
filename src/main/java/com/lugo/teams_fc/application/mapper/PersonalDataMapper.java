@@ -7,27 +7,27 @@ public class PersonalDataMapper {
 
     public static PersonalData toEntity(PersonalDataDTO dto) {
         return new PersonalData(
-                dto.direccion(),
-                dto.telefono(),
-                dto.email(),
-                dto.password(),
-                dto.barrioResidencia(),
-                dto.contactoEmergencia(),
-                dto.edad(),
-                dto.eps()
+                dto.getDireccion(),
+                dto.getTelefono(),
+                dto.getEmail(),
+                dto.getPassword(),
+                dto.getBarrioResidencia(),
+                dto.getTelefonoEmergencia(),
+                dto.getEdad(),
+                dto.getEps()
         );
     }
 
     public static PersonalDataDTO toDTO(PersonalData personalData) {
-        return new PersonalDataDTO(
-                personalData.getDireccion(),
-                personalData.getTelefono(),
-                personalData.getEmail(),
-                personalData.getPassword(),
-                personalData.getBarrioResidencia(),
-                personalData.getContactoEmergencia(),
-                personalData.getEdad(),
-                personalData.getEps()
-        );
+        PersonalDataDTO dto = new PersonalDataDTO();
+        dto.setDireccion(personalData.getDireccion());
+        dto.setTelefono(personalData.getTelefono());
+        dto.setEmail(personalData.getEmail());
+        dto.setPassword(personalData.getPassword());
+        dto.setBarrioResidencia(personalData.getBarrioResidencia());
+        dto.setTelefonoEmergencia(personalData.getContactoEmergencia());
+        dto.setEdad(personalData.getEdad());
+        dto.setEps(personalData.getEps());
+        return dto;
     }
 }

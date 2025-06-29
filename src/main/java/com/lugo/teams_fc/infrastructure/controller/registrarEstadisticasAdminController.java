@@ -1,0 +1,91 @@
+package com.lugo.teams_fc.infrastructure.controller;
+
+import com.lugo.teams_fc.application.dto.RegistroEstadisticasPorUsernameDTO;
+import com.lugo.teams_fc.application.service.MatchService;
+import com.lugo.teams_fc.domain.model.Match;
+import com.lugo.teams_fc.domain.model.ParticipationPlayer;
+import com.lugo.teams_fc.domain.model.Player;
+import com.lugo.teams_fc.domain.model.PlayerStats;
+import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
+import com.lugo.teams_fc.domain.repositories.PlayerRepository;
+import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@Tag(name = "Encuentros - Admin", description = "Gestión de estadísticas de jugadores en un encuentro actual")
+@RestController
+@RequestMapping("/api/admin/encuentros")
+@PreAuthorize("hasRole('ADMIN')")
+public class registrarEstadisticasAdminController {
+
+    private final MatchService matchService;
+    private final PlayerRepository playerRepo;
+    private final ParticipationPlayerRepository participationRepo;
+    private final PlayerStatsRepository statsRepo;
+
+    public registrarEstadisticasAdminController (
+            MatchService matchService,
+            PlayerRepository playerRepo,
+            ParticipationPlayerRepository participationRepo,
+            PlayerStatsRepository statsRepo
+    ) {
+        this.matchService = matchService;
+        this.playerRepo = playerRepo;
+        this.participationRepo = participationRepo;
+        this.statsRepo = statsRepo;
+    }
+
+    @Operation(
+            summary = "Registrar estadísticas del encuentro actual",
+            description = "Actualiza goles y asistencias por jugador en el encuentro actual.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Estadísticas registradas correctamente"),
+                    @ApiResponse(responseCode = "404", description = "Jugador o participación no encontrados", content = @Content)
+            }
+    )
+    @PostMapping("/registrar-estadisticas")
+    public ResponseEntity<String> registrarEstadisticas(
+            @RequestBody @Valid List<RegistroEstadisticasPorUsernameDTO> registros) {
+
+        Match match = matchService.obtenerEncuentroDeHoyOProximo ()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
+
+        for (RegistroEstadisticasPorUsernameDTO dto : registros) {
+            Player jugador = playerRepo.findByUserNameIgnoreCase (dto.getUsername())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                            "Jugador no encontrado: " + dto.getUsername()));
+
+            ParticipationPlayer participacion = participationRepo
+                    .findByJugadorIdAndEncuentroId(jugador.getId(), match.getId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                            "Participación no encontrada para: " + dto.getUsername()));
+
+            participacion.setGolesMarcados(dto.getGoles());
+            participacion.setAsistencias(dto.getAsistencias());
+            participationRepo.save(participacion);
+
+            PlayerStats stats = statsRepo.findByJugadorId(jugador.getId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                            "Estadísticas no encontradas para: " + dto.getUsername()));
+
+            stats.setTotalGoles(stats.getTotalGoles() + dto.getGoles());
+            stats.setTotalAsistencias(stats.getTotalAsistencias() + dto.getAsistencias());
+            statsRepo.save(stats);
+        }
+
+        return ResponseEntity.ok("✅ Estadísticas registradas correctamente");
+    }
+}
+// Nota: Este controlador asume que el encuentro actual ya está activo y que los jugadores
+// y sus participaciones han sido creados previamente. Asegúrate de que el flujo de creación
+// de encuentros y jugadores esté implementado correctamente en tu aplicación.

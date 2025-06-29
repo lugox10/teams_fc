@@ -9,30 +9,30 @@ import java.time.LocalDateTime;
 public class PlayerMapper {
 
     public static PlayerDTO toDTO(Player player) {
-        return new PlayerDTO(
-                player.getId(),
-                player.getUserName(),
-                player.getName(),
-                player.getLastName(),
-                player.getPhoto(),
-                player.getPlayingPosition(),
-                PersonalDataMapper.toDTO(player.getPersonalData()),
-                player.getRegistrationDate(),
-                player.getRole()
-        );
+        PlayerDTO dto = new PlayerDTO();
+        dto.setId(player.getId());
+        dto.setUserName(player.getUserName());
+        dto.setName(player.getName());
+        dto.setLastName(player.getLastName());
+        dto.setPhoto(player.getPhoto());
+        dto.setPlayingPosition(player.getPlayingPosition());
+        dto.setPersonalData(PersonalDataMapper.toDTO(player.getPersonalData()));
+        dto.setRegistrationDate(player.getRegistrationDate());
+        dto.setRole(player.getRole());
+        return dto;
     }
 
     public static Player toEntity(PlayerDTO dto) {
         return new Player(
-                dto.id(),
-                dto.userName(),
-                dto.name(),
-                dto.lastName(),
-                dto.photo(),
-                dto.playingPosition(),
-                PersonalDataMapper.toEntity(dto.personalData()),
-                dto.registrationDate() != null ? dto.registrationDate() : LocalDateTime.now(),
-                dto.role() != null ? dto.role() : RoleType.USER
+                dto.getId(),
+                dto.getUserName(),
+                dto.getName(),
+                dto.getLastName(),
+                dto.getPhoto(),
+                dto.getPlayingPosition(),
+                PersonalDataMapper.toEntity(dto.getPersonalData()),
+                dto.getRegistrationDate() != null ? dto.getRegistrationDate() : LocalDateTime.now(),
+                RoleType.USER // Siempre será USER al registrarse
         );
     }
 }
