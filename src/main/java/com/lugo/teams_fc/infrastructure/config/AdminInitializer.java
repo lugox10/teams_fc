@@ -15,14 +15,14 @@ public class AdminInitializer {
     @Bean
     public CommandLineRunner createAdmin(PlayerRepository repository) {
         return args -> {
-            String username = "andreslugo";
+            String username = "andresDaniela";
             if (repository.findAll().stream().noneMatch(p -> p.getUserName().equals(username))) {
 
                 PersonalData personalData = new PersonalData(
                         "Calle 123",
                         "300123456",
-                        "admin@example.com",
-                        new BCryptPasswordEncoder().encode("admin123"),
+                        "admin1@example.com",
+                        new BCryptPasswordEncoder().encode("admin1"),
                         "Centro",
                         "310514772",
                         40,
@@ -32,7 +32,7 @@ public class AdminInitializer {
                 Player admin = new Player(
                         null,
                         username,
-                        "Andres",
+                        "daniela",
                         "Lugo",
                         "",
                         PlayingPosition.DEFENSA,
@@ -42,7 +42,7 @@ public class AdminInitializer {
                 );
 
                 repository.save(admin);
-                System.out.println("✅ Admin creado automáticamente con username: admin / password: admin123");
+                System.out.println("✅ Admin creado automáticamente con username: " + username);
             } else {
                 System.out.println("✅ Admin ya existente, no se crea otro.");
             }

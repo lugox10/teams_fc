@@ -9,7 +9,10 @@ import com.lugo.teams_fc.domain.model.PlayerStats;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
@@ -18,18 +21,20 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
+@Tag(name = "Encuentros - Admin", description = "Gestión de estadísticas de jugadores en un encuentro actual")
 @RestController
 @RequestMapping("/api/admin/encuentros")
 @PreAuthorize("hasRole('ADMIN')")
-public class registrarEstadisticasAdmin {
+public class registrarEstadisticasAdminController {
 
     private final MatchService matchService;
     private final PlayerRepository playerRepo;
     private final ParticipationPlayerRepository participationRepo;
     private final PlayerStatsRepository statsRepo;
 
-    public registrarEstadisticasAdmin (
+    public registrarEstadisticasAdminController(
             MatchService matchService,
             PlayerRepository playerRepo,
             ParticipationPlayerRepository participationRepo,
@@ -41,33 +46,35 @@ public class registrarEstadisticasAdmin {
         this.statsRepo = statsRepo;
     }
 
+    @Operation(
+            summary = "Registrar estadísticas del encuentro actual",
+            description = "Actualiza goles y asistencias por jugador en el encuentro actual.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Estadísticas registradas correctamente"),
+                    @ApiResponse(responseCode = "404", description = "Jugador o participación no encontrados", content = @Content)
+            }
+    )
     @PostMapping("/registrar-estadisticas")
-    public ResponseEntity<String> registrarEstadisticas (
+    public ResponseEntity<String> registrarEstadisticas(
             @RequestBody @Valid List<RegistroEstadisticasPorUsernameDTO> registros) {
 
-        // 1) Obtengo el encuentro de hoy
-        Match match = matchService.obtenerEncuentroDeHoy()
+        Match match = matchService.obtenerEncuentroDeHoyOProximo()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
 
-        // 2) Itero sobre cada dto
-        for (RegistroEstadisticasPorUsernameDTO dto : registros) {
-            // 2.1) Busco al jugador por username
-            Player jugador = playerRepo.findByUserName(dto.getUsername())
+        String resumen = registros.stream().map(dto -> {
+            Player jugador = playerRepo.findByUserNameIgnoreCase(dto.getUsername())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "Jugador no encontrado: " + dto.getUsername()));
 
-            // 2.2) Recupero la participación del jugador en el encuentro
             ParticipationPlayer participacion = participationRepo
                     .findByJugadorIdAndEncuentroId(jugador.getId(), match.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "Participación no encontrada para: " + dto.getUsername()));
 
-            // 2.3) Actualizo goles y asistencias en la participación
             participacion.setGolesMarcados(dto.getGoles());
             participacion.setAsistencias(dto.getAsistencias());
             participationRepo.save(participacion);
 
-            // 2.4) Actualizo estadísticas acumuladas
             PlayerStats stats = statsRepo.findByJugadorId(jugador.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "Estadísticas no encontradas para: " + dto.getUsername()));
@@ -75,8 +82,14 @@ public class registrarEstadisticasAdmin {
             stats.setTotalGoles(stats.getTotalGoles() + dto.getGoles());
             stats.setTotalAsistencias(stats.getTotalAsistencias() + dto.getAsistencias());
             statsRepo.save(stats);
-        }
 
-        return ResponseEntity.ok("✅ Estadísticas registradas correctamente");
+            // Armamos el resumen tipo "MESSI → 2 goles, 1 asistencia"
+            return dto.getUsername().toUpperCase() + " → "
+                    + dto.getGoles() + (dto.getGoles() == 1 ? " gol" : " goles") + ", "
+                    + dto.getAsistencias() + (dto.getAsistencias() == 1 ? " asistencia" : " asistencias");
+
+        }).collect(Collectors.joining(" | "));
+
+        return ResponseEntity.ok("✅ Estadísticas registradas correctamente: " + resumen);
     }
 }

@@ -35,6 +35,7 @@ public class Player {
     @Embedded
     private PersonalData personalData;
 
+    @Column(updatable = false)
     private LocalDateTime registrationDate = LocalDateTime.now();
 
     @Enumerated(EnumType.STRING)

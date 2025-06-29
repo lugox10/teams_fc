@@ -2,17 +2,28 @@ package com.lugo.teams_fc.application.service;
 
 import com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO;
 import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
+import com.lugo.teams_fc.application.dto.ParticipationStatusDTO;
+import com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO;
+
+import java.util.List;
 
 public interface ParticipationService {
+
     // Confirmación por usuario autenticado
     ParticipationPlayerDTO confirmarParticipacion(String userName, ParticipationConfirmationDTO dto);
 
-    // Confirmación manual por el admin
-    ParticipationPlayerDTO adminConfirmarParticipacion(String userName);
+
+    ParticipationPlayerDTO adminConfirmarParticipacion (String userName, String posicion);
 
     // Cancelación por usuario (mínimo 2 horas antes del partido)
     void cancelarParticipacion(String userName);
 
     // Cancelación forzada por el admin
     void adminCancelarParticipacion(String userName);
+
+    // Listar posiciones disponibles en el encuentro actual
+    List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual();
+
+    ParticipationStatusDTO obtenerEstadoDetalladoParticipacion (String userName);
+
 }

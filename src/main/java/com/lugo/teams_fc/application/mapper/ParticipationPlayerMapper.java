@@ -3,6 +3,8 @@ package com.lugo.teams_fc.application.mapper;
 import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 
+import java.time.format.DateTimeFormatter;
+
 public class ParticipationPlayerMapper {
 
     public static ParticipationPlayerDTO toDTO(ParticipationPlayer participacion) {
@@ -11,7 +13,7 @@ public class ParticipationPlayerMapper {
         dto.setId(participacion.getId());
         dto.setAsistenciaConfirmada(participacion.isAsistenciaConfirmada());
         dto.setFueArquero (participacion.isFueArquero());
-        dto.setPosicionJugó(participacion.getPosicionDeJuego ());
+        dto.setPosicionDeJuego (participacion.getPosicionDeJuego());
         dto.setGolesMarcados(participacion.getGolesMarcados());
         dto.setAsistencias(participacion.getAsistencias());
 
@@ -24,7 +26,9 @@ public class ParticipationPlayerMapper {
         if (participacion.getEncuentro() != null) {
             dto.setEncuentroId(participacion.getEncuentro().getId());
             dto.setJornada(participacion.getEncuentro().getJornada());
-            dto.setFecha(participacion.getEncuentro().getFecha().toString());
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            dto.setFecha(participacion.getEncuentro().getFecha().format(formatter));
+
         }
 
         return dto;

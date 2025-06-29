@@ -14,34 +14,37 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
 
     private final DataParticipationPlayerRepository springDataRepo;
 
-    public JpaParticipationPlayerRepository (DataParticipationPlayerRepository springDataRepo) {
+    public JpaParticipationPlayerRepository(DataParticipationPlayerRepository springDataRepo) {
         this.springDataRepo = springDataRepo;
     }
 
     @Override
     public Optional<ParticipationPlayer> findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId) {
-        return Optional.ofNullable (springDataRepo.findByJugadorIdAndEncuentroId (jugadorId, encuentroId));
+        return Optional.ofNullable(springDataRepo.findByJugadorIdAndEncuentroId(jugadorId, encuentroId));
     }
 
     @Override
-    public ParticipationPlayer save (ParticipationPlayer participation) {
+    public ParticipationPlayer save(ParticipationPlayer participation) {
         return springDataRepo.save(participation);
     }
 
     @Override
-    public Optional<ParticipationPlayer> findById (Long id) {
+    public Optional<ParticipationPlayer> findById(Long id) {
         return springDataRepo.findById(id);
     }
 
     @Override
-    public List<ParticipationPlayer> findByJugadorId (Long jugadorId) {
+    public List<ParticipationPlayer> findByJugadorId(Long jugadorId) {
         return springDataRepo.findByJugadorId(jugadorId);
     }
 
     @Override
-    public List<ParticipationPlayer> findByEncuentroId (Long encuentroId) {
+    public List<ParticipationPlayer> findByEncuentroId(Long encuentroId) {
         return springDataRepo.findByEncuentroId(encuentroId);
     }
 
-
+    @Override
+    public long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId) {
+        return springDataRepo.countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(encuentroId, equipoId);
+    }
 }

@@ -1,3 +1,4 @@
+// TeamServiceImpl.java (versión corregida con uso de getEquipoA/B en lugar de getEquipos())
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.service.MatchService;
@@ -6,150 +7,171 @@ import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class TeamServiceImpl implements TeamService {
 
-    private final PlayerRepository repositorioJugador;
-    private final MatchService servicioEncuentro;
-    private final TeamRepository repositorioEquipo;
-    private final ParticipationPlayerRepository repositorioParticipacion;
+    private final PlayerRepository playerRepo;
+    private final MatchService matchService;
+    private final TeamRepository teamRepo;
+    private final ParticipationPlayerRepository participationRepo;
 
-    public TeamServiceImpl(PlayerRepository repositorioJugador,
-                           MatchService servicioEncuentro,
-                           TeamRepository repositorioEquipo,
-                           ParticipationPlayerRepository repositorioParticipacion) {
-        this.repositorioJugador = repositorioJugador;
-        this.servicioEncuentro = servicioEncuentro;
-        this.repositorioEquipo = repositorioEquipo;
-        this.repositorioParticipacion = repositorioParticipacion;
+    public TeamServiceImpl(PlayerRepository playerRepo,
+                           MatchService matchService,
+                           TeamRepository teamRepo,
+                           ParticipationPlayerRepository participationRepo) {
+        this.playerRepo = playerRepo;
+        this.matchService = matchService;
+        this.teamRepo = teamRepo;
+        this.participationRepo = participationRepo;
     }
 
     @Override
     @Transactional
     public Team asignarJugadorAlEncuentroDeHoy(String userName) {
-        Player jugador = repositorioJugador.findByUserName(userName)
-                .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
+        Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = servicioEncuentro.obtenerEncuentroDeHoy()
-                .orElseThrow(() -> new RuntimeException("Encuentro no encontrado"));
+        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
-        if (repositorioParticipacion.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId()).isPresent()) {
-            throw new RuntimeException("Jugador ya registrado en este encuentro");
+        if (participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Jugador ya registrado en este encuentro");
         }
 
-        Team equipoA = obtenerOCrearEquipo(encuentro, "A", "EQUIPO A");
-        Team equipoB = obtenerOCrearEquipo(encuentro, "B", "EQUIPO B");
+        long totalConfirmados = participationRepo.findByEncuentroId(encuentro.getId()).stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .count();
+        if (totalConfirmados >= 18) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Se alcanzó el límite de 18 jugadores");
+        }
 
-        CostoEquipo cupos = calcularCupos(equipoA, equipoB);
+        Team equipoA = encuentro.getEquipoA();
+        Team equipoB = encuentro.getEquipoB();
 
-        PlayingPosition posicion = jugador.getPlayingPosition();
+        if (equipoA.getParticipaciones().size() >= 9 && equipoB.getParticipaciones().size() >= 9) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ambos equipos completos");
+        }
+
+        CuposEquipo cupos = new CuposEquipo(equipoA, equipoB);
+        PlayingPosition pos = jugador.getPlayingPosition();
         Team destino = null;
 
-        if (posicion != PlayingPosition.ARQUERO) {
-            destino = elegirEquipoParaPosicion(posicion, cupos);
-        }
-
-        if (destino == null && posicion == PlayingPosition.ARQUERO) {
-            if (cupos.libresArqA() > 0) destino = equipoA;
-            else if (cupos.libresArqB() > 0) destino = equipoB;
+        switch (pos) {
+            case DEFENSA:
+            case VOLANTE:
+                destino = cupos.libresDefensivosA() > 0 ? equipoA
+                        : cupos.libresDefensivosB() > 0 ? equipoB
+                        : null;
+                break;
+            case MEDIOCAMPISTA:
+                destino = cupos.libresMediosA() > 0 ? equipoA
+                        : cupos.libresMediosB() > 0 ? equipoB
+                        : null;
+                break;
+            case DELANTERO:
+            case THE_BEST_PLAYER:
+                destino = cupos.libresOfensivosA() > 0 ? equipoA
+                        : cupos.libresOfensivosB() > 0 ? equipoB
+                        : null;
+                break;
+            case ARQUERO:
+                if (jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo arqueros pueden ocupar esta posición");
+                }
+                if (totalConfirmados >= 16) {
+                    destino = cupos.libresArqA() > 0 ? equipoA
+                            : cupos.libresArqB() > 0 ? equipoB
+                            : null;
+                } else {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Espera a que se llenen otros puestos antes de confirmar como arquero");
+                }
+                break;
         }
 
         if (destino == null) {
-            throw new RuntimeException("No hay cupo disponible para tu posición");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No hay cupo para tu posición: " + pos);
         }
 
-        ParticipationPlayer participacion = new ParticipationPlayer();
-        participacion.setJugador(jugador);
-        participacion.setEncuentro(encuentro);
-        participacion.setEquipo(destino);
-        participacion.setAsistenciaConfirmada(true);
-        participacion.setPosicionDeJuego(posicion);
-        repositorioParticipacion.save(participacion);
+        ParticipationPlayer part = new ParticipationPlayer();
+        part.setJugador(jugador);
+        part.setEncuentro(encuentro);
+        part.setEquipo(destino);
+        part.setAsistenciaConfirmada(true);
+        part.setPosicionDeJuego(pos);
+        participationRepo.save(part);
 
         return destino;
     }
 
     @Override
     public ParticipationPlayer obtenerParticipacionDeJugadorEnMatch(Player jugador, Match match) {
-        Optional<ParticipationPlayer> p = repositorioParticipacion.findByJugadorIdAndEncuentroId(jugador.getId(), match.getId());
-        return p.orElseThrow(() -> new RuntimeException("Participación no encontrada"));
+        return participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), match.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
     }
 
-    // ---------- MÉTODOS AUXILIARES ---------- //
+    private static class CuposEquipo {
+        private final Map<PlayingPosition, Long> countA, countB;
 
-    private Team obtenerOCrearEquipo(Match encuentro, String codigo, String nombre) {
-        return encuentro.getEquipos().stream()
-                .filter(e -> codigo.equals(e.getNombre()))
-                .findFirst()
-                .orElseGet(() -> {
-                    Team nuevo = new Team();
-                    nuevo.setNombre(nombre);
-                    nuevo.setEncuentro(encuentro);
-                    return repositorioEquipo.save(nuevo);
-                });
-    }
-
-    private CostoEquipo calcularCupos(Team a, Team b) {
-        return new CostoEquipo(
-                contarPorPosicion(a, PlayingPosition.ARQUERO),
-                contarPorDefensas(a),
-                contarPorAtacantes(a),
-                contarPorPosicion(b, PlayingPosition.ARQUERO),
-                contarPorDefensas(b),
-                contarPorAtacantes(b),
-                a, b
-        );
-    }
-
-    private int contarPorPosicion(Team equipo, PlayingPosition pos) {
-        return (int) equipo.getParticipaciones().stream()
-                .filter(p -> pos.equals(p.getPosicionDeJuego()))
-                .count();
-    }
-
-    private int contarPorDefensas(Team equipo) {
-        return (int) equipo.getParticipaciones().stream()
-                .filter(p -> List.of(PlayingPosition.DEFENSA, PlayingPosition.MEDIOCAMPISTA).contains(p.getPosicionDeJuego()))
-                .count();
-    }
-
-    private int contarPorAtacantes(Team equipo) {
-        return (int) equipo.getParticipaciones().stream()
-                .filter(p -> List.of(PlayingPosition.DELANTERO, PlayingPosition.VOLANTE, PlayingPosition.THE_BEST_PLAYER).contains(p.getPosicionDeJuego()))
-                .count();
-    }
-
-    private Team elegirEquipoParaPosicion(PlayingPosition posicion, CostoEquipo cupos) {
-        switch (posicion) {
-            case DEFENSA, MEDIOCAMPISTA -> {
-                if (cupos.libresDefA() > 0) return cupos.equipoA();
-                if (cupos.libresDefB() > 0) return cupos.equipoB();
-            }
-            case DELANTERO, VOLANTE, THE_BEST_PLAYER -> {
-                if (cupos.libresAtkA() > 0) return cupos.equipoA();
-                if (cupos.libresAtkB() > 0) return cupos.equipoB();
-            }
+        CuposEquipo(Team a, Team b) {
+            this.countA = contar(a.getParticipaciones());
+            this.countB = contar(b.getParticipaciones());
         }
-        return null;
-    }
 
-    // ---------- RECORD PARA CUPOS + EQUIPOS ---------- //
+        private static Map<PlayingPosition, Long> contar(List<ParticipationPlayer> list) {
+            return list.stream()
+                    .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                    .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego,
+                            Collectors.counting()));
+        }
 
-    private record CostoEquipo(
-            int arqA, int defA, int atkA,
-            int arqB, int defB, int atkB,
-            Team equipoA, Team equipoB
-    ) {
-        int libresArqA() { return 1 - arqA; }
-        int libresDefA() { return 4 - defA; }
-        int libresAtkA() { return 4 - atkA; }
+        int libresDefensivosA() {
+            int def = countA.getOrDefault(PlayingPosition.DEFENSA, 0L).intValue();
+            int vol = countA.getOrDefault(PlayingPosition.VOLANTE, 0L).intValue();
+            return 4 - (def + vol);
+        }
 
-        int libresArqB() { return 1 - arqB; }
-        int libresDefB() { return 4 - defB; }
-        int libresAtkB() { return 4 - atkB; }
+        int libresOfensivosA() {
+            int del = countA.getOrDefault(PlayingPosition.DELANTERO, 0L).intValue();
+            int best = countA.getOrDefault(PlayingPosition.THE_BEST_PLAYER, 0L).intValue();
+            return 4 - (del + best);
+        }
+
+        int libresMediosA() {
+            int ocupados = countA.getOrDefault(PlayingPosition.MEDIOCAMPISTA, 0L).intValue();
+            return 2 - ocupados;
+        }
+
+        int libresArqA() {
+            int ocupados = countA.getOrDefault(PlayingPosition.ARQUERO, 0L).intValue();
+            return 1 - ocupados;
+        }
+
+        int libresDefensivosB() {
+            int def = countB.getOrDefault(PlayingPosition.DEFENSA, 0L).intValue();
+            int vol = countB.getOrDefault(PlayingPosition.VOLANTE, 0L).intValue();
+            return 4 - (def + vol);
+        }
+
+        int libresOfensivosB() {
+            int del = countB.getOrDefault(PlayingPosition.DELANTERO, 0L).intValue();
+            int best = countB.getOrDefault(PlayingPosition.THE_BEST_PLAYER, 0L).intValue();
+            return 4 - (del + best);
+        }
+
+        int libresMediosB() {
+            int ocupados = countB.getOrDefault(PlayingPosition.MEDIOCAMPISTA, 0L).intValue();
+            return 2 - ocupados;
+        }
+
+        int libresArqB() {
+            int ocupados = countB.getOrDefault(PlayingPosition.ARQUERO, 0L).intValue();
+            return 1 - ocupados;
+        }
     }
 }

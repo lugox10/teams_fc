@@ -15,4 +15,6 @@ public interface ParticipationPlayerRepository {
     List<ParticipationPlayer> findByEncuentroId(Long encuentroId);
 
     Optional<ParticipationPlayer> findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
+    long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId);
+
 }
