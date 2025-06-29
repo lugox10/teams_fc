@@ -11,8 +11,8 @@ public interface PlayerRepository {
     Optional<Player> findById(Long id);
     List<Player> findAll();
     void deleteById(Long id);
-    Optional<Player> findByUserName(String userName);
-    boolean existsByUserName(String userName);
+    Optional<Player> findByUserNameIgnoreCase(String username);
+    boolean existsByUserNameIgnoreCase(String username);
 
     List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
             String username,

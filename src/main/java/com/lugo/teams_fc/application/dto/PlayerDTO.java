@@ -1,75 +1,66 @@
 package com.lugo.teams_fc.application.dto;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import com.lugo.teams_fc.domain.model.RoleType;
-import jakarta.persistence.Column;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import lombok.*;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+@Getter
+@Setter
+@Schema(description = "Datos del jugador")
+public class PlayerDTO {
 
+    @Schema(description = "ID del jugador (autogenerado)", example = "1")
+    private Long id;
 
-public record PlayerDTO(
-        Long id,
+    @NotBlank(message = "Username es obligatorio")
+    @Size(min = 4, max = 15)
+    @Schema(description = "Nombre de usuario", example = "jugador123")
+    private String userName;
 
-        @Size(min = 4, max = 15)
-        @NotBlank(message = "Username es obligatorio")
+    @NotBlank(message = "Nombre es obligatorio")
+    @Schema(description = "Nombre del jugador", example = "Carlos")
+    private String name;
 
-        String userName,
+    @NotBlank(message = "Apellido es obligatorio")
+    @Schema(description = "Apellido del jugador", example = "Pérez")
+    private String lastName;
 
-        @NotBlank(message = "Name es obligatorio")
-        String name,
+    @Schema(description = "Ruta o URL de la foto del jugador", example = "http://.../foto.jpg")
+    private String photo;
 
-        @NotBlank(message = "LastName es obligatorio")
-        String lastName,
+    @NotNull(message = "Posición es obligatoria")
+    @Schema(description = "Posición preferida del jugador", example = "DELANTERO")
+    private PlayingPosition playingPosition;
 
-        // foto opcional
-        String photo,
+    @Valid
+    @NotNull(message = "Datos personales requeridos")
+    @Schema(description = "Datos personales del jugador")
+    private PersonalDataDTO personalData;
 
-        @NotNull(message = "Posición es obligatoria")
-        PlayingPosition playingPosition,
+    @Schema(description = "Fecha de registro (generada automáticamente)", example = "2025-06-28T12:34:56")
+    private LocalDateTime registrationDate;
 
-        @Valid
-        @NotNull(message = "PersonalData es obligatorio")
-        PersonalDataDTO personalData,
+    @Schema(description = "Rol del jugador", example = "USER")
+    private RoleType role;
 
-        @Column (name = "registration_date")
-        LocalDateTime registrationDate,
-
-        RoleType role
-) {
+    // Métodos auxiliares (copiados del record)
     public PlayerDTO withId(Long newId) {
-        return new PlayerDTO(
-                newId,
-                this.userName,
-                this.name,
-                this.lastName,
-                this.photo,
-                this.playingPosition,
-                this.personalData,
-                this.registrationDate,
-                this.role
-        );
+        this.id = newId;
+        return this;
     }
 
     public PlayerDTO withPhoto(String photoPath) {
-        return new PlayerDTO(
-                this.id,
-                this.userName,
-                this.name,
-                this.lastName,
-                photoPath,
-                this.playingPosition,
-                this.personalData,
-                this.registrationDate,
-                this.role
-        );
+        this.photo = photoPath;
+        return this;
     }
 
-    public String getUserName () {
-        return userName.toLowerCase().toUpperCase ();
+    public String getUserName() {
+        return userName != null ? userName.trim().toUpperCase() : null;
     }
 }

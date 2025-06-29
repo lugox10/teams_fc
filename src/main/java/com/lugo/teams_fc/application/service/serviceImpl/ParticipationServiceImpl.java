@@ -38,10 +38,10 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     @Transactional
     public ParticipationPlayerDTO confirmarParticipacion(String userName, ParticipationConfirmationDTO dto) {
-        Player jugador = playerRepo.findByUserName(userName)
+        Player jugador = playerRepo.findByUserNameIgnoreCase (userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.obtenerEncuentroDeHoy()
+        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
 
         ParticipationPlayer participacion = participationRepo
@@ -81,10 +81,10 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     @Transactional
     public void cancelarParticipacion(String userName) {
-        Player jugador = playerRepo.findByUserName(userName)
+        Player jugador = playerRepo.findByUserNameIgnoreCase (userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.obtenerEncuentroDeHoy()
+        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
 
         ParticipationPlayer participacion = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
@@ -105,10 +105,10 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     @Transactional
     public void adminCancelarParticipacion(String userName) {
-        Player jugador = playerRepo.findByUserName(userName)
+        Player jugador = playerRepo.findByUserNameIgnoreCase (userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.obtenerEncuentroDeHoy()
+        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
 
         ParticipationPlayer participacion = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())

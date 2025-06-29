@@ -6,9 +6,9 @@ import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class PlayerService {
@@ -26,47 +26,42 @@ public class PlayerService {
     }
 
     public PlayerDTO update(Long id, PlayerDTO dto) {
-        Optional<Player> optionalPlayer = playerRepository.findById(id);
-        if (optionalPlayer.isPresent()) {
-            Player player = PlayerMapper.toEntity(dto);
-            player.setId(id);
-            Player updated = playerRepository.save(player);
-            return PlayerMapper.toDTO(updated);
-        }
-        throw new RuntimeException("Jugador no encontrado con id: " + id);
+        return playerRepository.findById(id)
+                .map(existing -> {
+                    Player updated = PlayerMapper.toEntity(dto);
+                    updated.setId(id);
+                    return PlayerMapper.toDTO(playerRepository.save(updated));
+                })
+                .orElseThrow(() -> new RuntimeException("Jugador no encontrado con id: " + id));
     }
 
     public List<PlayerDTO> findAll() {
-        List<PlayerDTO> result = new ArrayList<>();
-        List<Player> players = playerRepository.findAll();
-        for (Player player : players) {
-            result.add(PlayerMapper.toDTO(player));
-        }
-        return result;
+        return playerRepository.findAll().stream()
+                .map(PlayerMapper::toDTO)
+                .collect(Collectors.toList());
     }
 
     public Optional<PlayerDTO> findById(Long id) {
-        Optional<Player> playerOpt = playerRepository.findById(id);
-        return playerOpt.map(PlayerMapper::toDTO);
+        return playerRepository.findById(id).map(PlayerMapper::toDTO);
     }
 
     public void delete(Long id) {
         playerRepository.deleteById(id);
     }
 
-    public Optional<PlayerDTO> findByUsername(String username) {
-        Optional<Player> player = playerRepository.findByUserName(username);
-        return player.map(PlayerMapper::toDTO);
+    public Optional<Player> findByUsernameIgnoreCase(String username) {
+        return playerRepository.findByUserNameIgnoreCase(username);
+    }
+
+    public boolean existsByUsername(String username) {
+        return playerRepository.findByUserNameIgnoreCase(username).isPresent();
     }
 
     public List<PlayerDTO> searchByUsernameOrName(String query) {
-        List<Player> resultados = playerRepository
-                .findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(query, query, query);
-
-        List<PlayerDTO> jugadores = new ArrayList<>();
-        for (Player jugador : resultados) {
-            jugadores.add(PlayerMapper.toDTO(jugador));
-        }
-        return jugadores;
+        return playerRepository
+                .findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(query, query, query)
+                .stream()
+                .map(PlayerMapper::toDTO)
+                .collect(Collectors.toList());
     }
 }

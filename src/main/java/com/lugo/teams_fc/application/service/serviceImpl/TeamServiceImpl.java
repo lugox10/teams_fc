@@ -31,10 +31,10 @@ public class TeamServiceImpl implements TeamService {
     @Override
     @Transactional
     public Team asignarJugadorAlEncuentroDeHoy(String userName) {
-        Player jugador = repositorioJugador.findByUserName(userName)
+        Player jugador = repositorioJugador.findByUserNameIgnoreCase (userName)
                 .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
 
-        Match encuentro = servicioEncuentro.obtenerEncuentroDeHoy()
+        Match encuentro = servicioEncuentro.obtenerEncuentroDeHoyOProximo ()
                 .orElseThrow(() -> new RuntimeException("Encuentro no encontrado"));
 
         if (repositorioParticipacion.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId()).isPresent()) {
