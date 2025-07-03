@@ -2,16 +2,16 @@ package com.lugo.teams_fc;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @SpringBootApplication
 public class TeamsFcApplication {
 
-    public static void main (String[] args) {
-        SpringApplication.run (TeamsFcApplication.class, args);
+    public static void main(String[] args) {
 
 
-        System.out.println(new BCryptPasswordEncoder ().encode("12345"));
-    }
+
+                SpringApplication.run(TeamsFcApplication.class, args);
+
+        }
 
 }

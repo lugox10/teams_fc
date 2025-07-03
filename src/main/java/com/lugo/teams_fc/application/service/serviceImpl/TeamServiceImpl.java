@@ -37,7 +37,7 @@ public class TeamServiceImpl implements TeamService {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo()
+        Match encuentro = matchService.verEncuentroSegunCrud ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
         if (participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId()).isPresent()) {

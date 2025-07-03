@@ -19,7 +19,7 @@ public class Team {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String nombre; // "A" o "B"
+    private String nombre; // nombreequipos
 
     @Enumerated(EnumType.STRING)
     private ResultadoEquipo resultado;
@@ -40,7 +40,5 @@ public class Team {
     private List<Player> jugadores = new ArrayList<>();
     @OneToMany(mappedBy = "equipo", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<ParticipationPlayer> participaciones;
-
-
 
 }

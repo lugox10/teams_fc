@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro - Teams FC</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<!-- Navbar -->
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-dark text-white text-center">
+                    <h4>Registrate en Teams FC</h4>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/web/registro}" method="post" enctype="multipart/form-data" th:object="${player}">
+
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label for="name" class="form-label">Nombre</label>
+                                <input type="text" th:field="*{name}" id="name" class="form-control" required>
+                            </div>
+                            <div class="col">
+                                <label for="lastName" class="form-label">Apellido</label>
+                                <input type="text" th:field="*{lastName}" id="lastName" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="userName" class="form-label">Username</label>
+                            <input type="text" th:field="*{userName}" id="userName" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" th:field="*{personalData.email}" id="email" class="form-control" required>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label for="direccion" class="form-label">Dirección</label>
+                                <input type="text" th:field="*{personalData.direccion}" id="direccion" class="form-control" required>
+                            </div>
+                            <div class="col">
+                                <label for="barrio" class="form-label">Barrio</label>
+                                <input type="text" th:field="*{personalData.barrioResidencia}" id="barrio" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label for="telefono" class="form-label">Teléfono</label>
+                                <input type="text" th:field="*{personalData.telefono}" id="telefono" class="form-control" required>
+                            </div>
+                            <div class="col">
+                                <label for="telEmergencia" class="form-label">Teléfono Emergencia</label>
+                                <input type="text" th:field="*{personalData.telefonoEmergencia}" id="telEmergencia" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label for="edad" class="form-label">Edad</label>
+                                <input type="number" th:field="*{personalData.edad}" id="edad" class="form-control" required>
+                            </div>
+                            <div class="col">
+                                <label for="eps" class="form-label">EPS</label>
+                                <input type="text" th:field="*{personalData.eps}" id="eps" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Contraseña</label>
+                            <input type="password" th:field="*{personalData.password}" id="password" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="playingPosition" class="form-label">Posición preferida</label>
+                            <select th:field="*{playingPosition}" id="playingPosition" class="form-select" required>
+                                <option disabled selected value="">-- Elegí una posición --</option>
+                                <option th:each="pos : ${T(com.lugo.teams_fc.domain.model.PlayingPosition).values()}"
+                                        th:value="${pos}"
+                                        th:text="${pos}">Pos</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="foto" class="form-label">Foto de perfil</label>
+                            <input type="file" name="file" id="foto" class="form-control" accept="image/*">
+                        </div>
+
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary w-50">Crear cuenta</button>
+                        </div>
+
+                        <div class="text-danger mt-3 text-center" th:if="${error}">
+                            <p th:text="${error}"></p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="text-center mt-3">
+                <a th:href="@{/web/login}">¿Ya tenés cuenta? Iniciá sesión</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

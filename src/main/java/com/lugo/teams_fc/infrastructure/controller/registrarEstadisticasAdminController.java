@@ -58,7 +58,7 @@ public class registrarEstadisticasAdminController {
     public ResponseEntity<String> registrarEstadisticas(
             @RequestBody @Valid List<RegistroEstadisticasPorUsernameDTO> registros) {
 
-        Match match = matchService.obtenerEncuentroDeHoyOProximo()
+        Match match = matchService.verEncuentroSegunCrud ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
 
         String resumen = registros.stream().map(dto -> {
@@ -83,13 +83,13 @@ public class registrarEstadisticasAdminController {
             stats.setTotalAsistencias(stats.getTotalAsistencias() + dto.getAsistencias());
             statsRepo.save(stats);
 
-            // Armamos el resumen tipo "MESSI → 2 goles, 1 asistencia"
+
             return dto.getUsername().toUpperCase() + " → "
                     + dto.getGoles() + (dto.getGoles() == 1 ? " gol" : " goles") + ", "
                     + dto.getAsistencias() + (dto.getAsistencias() == 1 ? " asistencia" : " asistencias");
 
         }).collect(Collectors.joining(" | "));
 
-        return ResponseEntity.ok("✅ Estadísticas registradas correctamente: " + resumen);
+        return ResponseEntity.ok(" Estadísticas registradas correctamente: " + resumen);
     }
 }

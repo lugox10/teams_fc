@@ -49,7 +49,6 @@ public class PlayerDTO {
     @Schema(description = "Rol del jugador", example = "USER")
     private RoleType role;
 
-    // Métodos auxiliares (copiados del record)
     public PlayerDTO withId(Long newId) {
         this.id = newId;
         return this;

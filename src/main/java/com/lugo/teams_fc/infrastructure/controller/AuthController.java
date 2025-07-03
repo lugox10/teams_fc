@@ -51,7 +51,7 @@ public class AuthController {
     @PostMapping("/login")
     public Map<String, String> login(@Valid @RequestBody LoginRequestDTO request) {
         try {
-            log.info("🔐 Intento de login para usuario: {}", request.getUsername());
+            log.info(" Intento de login para usuario: {}", request.getUsername());
 
             var auth = new UsernamePasswordAuthenticationToken(
                     request.getUsername(), request.getPassword());
@@ -59,16 +59,16 @@ public class AuthController {
 
             var player = playerServiceImpl.findByUsernameIgnoreCase(request.getUsername())
                     .orElseThrow(() -> {
-                        log.warn("🚫 Usuario no encontrado: {}", request.getUsername());
+                        log.warn(" Usuario no encontrado: {}", request.getUsername());
                         return new RuntimeException("Usuario no encontrado");
                     });
 
             String token = jwtUtil.generateToken(player.getUserName(), player.getRole().name());
-            log.info("✅ Login exitoso para: {} con rol: {}", player.getUserName(), player.getRole());
+            log.info(" Login exitoso para: {} con rol: {}", player.getUserName(), player.getRole());
 
             return Map.of("token", token);
         } catch (AuthenticationException e) {
-            log.warn("❌ Login fallido para usuario: {} - motivo: {}", request.getUsername(), e.getMessage());
+            log.warn("Login fallido para usuario: {} - motivo: {}", request.getUsername(), e.getMessage());
             throw new RuntimeException("Credenciales inválidas");
         }
     }

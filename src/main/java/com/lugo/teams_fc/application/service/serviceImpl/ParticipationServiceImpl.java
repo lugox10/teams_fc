@@ -42,15 +42,47 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     @Transactional
     public ParticipationPlayerDTO confirmarParticipacion(String userName, ParticipationConfirmationDTO dto) {
-        Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
+        Player jugador = validarJugadorExistente(userName);
+        Match encuentro = validarEncuentroActivo();
+
+        ParticipationPlayer participacion = obtenerOcrearParticipacion(jugador, encuentro);
+
+        if (participacion.isAsistenciaConfirmada()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya estás confirmado en este encuentro, crack.");
+        }
+
+        PlayingPosition posicion = PlayingPosition.fromStringFlexible(dto.getPosicion());
+
+        validarCuposDisponibles(encuentro, jugador, posicion);
+
+        Team equipoAsignado = asignarEquipo(encuentro);
+
+        participacion.setAsistenciaConfirmada(true);
+        participacion.setPosicionDeJuego(posicion);
+        participacion.setFueArquero(posicion == PlayingPosition.ARQUERO);
+        participacion.setEquipo(equipoAsignado);
+
+        participationRepo.save(participacion);
+
+        actualizarEstadisticas(jugador, posicion);
+
+        return ParticipationPlayerMapper.toDTO(participacion);
+    }
+
+// 🔒 Métodos privados encapsulados
+
+    private Player validarJugadorExistente(String userName) {
+        return playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
+    }
 
-        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
+    private Match validarEncuentroActivo() {
+        return matchService.verEncuentroSegunCrud()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro programado"));
+    }
 
-        // Buscar o crear la participación
-        ParticipationPlayer participacion = participationRepo
-                .findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
+    private ParticipationPlayer obtenerOcrearParticipacion(Player jugador, Match encuentro) {
+        return participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
                 .orElseGet(() -> {
                     ParticipationPlayer nueva = new ParticipationPlayer();
                     nueva.setJugador(jugador);
@@ -61,14 +93,9 @@ public class ParticipationServiceImpl implements ParticipationService {
                     nueva.setFueArquero(false);
                     return nueva;
                 });
+    }
 
-        if (participacion.isAsistenciaConfirmada()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya estás confirmado en este encuentro, crack.");
-        }
-
-        PlayingPosition posicion = PlayingPosition.fromStringFlexible(dto.getPosicion());
-
-        // Definimos los cupos máximos
+    private void validarCuposDisponibles(Match encuentro, Player jugador, PlayingPosition posicion) {
         Map<PlayingPosition, Integer> maximos = Map.of(
                 PlayingPosition.ARQUERO, 2,
                 PlayingPosition.DEFENSA, 4,
@@ -78,6 +105,20 @@ public class ParticipationServiceImpl implements ParticipationService {
                 PlayingPosition.THE_BEST_PLAYER, 2
         );
 
+        // Verificar si todos los cupos están llenos
+        boolean todosOcupados = maximos.entrySet().stream().allMatch(entry -> {
+            long ocupados = participationRepo.findByEncuentroId(encuentro.getId()).stream()
+                    .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                    .filter(p -> p.getPosicionDeJuego() == entry.getKey())
+                    .count();
+            return ocupados >= entry.getValue();
+        });
+
+        if (todosOcupados) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Todos los cupos del encuentro están llenos, no se puede confirmar participación.");
+        }
+
         int maxPermitido = maximos.getOrDefault(posicion, 0);
 
         long ocupados = participationRepo.findByEncuentroId(encuentro.getId()).stream()
@@ -86,41 +127,29 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .count();
 
         if (ocupados >= maxPermitido) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "La posición " + posicion.name() + " ya no tiene cupos disponibles. Elegí otra, crack 🧠"
-            );
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La posición " + posicion.name() + " ya no tiene cupos disponibles.");
         }
 
-        // Solo arqueros reales pueden elegir esa posición
         if (posicion == PlayingPosition.ARQUERO && jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo los arqueros reales pueden elegir esa posición, crack.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Solo los arqueros reales pueden elegir esa posición.");
         }
+    }
 
-        // Asignar equipo automáticamente
+    private Team asignarEquipo(Match encuentro) {
         Team equipoA = encuentro.getEquipoA();
         Team equipoB = encuentro.getEquipoB();
 
-        long countA = participationRepo.findByEncuentroId(encuentro.getId()).stream()
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .filter(p -> p.getEquipo() != null && p.getEquipo().getId().equals(equipoA.getId()))
-                .count();
+        long countA = participationRepo.countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(
+                encuentro.getId(), equipoA.getId());
+        long countB = participationRepo.countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(
+                encuentro.getId(), equipoB.getId());
 
-        long countB = participationRepo.findByEncuentroId(encuentro.getId()).stream()
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .filter(p -> p.getEquipo() != null && p.getEquipo().getId().equals(equipoB.getId()))
-                .count();
+        return (countA <= countB) ? equipoA : equipoB;
+    }
 
-        Team equipoAsignado = (countA <= countB) ? equipoA : equipoB;
-
-        participacion.setAsistenciaConfirmada(true);
-        participacion.setPosicionDeJuego(posicion);
-        participacion.setFueArquero(posicion == PlayingPosition.ARQUERO);
-        participacion.setEquipo(equipoAsignado);
-
-        participationRepo.save(participacion);
-
-        // Actualizar o crear estadísticas
+    private void actualizarEstadisticas(Player jugador, PlayingPosition posicion) {
         PlayerStats stats = statsRepo.findByJugadorId(jugador.getId())
                 .orElseGet(() -> {
                     PlayerStats nuevo = new PlayerStats();
@@ -132,8 +161,6 @@ public class ParticipationServiceImpl implements ParticipationService {
         List<ParticipationPlayer> historial = participationRepo.findByJugadorId(jugador.getId());
         stats.actualizarPosicionMasFrecuente(historial);
         statsRepo.save(stats);
-
-        return ParticipationPlayerMapper.toDTO(participacion);
     }
 
 
@@ -146,7 +173,7 @@ public class ParticipationServiceImpl implements ParticipationService {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo()
+        Match encuentro = matchService.verEncuentroSegunCrud ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro programado"));
 
         Optional<ParticipationPlayer> op = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId());
@@ -169,7 +196,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     @Override
     public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual() {
-        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo()
+        Match encuentro = matchService.verEncuentroSegunCrud ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro disponible"));
 
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroId(encuentro.getId());
@@ -222,7 +249,7 @@ public class ParticipationServiceImpl implements ParticipationService {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo()
+        Match encuentro = matchService.verEncuentroSegunCrud ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
 
         ParticipationPlayer participacion = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
@@ -247,7 +274,7 @@ public class ParticipationServiceImpl implements ParticipationService {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.obtenerEncuentroDeHoyOProximo()
+        Match encuentro = matchService.verEncuentroSegunCrud ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
 
         ParticipationPlayer participacion = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())

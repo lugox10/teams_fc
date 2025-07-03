@@ -28,7 +28,8 @@ public class Match {
     private String jornada;
     private String ubicacion;
     private String tipoDeCancha;
-    private int duracion; // en minutos
+   // la duracio ES en MINUTOS SI SO SI
+    private int duracion;
     private String clima;
 
     @Enumerated(EnumType.STRING)
@@ -62,25 +63,4 @@ public class Match {
         return getJugadoresConfirmados().size();
     }
 
-    @Transient
-    @JsonIgnore
-    public Map<PlayingPosition, Long> getCantidadPorPosicion() {
-        if (participaciones == null) return Map.of();
-        return participaciones.stream()
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .filter(p -> p.getPosicionDeJuego() != null)
-                .collect(Collectors.groupingBy(
-                        ParticipationPlayer::getPosicionDeJuego,
-                        Collectors.counting()
-                ));
-    }
-
-    @Transient
-    @JsonIgnore
-    public List<ParticipationPlayer> getParticipacionesConfirmadas() {
-        if (participaciones == null) return List.of();
-        return participaciones.stream()
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .toList();
-    }
 }

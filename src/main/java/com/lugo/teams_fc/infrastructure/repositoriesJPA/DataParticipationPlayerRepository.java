@@ -12,6 +12,5 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
 
     ParticipationPlayer findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
 
-    // Nuevo método para contar confirmados por equipo
     long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId);
 }

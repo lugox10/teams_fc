@@ -36,16 +36,18 @@ public class PlayerStats {
             vecesComoArquero++;
         }
     }
-
-    // Calcula la posicion mas frecuente sin usar programación funcional
     public void actualizarPosicionMasFrecuente(List<ParticipationPlayer> participaciones) {
         if (participaciones == null || participaciones.isEmpty()) {
             posicionMasFrecuente = null;
             return;
         }
-        // Contar frecuencia de cada posicion
+        if (participaciones.size() == 1) {
+            posicionMasFrecuente = participaciones.get(0).getPosicionDeJuego();
+            return;
+        }
+
         int maxCount = 0;
-        PlayingPosition mostFrequent = null;
+        PlayingPosition masFrequent = null;
 
         for (PlayingPosition p : PlayingPosition.values()) {
             int count = 0;
@@ -56,10 +58,10 @@ public class PlayerStats {
             }
             if (count > maxCount) {
                 maxCount = count;
-                mostFrequent = p;
+                masFrequent = p;
             }
         }
 
-        posicionMasFrecuente = mostFrequent;
+        posicionMasFrecuente = masFrequent;
     }
 }

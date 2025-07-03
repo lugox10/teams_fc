@@ -24,14 +24,14 @@ public class PlayerAdminController {
         this.playerServiceImpl = playerServiceImpl;
     }
 
-    // ✅ Funciona correctamente
+    //  Funciona correctamente
     @Operation(summary = "Listar todos los jugadores", description = "Devuelve todos los jugadores registrados")
     @GetMapping("/allPlayers")
     public List<PlayerDTO> obtenerTodosLosJugadores() {
         return playerServiceImpl.findAll();
     }
 
-    // ✅ Funciona correctamente
+    // Funciona
     @Operation(summary = "Eliminar jugador", description = "Elimina un jugador por ID")
     @DeleteMapping("/players/delete/{id}")
     public ResponseEntity<?> eliminarJugador(@PathVariable Long id) {
@@ -39,21 +39,21 @@ public class PlayerAdminController {
         return ResponseEntity.ok("Jugador eliminado con éxito");
     }
 
-    // ⚠️ No está funcionando aún — revisar update() en servicio
+    // No está funcionando aún revisar update en servicio
     @Operation(summary = "Actualizar jugador por ID", description = "Actualiza un jugador dado su ID")
     @PutMapping("/{id}")
     public PlayerDTO actualizarJugador(@PathVariable Long id, @Valid @RequestBody PlayerDTO dto) {
         return playerServiceImpl.update(id, dto);
     }
 
-    // ⚠️ No está funcionando aún — revisar findById()
+    // No está funcionando aún  revisar findById()
     @Operation(summary = "Buscar jugador por ID", description = "Devuelve un jugador según su ID")
     @GetMapping("/{id}")
     public Optional<PlayerDTO> obtenerJugadorPorId(@PathVariable Long id) {
         return playerServiceImpl.findById(id);
     }
 
-    // ⚠️ No está funcionando aún — revisar lógica de búsqueda
+    //No está funcionando aún — revisar lógica de búsqueda
     @Operation(summary = "Buscar jugadores por nombre o username", description = "Busca jugadores que coincidan con la consulta")
     @GetMapping("/username")
     public List<PlayerDTO> buscarJugadores(@RequestParam("q") String consulta) {

@@ -49,7 +49,7 @@ public class PlayerUserController {
                     @ApiResponse(responseCode = "404", description = "Jugador no encontrado")
             }
     )
-    @PutMapping("/actualizarPerfilPropio")//OK PERO FALTAN COSITAS COMO LA DEL PASS
+    @PutMapping("/actualizarPerfilPropio")//OK PERO FALTAN COSITAS COMO LA DEL PASSwor
     public PlayerDTO actualizarPerfilPropio(
             @Valid @RequestBody PlayerDTO dto,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -61,7 +61,7 @@ public class PlayerUserController {
         if (!dto.getUserName().equalsIgnoreCase(actual.getUserName())) {
             throw new RuntimeException("❌ No puedes cambiar tu nombre de usuario");
         }
-        //MUY IMPORTANTE EN ESTE METDO DEBO CREAR EL DTO PARA LA CONTRASEÑA NUEVA Y EN CASO DE OLVIDO Y QUE NO SE PUEDA EDITAR LA FECHA DE REGISTRO
+        //MUY IMPORTANTE EN ESTE METDO DEBO CREAR EL DTO PARA LA CONTRASEÑA NUEVA Y EN CASO DE OLVIDO, Y QUE NO SE PUEDA EDITAR LA FECHA DE REGISTRO
 
         PlayerDTO dtoSeguro = new PlayerDTO();
         dtoSeguro.setId(actual.getId());

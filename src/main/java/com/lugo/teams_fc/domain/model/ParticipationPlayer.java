@@ -38,7 +38,7 @@ public class ParticipationPlayer {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "equipo_id", nullable = false)
     @JsonBackReference
-    private Team equipo;  // ← Agregada correctamente
+    private Team equipo;
 
 
 }

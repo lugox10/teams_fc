@@ -39,5 +39,5 @@ public class Player {
     private LocalDateTime registrationDate = LocalDateTime.now();
 
     @Enumerated(EnumType.STRING)
-    private RoleType role = RoleType.USER; // Por defecto, todos son usuarios
+    private RoleType role = RoleType.USER;
 }

@@ -1,0 +1,62 @@
+<!-- fragments/navbar.html -->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Navbar</title>
+</head>
+<body>
+<div th:fragment="navbar">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" th:href="@{/}">⚽ Teams FC</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbarNav" aria-controls="navbarNav"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+
+                    <!-- 🔐 No autenticado -->
+                    <li class="nav-item" th:if="${username == null}">
+                        <a class="nav-link" th:href="@{/web/login}">🔑 Iniciar Sesión</a>
+                    </li>
+                    <li class="nav-item" th:if="${username == null}">
+                        <a class="nav-link" th:href="@{/web/registro}">📝 Registrarse</a>
+                    </li>
+
+                    <!-- 🙋‍♂️ Autenticado -->
+                    <li class="nav-item dropdown" th:if="${username != null}">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">
+                            👤 [[${username}]]
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                            <li><a class="dropdown-item" th:href="@{/web/user/perfil}">🙍‍♂️ Perfil</a></li>
+                            <li><a class="dropdown-item" th:href="@{/web/user/estado}">✅ Mi Participación</a></li>
+                            <li><a class="dropdown-item" th:href="@{/web/user/encuentro-actual}">📅 Encuentro</a></li>
+
+                            <!-- 🛠️ Opcional: menú solo para admin -->
+                            <li th:if="${isAdmin}">
+                                <hr class="dropdown-divider">
+                                <a class="dropdown-item" th:href="@{/web/admin/panel}">🛠️ Panel Admin</a>
+                            </li>
+
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form th:action="@{/logout}" method="post" class="d-inline">
+                                    <button class="dropdown-item" type="submit">🚪 Cerrar sesión</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+
+                </ul>
+            </div>
+        </div>
+    </nav>
+</div>
+</body>
+</html>
