@@ -58,7 +58,7 @@ public class registrarEstadisticasAdminController {
     public ResponseEntity<String> registrarEstadisticas(
             @RequestBody @Valid List<RegistroEstadisticasPorUsernameDTO> registros) {
 
-        Match match = matchService.obtenerEncuentroDeHoyOProximo()
+        Match match = matchService.verEncuentroSegunCrud ()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
 
         String resumen = registros.stream().map(dto -> {

@@ -72,12 +72,13 @@ public class ParticipationAdminController {
         return ResponseEntity.ok(dtos);
     }
 
+
     @Operation(
             summary = "Confirmar participación de un jugador en nombre del admin",
             description = "Permite al administrador confirmar la participación de un jugador indicando el nombre de usuario y la posición."
     )
     @PostMapping("/confirmar")//falta probar
-    public ResponseEntity<ParticipationPlayerDTO> adminConfirmar(
+    public ResponseEntity<ParticipationPlayerDTO> adminConfirmarParticipacion (
             @RequestParam String userName,
             @RequestParam String posicion
     ) {

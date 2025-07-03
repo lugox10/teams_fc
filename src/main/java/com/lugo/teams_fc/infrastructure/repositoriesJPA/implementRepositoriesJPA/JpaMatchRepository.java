@@ -39,6 +39,10 @@ public class JpaMatchRepository implements MatchRepository {
         return springDataRepo.findMatchesInWeek(start, end);
     }
 
+    @Override
+    public Optional<Match> findCurrentMatch() {
+        return springDataRepo.findByEstado(EstadoEncuentro.ACTUAL); // O usar CURRENT_DATE
+    }
 
     @Override
     public List<Match> findAll() {

@@ -2,6 +2,7 @@ package com.lugo.teams_fc.domain.repositories;
 
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -9,20 +10,23 @@ import java.util.Optional;
 
 public interface MatchRepository {
 
-    Match save(Match match);
+    Match save (Match match);
 
-    Optional<Match> findById(Long id);
+    Optional<Match> findById (Long id);
 
-    Optional<Match> findByFecha(LocalDate fecha);
+    Optional<Match> findByFecha (LocalDate fecha);
 
-    List<Match> findAll();
+    List<Match> findAll ();
 
-    void deleteById(Long id);
-    Optional<Match> findByEstado(EstadoEncuentro estado);
+    void deleteById (Long id);
 
-    boolean existsByEstado(EstadoEncuentro estado);
+    Optional<Match> findByEstado (EstadoEncuentro estado);
 
-    List<Match> findMatchesInWeek(LocalDate start, LocalDate end);
+    boolean existsByEstado (EstadoEncuentro estado);
 
+    List<Match> findMatchesInWeek (LocalDate start, LocalDate end);
+
+    @Query ("SELECT m FROM Match m WHERE m.fecha = CURRENT_DATE")
+    Optional<Match> findCurrentMatch ();
 
 }

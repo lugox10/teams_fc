@@ -3,6 +3,7 @@ package com.lugo.teams_fc.application.service;
 import com.lugo.teams_fc.application.dto.MatchDTO;
 import com.lugo.teams_fc.application.dto.MatchDetalleDTO;
 import com.lugo.teams_fc.application.dto.MatchResumenDTO;
+import com.lugo.teams_fc.application.dto.SeeCurrentMeetingDTO;
 import com.lugo.teams_fc.domain.model.Match;
 
 import java.time.LocalDate;
@@ -11,23 +12,24 @@ import java.util.Optional;
 
 public interface MatchService {
 
-    Optional<Match> obtenerEncuentroDeHoyOProximo ();
+   Optional<Match>  verEncuentroSegunCrud (); // ← Devuelve el Match real (entidad)
 
-    Match cerrarEncuentroActual ();
+    SeeCurrentMeetingDTO verEncuentroActual(); // ← Devuelve el DTO para mostrar
 
-    Match guardarEncuentro (Match match);
+    MatchDetalleDTO cerrarEncuentroActual();
 
-    Match crearEncuentro (MatchDTO dto);
+    Match guardarEncuentro(Match match);
 
-    List<MatchResumenDTO> obtenerEncuentrosEntreFechas (LocalDate desde, LocalDate hasta);
+    Match crearEncuentro(MatchDTO dto);
 
-    public MatchDetalleDTO obtenerDetalleDelEncuentro (Long id);
+    List<MatchResumenDTO> obtenerEncuentrosEntreFechas(LocalDate desde, LocalDate hasta);
 
+    MatchDetalleDTO obtenerDetalleDelEncuentro(Long id);
 
-    Match actualizarEncuentro (Long id, MatchDTO dto);
+    Match actualizarEncuentro(Long id, MatchDTO dto);
 
-    void eliminarEncuentro (Long id);
+    void eliminarEncuentro(Long id);
 
-    List<Match> listarTodosLosEncuentros ();
-
+    List<Match> listarTodosLosEncuentros();
 }
+

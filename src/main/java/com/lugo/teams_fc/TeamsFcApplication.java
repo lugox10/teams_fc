@@ -1,17 +1,21 @@
 package com.lugo.teams_fc;
 
+import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @SpringBootApplication
 public class TeamsFcApplication {
 
-    public static void main (String[] args) {
-        SpringApplication.run (TeamsFcApplication.class, args);
+    public static void main(String[] args) {
 
-
-        System.out.println(new BCryptPasswordEncoder ().encode("12345"));
-    }
+            try {
+                Dotenv dotenv = Dotenv.load(); // si usás dotenv
+                SpringApplication.run(TeamsFcApplication.class, args);
+            } catch (Exception e) {
+                System.err.println("💥 Error al iniciar la app: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
 
 }
