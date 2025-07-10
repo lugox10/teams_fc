@@ -30,15 +30,18 @@ public class WebSecurityConfig {
                 .securityMatcher("/web/**", "/login", "/registro", "/logout", "/") // HTML only
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/web/public/**").permitAll()
+                        .requestMatchers(
+                                "/", "/web/**", "/web/auth/**", "/auth/**",
+                                "/css/**", "/js/**", "/images/**", "/web/public/**"
+                        ).permitAll()
 
-                        .requestMatchers("/web/login", "/web/registro", "/registro", "/login", "/", "/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
                         .requestMatchers("/web/player/**").hasAnyRole("USER")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
                         .loginPage("/web/login")                      // Vista de login
-                        .loginProcessingUrl("/login")                 // Procesamiento por Spring
+                        .loginProcessingUrl("/auth/login")                 // Procesamiento por Spring
                         .failureUrl("/web/login?error")               // Redirección si falla
                         .successHandler(successHandler)// A dónde va si sale bien
                         .failureUrl("/web/login?error")

@@ -16,6 +16,7 @@ public class SeeCurrentMeetingMapper {
         dto.setFecha(encuentro.getFecha());
         dto.setJornada(encuentro.getJornada());
         dto.setUbicacion(encuentro.getUbicacion());
+        dto.setHoraInicio(encuentro.getHoraInicio());
 
         Map<String, List<ParticipationPlayer>> porEquipo = confirmados.stream()
                 .filter(p -> p.getEquipo() != null)

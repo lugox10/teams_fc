@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::title}, ~{::content})}">
+
+<head>
+    <title>Inicio</title>
+</head>
+
+<body>
+    <section th:fragment="content" >
+<div class="container my-5">
+
+        <!-- Encuentro actual si existe -->
+        <div th:if="${encuentro != null}" class="card shadow-lg mb-5">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0" th:text="'Encuentro actual: ' + ${encuentro.jornada}">Semana</h4>
+            </div>
+            <div class="card-body text-center">
+                <p><i class="bi bi-geo-alt-fill text-danger me-2"></i>
+                    <span th:text="${encuentro.ubicacion}">Ubicación</span></p>
+                <p><i class="bi bi-calendar-event-fill text-primary me-2"></i>
+                    <span th:text="${#temporals.format(encuentro.fecha, 'dd/MM/yyyy')}">Fecha</span></p>
+                <p><i class="bi bi-clock-fill text-success me-2"></i>
+                    <span th:text="${#temporals.format(encuentro.horaInicio, 'HH:mm')}">Hora</span></p>
+                <p><i class="bi bi-stopwatch-fill text-warning me-2"></i>
+                    <span th:text="${encuentro.duracion} + ' min'">Duración</span></p>
+                <p><i class="bi bi-grid-1x2-fill text-info me-2"></i>
+                    <span th:text="${encuentro.tipoDeCancha}">Tipo de cancha</span></p>
+
+                <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-primary mt-3">
+                    <i class="bi bi-eye me-1"></i> Ver Escalafon de Cracks
+                </a>
+
+                <!-- Botón para mostrar los equipos -->
+                <div class="text-center mt-4">
+                    <button class="btn btn-warning"  type="button" data-bs-toggle="collapse" data-bs-target="#equiposCollapse"
+                            aria-expanded="false" aria-controls="equiposCollapse">
+                        <i class="bi bi-people-fill me-1"></i> Ver equipos confirmados
+                    </button>
+                </div>
+
+                <!-- Acordeón que muestra equipos y jugadores -->
+                <div class="collapse mt-3" id="equiposCollapse">
+                    <div class="accordion" id="accordionEquipos">
+                        <div th:each="equipo, iter : ${encuentro.equipos}" class="accordion-item">
+                            <h2 class="accordion-header" th:attr="id='heading' + ${iter.index}">
+                                <button class="accordion-button collapsed"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        th:data-bs-target="'#collapse' + ${iter.index}"
+                                        th:aria-controls="'collapse' + ${iter.index}"
+                                        aria-expanded="false">
+
+                                <span th:text="${equipo.nombre}">Equipo</span>
+                                </button>
+                            </h2>
+                            <div class="accordion-collapse collapse"
+                                 th:id="'collapse' + ${iter.index}"
+                                 th:aria-labelledby="'heading' + ${iter.index}"
+                                 data-bs-parent="#accordionEquipos">
+
+                            <div class="accordion-body">
+                                    <ul class="list-group list-group-flush">
+                                        <li th:each="jugador : ${equipo.jugadores}" class="list-group-item d-flex justify-content-between">
+                                            <span><i class="bi bi-person-fill me-1"></i>
+                                                <span th:text="${jugador.username}">Usuario</span>
+                                            </span>
+                                            <span class="badge bg-primary rounded-pill" th:text="${jugador.posicion}">Posición</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div> <!-- Fin acordeón -->
+
+            </div> <!-- Fin card-body -->
+        </div> <!-- Fin card -->
+
+        <!-- Tarjetas comunes (estas se ven siempre, incluso si no hay encuentro actual) -->
+        <div class="text-center">
+            <h1 class="display-5 fw-bold text-primary mb-4">¡Bienvenido a Teams FC!</h1>
+            <p class="lead text-muted mb-5">Organizá partidos, armá equipos y llevá las estadísticas como un DT profesional.</p>
+
+            <div class="row justify-content-center g-4">
+
+                <!-- Tarjeta Encuentros -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="bi bi-calendar-event text-primary" style="font-size: 3rem;"></i>
+                            <h3 class="h5 mt-3">Encuentros</h3>
+                            <p class="text-muted">Revisá y participá del partido de hoy</p>
+                            <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-primary stretched-link">
+                                Ver encuentro actual
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta Registro/Login -->
+                <div th:unless="${#authorization.expression('isAuthenticated()')}" class="col-md-6 col-lg-4">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="bi bi-person-plus text-success" style="font-size: 3rem;"></i>
+                            <h3 class="h5 mt-3">Únete a nosotros</h3>
+                            <p class="text-muted">Regístrate para participar en los encuentros</p>
+                            <div class="d-grid gap-2">
+                                <a th:href="@{/web/auth/login}" class="btn btn-outline-primary">Iniciar Sesión</a>
+                                <a th:href="@{/web/auth/registro}" class="btn btn-primary">Registrarse</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div> <!-- Fin sección tarjetas -->
+    </div> <!-- Fin container -->
+</section>
+
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Inicio - Jugador</title>
+</head>
+<body>
+<section>
+    <div class="container my-5">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">¡Bienvenido <span th:text="${username}" class="text-primary"></span>!</h2>
+            <p class="badge bg-secondary fs-6">Rol: <span th:text="${rol}"></span></p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="bi bi-person-circle text-primary" style="font-size: 2.5rem;"></i>
+                        <h3 class="h5 mt-3">Mi Perfil</h3>
+                        <p class="text-muted">Actualiza tu información personal y foto de perfil</p>
+                        <a th:href="@{/web/player/perfil}" class="btn btn-outline-primary stretched-link">
+                            <i class="bi bi-chevron-right me-1"></i> Ver perfil
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="bi bi-calendar-check text-success" style="font-size: 2.5rem;"></i>
+                        <h3 class="h5 mt-3">Confirmar Asistencia</h3>
+                        <p class="text-muted">Indica si participarás en el próximo encuentro</p>
+                        <a th:href="@{/web/player/participacion/confirmar}" class="btn btn-outline-success stretched-link">
+                            <i class="bi bi-chevron-right me-1"></i> Confirmar
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="bi bi-people-fill text-info" style="font-size: 2.5rem;"></i>
+                        <h3 class="h5 mt-3">Encuentro Actual</h3>
+                        <p class="text-muted">Revisa los equipos y jugadores confirmados</p>
+                        <a th:href="@{/web/public/encuentros/actual}" class="btn btn-outline-info stretched-link">
+                            <i class="bi bi-chevron-right me-1"></i> Ver encuentro
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

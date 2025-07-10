@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @Getter
@@ -17,6 +18,9 @@ public class SeeCurrentMeetingDTO {
     private String jornada;
     private LocalDate fecha;
     private String ubicacion;
+    private LocalTime horaInicio;
+    private int duracion;
+    private String tipoDeCancha;
     private List<EquipoDTO> equipos;
 
 
