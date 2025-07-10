@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -24,6 +25,9 @@ public class Match {
 
     @Column(name = "fecha", nullable = false)
     private LocalDate fecha;
+//falta la hpta hora del match  ahh....
+    @Column(name = "hora", nullable = false)
+    private LocalTime horaInicio;
 
     private String jornada;
     private String ubicacion;

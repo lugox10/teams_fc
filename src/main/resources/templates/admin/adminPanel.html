@@ -1,0 +1,73 @@
+<!-- templates/admin/adminPanel.html -->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout-admin :: layout(~{::title}, ~{::content})}">
+
+<head>
+    <title>Panel de Administración</title>
+</head>
+
+<body>
+<section th:fragment="content">
+    <div class="container my-5">
+
+        <h1 class="text-center mb-4 text-danger">⚙ Panel de Administración</h1>
+
+        <!-- Encuentro actual -->
+        <div th:if="${match != null}" class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5>Jornada: <span th:text="${match.jornada}"></span></h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Fecha:</strong> <span th:text="${match.fecha}"></span></p>
+                <p><strong>Ubicación:</strong> <span th:text="${match.ubicacion}"></span></p>
+                <form th:action="@{/web/admin/cerrar-encuentro}" method="post">
+                    <button class="btn btn-danger">Cerrar Encuentro</button>
+                </form>
+            </div>
+        </div>
+        <div th:if="${match == null}" class="alert alert-info text-center">
+            No hay encuentro activo actualmente.
+        </div>
+
+        <!-- Botones rápidos -->
+        <div class="mb-4 d-flex justify-content-center gap-2">
+            <a th:href="@{/web/admin/crear-encuentro}" class="btn btn-outline-success">
+                ➕ Crear Encuentro
+            </a>
+            <a th:href="@{/web/admin/encuentros}" class="btn btn-outline-primary">
+                📆 Historial
+            </a>
+        </div>
+
+        <!-- Tabla de jugadores -->
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                Jugadores Registrados
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Username</th>
+                        <th>Nombre</th>
+                        <th>Posición</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="jugador : ${jugadores}">
+                        <td th:text="${jugador.userName}">user</td>
+                        <td th:text="${jugador.name + ' ' + jugador.lastName}">
+                            nombre
+                        </td>
+                        <td th:text="${jugador.playingPosition}">posición</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+</body>
+</html>

@@ -5,6 +5,7 @@ import com.lugo.teams_fc.application.mapper.PlayerMapper;
 import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -63,5 +64,16 @@ public class PlayerServiceImpl implements PlayerService {
                 .stream()
                 .map(PlayerMapper::toDTO)
                 .collect(Collectors.toList());
+    }
+
+
+    @Override
+    public PlayerDTO findByUsername(String username) {
+        return playerRepository
+                .findByUserNameIgnoreCase(username)
+                .map(PlayerMapper::toDTO)
+                .orElseThrow(() ->
+                        new UsernameNotFoundException("Usuario no encontrado: " + username)
+                );
     }
 }

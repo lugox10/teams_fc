@@ -53,7 +53,7 @@ public class PlayerAdminController {
         return playerServiceImpl.findById(id);
     }
 
-    //No está funcionando aún — revisar lógica de búsqueda
+    //No está funcionando  revisar lógica de búsqueda
     @Operation(summary = "Buscar jugadores por nombre o username", description = "Busca jugadores que coincidan con la consulta")
     @GetMapping("/username")
     public List<PlayerDTO> buscarJugadores(@RequestParam("q") String consulta) {

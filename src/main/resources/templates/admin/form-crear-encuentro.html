@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/admin-layout :: layout('Crear Encuentro', ~{::section})}">
+
+<section>
+    <div class="container">
+        <h2 class="mb-4 text-center">➕ Crear Nuevo Encuentro</h2>
+
+        <form th:action="@{/web/admin/crear-encuentro}" method="post" th:object="${matchDTO}" class="needs-validation" novalidate>
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="fecha" class="form-label">Fecha</label>
+                    <input type="date" id="fecha" th:field="*{fecha}" class="form-control" required>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('fecha')}" th:errors="*{fecha}">Campo obligatorio</div>
+                </div>
+                <div class="col-md-6">
+                    <label for="ubicacion" class="form-label">Ubicación</label>
+                    <input type="text" id="ubicacion" th:field="*{ubicacion}" class="form-control" required>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('ubicacion')}" th:errors="*{ubicacion}">Campo obligatorio</div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="jornada" class="form-label">Jornada</label>
+                <input type="number" id="jornada" th:field="*{jornada}" class="form-control" required>
+                <div class="invalid-feedback" th:if="${#fields.hasErrors('jornada')}" th:errors="*{jornada}">Campo obligatorio</div>
+            </div>
+
+            <div class="text-center">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-circle"></i> Crear Encuentro
+                </button>
+                <a th:href="@{/web/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+</html>

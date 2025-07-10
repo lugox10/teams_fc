@@ -1,0 +1,32 @@
+<!-- templates/fragments/navbar-admin.html -->
+<nav th:fragment="navbar"
+     class="navbar navbar-expand-lg navbar-pink bg-dark px-3" xmlns:th="http://www.w3.org/1999/xhtml"
+     xmlns:sec="http://www.w3.org/1999/xhtml">
+    <a class="navbar-brand" th:href="@{/web/admin/panel}">
+        <i class="bi bi-shield-lock me-1"></i> Teams FC Admin
+    </a>
+    <button class="navbar-toggler" type="button"
+            data-bs-toggle="collapse" data-bs-target="#navAdmin"
+            aria-controls="navAdmin" aria-expanded="false"
+            aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navAdmin">
+        <ul class="navbar-nav ms-auto align-items-center">
+
+            <!-- Mostrar nombre del admin -->
+            <li class="nav-item me-3 text-white" sec:authorize="isAuthenticated()">
+                <i class="bi bi-person-circle me-1"></i>
+                <span sec:authentication="name"></span>
+            </li>
+
+            <li class="nav-item">
+                <form th:action="@{/logout}" method="post">
+                    <button class="btn btn-outline-light btn-sm">
+                        Cerrar sesión
+                    </button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</nav>

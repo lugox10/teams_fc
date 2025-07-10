@@ -24,9 +24,9 @@ public class CustomLoginSuccessHandler implements AuthenticationSuccessHandler {
                 .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
 
         if (isAdmin) {
-            response.sendRedirect(contextPath + "/web/admin/home");
+            response.sendRedirect(contextPath + "/web/adminHome/admin/panel");
         } else {
-            response.sendRedirect(contextPath + "/web/user/home");
+            response.sendRedirect(contextPath + "/web/player/playerPanel");
         }
     }
 }
