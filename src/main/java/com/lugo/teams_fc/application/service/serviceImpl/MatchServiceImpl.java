@@ -32,6 +32,10 @@ public class MatchServiceImpl implements MatchService {
         this.teamRepo = teamRepo;
     }
 
+    // =========================================
+    // 🔓 USUARIO - Ver encuentro actual
+    // =========================================
+
     @Override
     @Transactional(readOnly = true)
     public SeeCurrentMeetingDTO verEncuentroActual() {
@@ -78,6 +82,10 @@ public class MatchServiceImpl implements MatchService {
         return Optional.ofNullable (matchRepo.findCurrentMatch ().orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "No hay encuentro programado")));
     }
 
+
+    // =========================================
+    // 🛡️ ADMIN - Crear / Cerrar / Listar / Detalle
+    // =========================================
 
     @Override
     @Transactional
@@ -194,7 +202,9 @@ public class MatchServiceImpl implements MatchService {
         return matchRepo.save(match);
     }
 
-
+    // ===============================
+    // Métodos privados auxiliares
+    // ===============================
 
     private Match crearEntidadMatchBase(MatchDTO dto) {
         Match match = new Match();
