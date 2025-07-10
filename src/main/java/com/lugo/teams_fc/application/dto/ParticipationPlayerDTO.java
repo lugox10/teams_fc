@@ -2,9 +2,12 @@ package com.lugo.teams_fc.application.dto;
 
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
+import lombok.*;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class ParticipationPlayerDTO {
 
     @Schema(description = "ID de la participación")
@@ -38,10 +41,10 @@ public class ParticipationPlayerDTO {
     private boolean fueArquero;
 
     @Schema(description = "Goles marcados por el jugador")
-    private int golesMarcados;
+    private Integer golesMarcados;
 
     @Schema(description = "Asistencias realizadas por el jugador")
-    private int asistencias;
+    private Integer asistencias;
 
     @Schema(description = "Nombre del equipo asignado")
     private String nombreEquipo;

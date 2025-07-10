@@ -15,14 +15,14 @@ public class AdminInitializer {
     @Bean
     public CommandLineRunner createAdmin(PlayerRepository repository) {
         return args -> {
-            String username = "andresDaniela";
+            String username = "emersonCataño";
             if (repository.findAll().stream().noneMatch(p -> p.getUserName().equals(username))) {
 
                 PersonalData personalData = new PersonalData(
                         "Calle 123",
                         "300123456",
-                        "admin1@example.com",
-                        new BCryptPasswordEncoder().encode("admin1"),
+                        "admin2@ias.com",
+                        new BCryptPasswordEncoder().encode("admin2"),
                         "Centro",
                         "310514772",
                         40,
@@ -32,8 +32,8 @@ public class AdminInitializer {
                 Player admin = new Player(
                         null,
                         username,
-                        "daniela",
-                        "Lugo",
+                        "emerson",
+                        "cataño",
                         "",
                         PlayingPosition.DEFENSA,
                         personalData,

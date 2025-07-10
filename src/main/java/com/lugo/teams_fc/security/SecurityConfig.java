@@ -40,9 +40,12 @@ public class SecurityConfig {
                                 "/swagger-resources/**",
                                 "/webjars/**",
                                 "/resources/**",
-                                "/static/**"
+                                "/static/**",
+                                "/uploads/**"
                         ).permitAll()
+
                         .requestMatchers("/matches/verEncuentroActual").permitAll()
+                       //hacer q la disponibilidad de posicion faltante se pued ver al publico
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/user/**").hasRole("USER")

@@ -14,4 +14,6 @@ public interface PlayerService {
     Optional<com.lugo.teams_fc.domain.model.Player> findByUsernameIgnoreCase(String username);
     boolean existsByUsername(String username);
     List<PlayerDTO> searchByUsernameOrName(String query);
+
+    PlayerDTO findByUsername (String username);
 }

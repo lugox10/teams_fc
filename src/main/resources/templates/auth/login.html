@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Login - Teams FC</title>
+    <!-- Cargamos nuestro CSS con el transition y la animación blink -->
+    <link th:href="@{/css/styles.css}" rel="stylesheet">
+</head>
+<body>
+<section>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-dark text-white text-center">
+                        <h4><i class="bi bi-box-arrow-in-right me-2"></i>Teams FC</h4>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show">
+                            <strong>Error:</strong> Usuario o contraseña incorrectos
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        <div class="text-center mb-4">
+                            <!-- USAMOS th:src para que Thymeleaf genere siempre la URL correcta -->
+                            <img id="monkey-face"
+                                 th:src="@{/images/uploads/mono-mira.png}"
+                                 th:attr="
+       data-src-mira=@{/images/uploads/mono-mira.png},
+       data-src-tapa=@{/images/uploads/mono-tapa.png}"
+                                 class="img-fluid"
+                                 style="width: 240px;"
+                                 alt="Mono curioso">
+
+                        </div>
+                        <form method="post" th:action="@{/login}">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Usuario</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+                                    <input type="text" id="username" name="username"
+                                           class="form-control" required minlength="3" maxlength="15">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Contraseña</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                                    <input type="password" id="password" name="password"
+                                           class="form-control" required minlength="4" maxlength="20">
+                                </div>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i> Entrar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card-footer text-center">
+                        ¿No tenés cuenta? <a th:href="@{/web/auth/registro}">Registrate aquí</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Fragmento de script que Thymeleaf inyectará en layout :: ::script -->
+    <script th:src="@{/js/login-monkey-animado.js}" th:fragment="script"></script>
+</section>
+</body>
+</html>

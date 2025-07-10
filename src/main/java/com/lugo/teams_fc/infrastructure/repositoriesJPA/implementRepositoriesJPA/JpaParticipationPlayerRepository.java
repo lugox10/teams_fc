@@ -47,4 +47,10 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     public long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId) {
         return springDataRepo.countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(encuentroId, equipoId);
     }
+
+
+    public Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (Long encuentroId, String username) {
+        return springDataRepo.findByEncuentroIdAndJugador_UserName (encuentroId, username);
+    }
+
 }

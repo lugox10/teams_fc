@@ -11,16 +11,24 @@ import java.util.stream.Collectors;
 public class SeeCurrentMeetingMapper {
 
     public static SeeCurrentMeetingDTO toDTO(Match encuentro, List<ParticipationPlayer> confirmados) {
+        if (encuentro == null) return null; // 👈 Evitás NPE
+
         SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
         dto.setId(encuentro.getId());
         dto.setFecha(encuentro.getFecha());
         dto.setJornada(encuentro.getJornada());
         dto.setUbicacion(encuentro.getUbicacion());
+        dto.setHoraInicio(encuentro.getHoraInicio());
+        dto.setDuracion(encuentro.getDuracion());
+        dto.setTipoDeCancha(encuentro.getTipoDeCancha());
+        dto.setFotoCancha(encuentro.getFotoCancha());
 
+        // ⚽ Agrupar por nombre de equipo
         Map<String, List<ParticipationPlayer>> porEquipo = confirmados.stream()
                 .filter(p -> p.getEquipo() != null)
                 .collect(Collectors.groupingBy(p -> p.getEquipo().getNombre()));
 
+        // 🎯 Mapear equipos
         List<SeeCurrentMeetingDTO.EquipoDTO> equipos = porEquipo.entrySet().stream()
                 .map(entry -> {
                     SeeCurrentMeetingDTO.EquipoDTO equipoDTO = new SeeCurrentMeetingDTO.EquipoDTO();
@@ -28,16 +36,19 @@ public class SeeCurrentMeetingMapper {
 
                     List<SeeCurrentMeetingDTO.JugadorDTO> jugadores = entry.getValue().stream()
                             .map(p -> {
-                                SeeCurrentMeetingDTO.JugadorDTO j = new SeeCurrentMeetingDTO.JugadorDTO();
-                                j.setUsername(p.getJugador().getUserName());
-                                j.setPosicion(p.getPosicionDeJuego().name());
-                                return j;
+                                SeeCurrentMeetingDTO.JugadorDTO jugadorDTO = new SeeCurrentMeetingDTO.JugadorDTO();
+                                jugadorDTO.setUsername(p.getJugador().getUserName());
+                                jugadorDTO.setPosicion(p.getPosicionDeJuego() != null
+                                        ? p.getPosicionDeJuego().name()
+                                        : "Sin posición");
+                                return jugadorDTO;
                             })
                             .toList();
 
                     equipoDTO.setJugadores(jugadores);
                     return equipoDTO;
-                }).toList();
+                })
+                .toList();
 
         dto.setEquipos(equipos);
         return dto;

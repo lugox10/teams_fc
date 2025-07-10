@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.dto;
 
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -9,6 +10,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+
 import jakarta.validation.constraints.*;
 @Getter
 @Setter
@@ -23,6 +26,13 @@ public class MatchDTO {
 
     @NotBlank(message = "La ubicación no puede estar vacía")
     private String ubicacion;
+
+    @Schema (description = "Hora de inicio del encuentro")
+    @NotNull(message = "La hora de inicio no puede ser nula")
+    private LocalTime horaInicio;
+
+    @Schema(description = "Nombre del archivo de la foto de la cancha")
+    private String fotoCancha;
 
     @NotBlank(message = "El tipo de cancha no puede estar vacío")
     private String tipoDeCancha;
@@ -39,7 +49,11 @@ public class MatchDTO {
     @NotBlank(message = "El nombre del equipo B no puede estar vacío")
     private String nombreEquipoB;
 
-    // Getters y setters (si usás Lombok, anotá con @Data o @Getter/@Setter)
+    private Integer golesEquipoA;
+    private Integer golesEquipoB;
+
+
+
 }
 
 

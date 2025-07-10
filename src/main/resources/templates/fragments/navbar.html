@@ -1,62 +1,80 @@
-<!-- fragments/navbar.html -->
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>Navbar</title>
-</head>
-<body>
-<div th:fragment="navbar">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" th:href="@{/}">⚽ Teams FC</a>
+<!-- templates/fragments/navbar.html -->
+<div th:fragment="navbar"
+     xmlns:th="http://www.thymeleaf.org"
+     xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <!-- Marca -->
+            <a class="navbar-brand d-flex align-items-center" th:href="@{/}">
+                <i class="bi bi-shield-check me-2 fs-4"></i>
+                <span class="fw-bold">Teams FC</span>
+            </a>
+
+            <!-- Botón colapsable -->
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                     data-bs-target="#navbarNav" aria-controls="navbarNav"
                     aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
+            <!-- Contenido -->
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
 
-                    <!-- 🔐 No autenticado -->
-                    <li class="nav-item" th:if="${username == null}">
-                        <a class="nav-link" th:href="@{/web/login}">🔑 Iniciar Sesión</a>
+                    <!-- Mostrar si NO está autenticado -->
+                    <li class="nav-item" sec:authorize="!isAuthenticated()">
+                        <a class="nav-link" th:href="@{/web/login}">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
+                        </a>
                     </li>
-                    <li class="nav-item" th:if="${username == null}">
-                        <a class="nav-link" th:href="@{/web/registro}">📝 Registrarse</a>
+                    <li class="nav-item" sec:authorize="!isAuthenticated()">
+                        <a class="nav-link" th:href="@{/web/auth/registro}">
+                            <i class="bi bi-person-plus me-1"></i> Registrarse
+                        </a>
                     </li>
 
-                    <!-- 🙋‍♂️ Autenticado -->
-                    <li class="nav-item dropdown" th:if="${username != null}">
+                    <!-- Si está autenticado -->
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">
-                            👤 [[${username}]]
+                            <i class="bi bi-person-circle me-1"></i>
+                            <span th:text="${#authentication.principal.username}">Usuario</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-                            <li><a class="dropdown-item" th:href="@{/web/user/perfil}">🙍‍♂️ Perfil</a></li>
-                            <li><a class="dropdown-item" th:href="@{/web/user/estado}">✅ Mi Participación</a></li>
-                            <li><a class="dropdown-item" th:href="@{/web/user/encuentro-actual}">📅 Encuentro</a></li>
-
-                            <!-- 🛠️ Opcional: menú solo para admin -->
-                            <li th:if="${isAdmin}">
-                                <hr class="dropdown-divider">
-                                <a class="dropdown-item" th:href="@{/web/admin/panel}">🛠️ Panel Admin</a>
+                            <li>
+                                <a class="dropdown-item" th:href="@{/web/player/perfil}">
+                                    <i class="bi bi-person-lines-fill me-2"></i> Perfil
+                                </a>
                             </li>
-
+                            <li>
+                                <a class="dropdown-item" th:href="@{/web/player/participacion}">
+                                    <i class="bi bi-check2-square me-2"></i> Mi Participación
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" th:href="@{/web/public/encuentros/actual}">
+                                    <i class="bi bi-calendar-event me-2"></i> Encuentro
+                                </a>
+                            </li>
+                            <li sec:authorize="hasRole('ADMIN')">
+                                <hr class="dropdown-divider">
+                                <a class="dropdown-item" th:href="@{/web/admin/panel}">
+                                    <i class="bi bi-tools me-2"></i> Panel Admin
+                                </a>
+                            </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form th:action="@{/logout}" method="post" class="d-inline">
-                                    <button class="dropdown-item" type="submit">🚪 Cerrar sesión</button>
+                                    <button class="dropdown-item" type="submit">
+                                        <i class="bi bi-box-arrow-right me-2"></i> Cerrar sesión
+                                    </button>
                                 </form>
                             </li>
                         </ul>
                     </li>
-
                 </ul>
             </div>
         </div>
     </nav>
 </div>
-</body>
-</html>

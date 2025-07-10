@@ -32,7 +32,7 @@ public class PlayerMapper {
                 dto.getPlayingPosition(),
                 PersonalDataMapper.toEntity(dto.getPersonalData()),
                 dto.getRegistrationDate() != null ? dto.getRegistrationDate() : LocalDateTime.now(),
-                RoleType.USER // Siempre será USER al registrarse
+                RoleType.USER
         );
     }
 }

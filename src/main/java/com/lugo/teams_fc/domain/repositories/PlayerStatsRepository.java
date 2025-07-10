@@ -1,11 +1,16 @@
 package com.lugo.teams_fc.domain.repositories;
 
+import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PlayerStats;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface PlayerStatsRepository {
     PlayerStats save (PlayerStats stats);
-
+    Optional<Player> findByUserName(String userName);
+    Optional<PlayerStats> findByJugador(Player jugador);
     Optional<PlayerStats> findByJugadorId (Long playerId);
+    List<PlayerStats> listarTodos();
+
 }

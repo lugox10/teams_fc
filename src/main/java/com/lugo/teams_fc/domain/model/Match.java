@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -24,6 +25,9 @@ public class Match {
 
     @Column(name = "fecha", nullable = false)
     private LocalDate fecha;
+//falta la hpta hora del match  ahh....
+    @Column(name = "hora", nullable = false)
+    private LocalTime horaInicio;//ok funciona
 
     private String jornada;
     private String ubicacion;
@@ -31,6 +35,9 @@ public class Match {
    // la duracio ES en MINUTOS SI SO SI
     private int duracion;
     private String clima;
+    @Column(name = "foto_cancha")
+    private String fotoCancha;
+
 
     @Enumerated(EnumType.STRING)
     private EstadoEncuentro estado;
@@ -45,6 +52,9 @@ public class Match {
     @ManyToOne(optional = true, cascade = CascadeType.ALL)
     @JoinColumn(name = "equipo_b_id", nullable = true)
     private Team equipoB;
+
+    private String golesEquipoA;//asi estan bn
+private String golesEquipoB;
 
 
     @Transient

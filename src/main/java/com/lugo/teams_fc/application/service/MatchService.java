@@ -1,9 +1,6 @@
 package com.lugo.teams_fc.application.service;
 
-import com.lugo.teams_fc.application.dto.MatchDTO;
-import com.lugo.teams_fc.application.dto.MatchDetalleDTO;
-import com.lugo.teams_fc.application.dto.MatchResumenDTO;
-import com.lugo.teams_fc.application.dto.SeeCurrentMeetingDTO;
+import com.lugo.teams_fc.application.dto.*;
 import com.lugo.teams_fc.domain.model.Match;
 
 import java.time.LocalDate;
@@ -31,5 +28,9 @@ public interface MatchService {
     void eliminarEncuentro(Long id);
 
     List<Match> listarTodosLosEncuentros();
+
+    MatchDetalleDTO cerrarYRegistrarEstadisticas(Long encuentroId, EncuentroCierreDTO cierreDto);
+
+    List<JugadorParaRegistroDTO> obtenerJugadoresParaRegistro (Long id);
 }
 

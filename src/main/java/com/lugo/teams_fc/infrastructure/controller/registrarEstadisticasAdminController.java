@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
+import com.lugo.teams_fc.application.dto.JugadorParaRegistroDTO;
 import com.lugo.teams_fc.application.dto.RegistroEstadisticasPorUsernameDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.domain.model.Match;
@@ -92,4 +93,17 @@ public class registrarEstadisticasAdminController {
 
         return ResponseEntity.ok(" Estadísticas registradas correctamente: " + resumen);
     }
+
+    @Operation(
+            summary = "Obtener jugadores confirmados para registrar estadísticas",
+            description = "Devuelve los jugadores confirmados del encuentro con nombres y equipo asignado"
+    )
+    @GetMapping("/{id}/jugadores")
+    public ResponseEntity<List<JugadorParaRegistroDTO>> obtenerJugadoresParaRegistro(
+            @PathVariable Long id) {
+
+        List<JugadorParaRegistroDTO> jugadores = matchService.obtenerJugadoresParaRegistro(id);
+        return ResponseEntity.ok(jugadores);
+    }
+
 }

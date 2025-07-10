@@ -30,23 +30,28 @@ public class WebSecurityConfig {
                 .securityMatcher("/web/**", "/login", "/registro", "/logout", "/") // HTML only
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/web/public/**").permitAll()
+                        .requestMatchers(
+                                "/", "/web/**", "/web/auth/**", "/auth/**",
+                                "/css/**", "/js/**", "/images/**", "/web/public/**",
+                                "/uploads/**"
+                        ).permitAll()
 
-                        .requestMatchers("/web/login", "/web/registro", "/registro", "/login", "/", "/css/**", "/js/**", "/images/**").permitAll()
+
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
                         .requestMatchers("/web/player/**").hasAnyRole("USER")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
-                        .loginPage("/web/login")                      // Vista de login
-                        .loginProcessingUrl("/login")                 // Procesamiento por Spring
-                        .failureUrl("/web/login?error")               // Redirección si falla
-                        .successHandler(successHandler)// A dónde va si sale bien
+                        .loginPage("/web/login")
+                        .loginProcessingUrl("/login")
+                        .failureUrl("/web/login?error")
+                        .successHandler(successHandler)
                         .failureUrl("/web/login?error")
                         .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/web/login?logout")       // Logout limpio
+                        .logoutSuccessUrl("/web/login?logout")
                 )
                 .authenticationProvider(daoAuthenticationProvider())
                 .csrf(AbstractHttpConfigurer::disable)

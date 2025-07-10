@@ -15,6 +15,8 @@ public class MatchResumenDTO {
     @NotNull(message = "La fecha no puede ser nula")
     private LocalDate fecha;
 
+
+
     @Schema(description = "Jornada o número de fecha", example = "5")
     @NotBlank(message = "La jornada no puede estar vacía")
     private String jornada;

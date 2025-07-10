@@ -1,6 +1,7 @@
 // ParticipationStatusDTO.java
 package com.lugo.teams_fc.application.dto;
 
+import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -22,4 +23,10 @@ public class ParticipationStatusDTO {
 
     @Schema(description = "ID del encuentro", example = "4")
     private Long encuentroId;
+
+   // @Schema(description = "ID del jugador", example = "123")
+   // private Long jugadorId;
+   //
+   // @Schema(description = "Nombre del jugador", example = "Juan Pérez")
+   // private Player username;
 }

@@ -1,6 +1,8 @@
 package com.lugo.teams_fc.domain.repositories;
 
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,5 +19,10 @@ public interface ParticipationPlayerRepository {
     Optional<ParticipationPlayer> findByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
 
     long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId);
+
+    @Query ("SELECT p FROM ParticipationPlayer p WHERE p.encuentro.id = :encuentroId AND p.jugador.userName = :userName")
+    Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (@Param ("encuentroId") Long id, @Param("userName") String userName);
+
+
 
 }

@@ -8,7 +8,6 @@
 </head>
 <body class="bg-light">
 
-<!-- Navbar -->
 <div th:replace="fragments/navbar :: navbar"></div>
 
 <div class="container mt-5">
@@ -19,95 +18,100 @@
                     <h4>Registrate en Teams FC</h4>
                 </div>
                 <div class="card-body">
-                    <form th:action="@{/web/registro}" method="post" enctype="multipart/form-data" th:object="${player}">
+                    <!-- Error global personalizado -->
+                    <div class="alert alert-danger text-center" th:if="${error}" th:text="${error}"></div>
 
+                    <form th:action="@{/web/auth/registro}" method="post" enctype="multipart/form-data" th:object="${player}">
                         <div class="row mb-3">
                             <div class="col">
-                                <label for="name" class="form-label">Nombre</label>
-                                <input type="text" th:field="*{name}" id="name" class="form-control" required>
+                                <label for="name">Nombre</label>
+                                <input type="text" th:field="*{name}" id="name" class="form-control"
+                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'" required>
+                                <div class="invalid-feedback" th:errors="*{name}"></div>
                             </div>
                             <div class="col">
-                                <label for="lastName" class="form-label">Apellido</label>
-                                <input type="text" th:field="*{lastName}" id="lastName" class="form-control" required>
+                                <label for="lastName">Apellido</label>
+                                <input type="text" th:field="*{lastName}" id="lastName" class="form-control"
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'" required>
+                                <div class="invalid-feedback" th:errors="*{lastName}"></div>
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="userName" class="form-label">Username</label>
-                            <input type="text" th:field="*{userName}" id="userName" class="form-control" required>
+                            <label for="userName">Username</label>
+                            <input type="text" th:field="*{userName}" id="userName" class="form-control"
+                                   th:classappend="${#fields.hasErrors('userName')} ? 'is-invalid'" required>
+                            <div class="invalid-feedback" th:errors="*{userName}"></div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="email" class="form-label">Email</label>
-                            <input type="email" th:field="*{personalData.email}" id="email" class="form-control" required>
+                            <label for="email">Email</label>
+                            <input type="email" th:field="*{personalData.email}" id="email" class="form-control"
+                                   th:classappend="${#fields.hasErrors('personalData.email')} ? 'is-invalid'" required>
+                            <div class="invalid-feedback" th:errors="*{personalData.email}"></div>
                         </div>
 
                         <div class="row mb-3">
                             <div class="col">
-                                <label for="direccion" class="form-label">Dirección</label>
+                                <label for="direccion">Dirección</label>
                                 <input type="text" th:field="*{personalData.direccion}" id="direccion" class="form-control" required>
                             </div>
                             <div class="col">
-                                <label for="barrio" class="form-label">Barrio</label>
+                                <label for="barrio">Barrio</label>
                                 <input type="text" th:field="*{personalData.barrioResidencia}" id="barrio" class="form-control" required>
                             </div>
                         </div>
 
                         <div class="row mb-3">
                             <div class="col">
-                                <label for="telefono" class="form-label">Teléfono</label>
+                                <label for="telefono">Teléfono</label>
                                 <input type="text" th:field="*{personalData.telefono}" id="telefono" class="form-control" required>
                             </div>
                             <div class="col">
-                                <label for="telEmergencia" class="form-label">Teléfono Emergencia</label>
+                                <label for="telEmergencia">Tel. Emergencia</label>
                                 <input type="text" th:field="*{personalData.telefonoEmergencia}" id="telEmergencia" class="form-control" required>
                             </div>
                         </div>
 
                         <div class="row mb-3">
                             <div class="col">
-                                <label for="edad" class="form-label">Edad</label>
+                                <label for="edad">Edad</label>
                                 <input type="number" th:field="*{personalData.edad}" id="edad" class="form-control" required>
                             </div>
                             <div class="col">
-                                <label for="eps" class="form-label">EPS</label>
+                                <label for="eps">EPS</label>
                                 <input type="text" th:field="*{personalData.eps}" id="eps" class="form-control" required>
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="password" class="form-label">Contraseña</label>
+                            <label for="password">Contraseña</label>
                             <input type="password" th:field="*{personalData.password}" id="password" class="form-control" required>
                         </div>
 
                         <div class="mb-3">
-                            <label for="playingPosition" class="form-label">Posición preferida</label>
-                            <select th:field="*{playingPosition}" id="playingPosition" class="form-select" required>
+                            <label for="playingPosition">Posición preferida</label>
+                            <select th:field="*{playingPosition}" id="playingPosition" class="form-select"
+                                    th:classappend="${#fields.hasErrors('playingPosition')} ? 'is-invalid'" required>
                                 <option disabled selected value="">-- Elegí una posición --</option>
-                                <option th:each="pos : ${T(com.lugo.teams_fc.domain.model.PlayingPosition).values()}"
-                                        th:value="${pos}"
-                                        th:text="${pos}">Pos</option>
+                                <option th:each="pos : ${positions}" th:value="${pos}" th:text="${pos}"></option>
                             </select>
+                            <div class="invalid-feedback" th:errors="*{playingPosition}"></div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="foto" class="form-label">Foto de perfil</label>
+                            <label for="foto">Foto de perfil (opcional)</label>
                             <input type="file" name="file" id="foto" class="form-control" accept="image/*">
                         </div>
 
                         <div class="text-center mt-4">
                             <button type="submit" class="btn btn-primary w-50">Crear cuenta</button>
                         </div>
-
-                        <div class="text-danger mt-3 text-center" th:if="${error}">
-                            <p th:text="${error}"></p>
-                        </div>
                     </form>
                 </div>
-            </div>
-
-            <div class="text-center mt-3">
-                <a th:href="@{/web/login}">¿Ya tenés cuenta? Iniciá sesión</a>
+                <div class="card-footer text-center bg-light">
+                    ¿Ya tenés cuenta? <a th:href="@{/web/login}">Iniciá sesión</a>
+                </div>
             </div>
         </div>
     </div>

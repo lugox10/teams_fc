@@ -12,55 +12,84 @@ import java.util.stream.Collectors;
 
 public class MatchMapper {
 
-    // Para crear un DTO desde la entidad Match (uso general)
-    public static MatchDTO toDto (Match match) {
-        MatchDTO dto = new MatchDTO ();
-        dto.setFecha (match.getFecha ());
-        dto.setJornada (match.getJornada ());
-        dto.setClima (match.getClima ());
-        dto.setUbicacion (match.getUbicacion ());
-        dto.setTipoDeCancha (match.getTipoDeCancha ());
-        dto.setDuracion (match.getDuracion ());
-        dto.setClima (match.getClima ());
+    public static MatchDTO toDto(Match match) {
+        MatchDTO dto = new MatchDTO();
+        dto.setFecha(match.getFecha());
+        dto.setJornada(match.getJornada());
+        dto.setUbicacion(match.getUbicacion());
+        dto.setHoraInicio(match.getHoraInicio());
+        dto.setTipoDeCancha(match.getTipoDeCancha());
+        dto.setFotoCancha(match.getFotoCancha());
+        dto.setDuracion(match.getDuracion());
+        dto.setClima(match.getClima());
+        // Estos campos nuevos sólo si querés verlos en la creación
+        dto.setNombreEquipoA(match.getEquipoA() != null ? match.getEquipoA().getNombre() : null);
+        dto.setNombreEquipoB(match.getEquipoB() != null ? match.getEquipoB().getNombre() : null);
+     dto.setGolesEquipoA(Integer.valueOf (match.getGolesEquipoA ()));
+        dto.setGolesEquipoB(Integer.valueOf (match.getGolesEquipoB ()));
         return dto;
     }
 
-    // Para crear una entidad Match desde el DTO (creación o actualización)
-    public static Match toEntity (MatchDTO dto) {
-        Match match = new Match ();
-        match.setFecha (dto.getFecha ());
-        match.setJornada (dto.getJornada ());
-        match.setClima (dto.getClima ());
-        match.setUbicacion (dto.getUbicacion ());
-        match.setTipoDeCancha (dto.getTipoDeCancha ());
-        match.setDuracion (dto.getDuracion ());
-        match.setClima (dto.getClima ());
+    public static Match toEntity(MatchDTO dto) {
+        Match match = new Match();
+        match.setFecha(dto.getFecha());
+        match.setJornada(dto.getJornada());
+        match.setUbicacion(dto.getUbicacion());
+        match.setHoraInicio(dto.getHoraInicio());
+        match.setTipoDeCancha(dto.getTipoDeCancha());
+        match.setFotoCancha(dto.getFotoCancha());
+        match.setDuracion(dto.getDuracion());
+        match.setClima(dto.getClima());
+        // No seteamos equipos ni goles aquí, lo maneja el servicio
         return match;
     }
 
-    // ✅ Nuevo: Para mostrar el detalle completo del partido
-    public static MatchDetalleDTO toDetalleDTO (Match match, List<ParticipationPlayerDTO> jugadoresDTO) {
-        MatchDetalleDTO dto = new MatchDetalleDTO ();
-        dto.setId (match.getId ());
-        dto.setFecha (match.getFecha ());
-        dto.setJornada (match.getJornada ());
-        dto.setUbicacion (match.getUbicacion ());
-        dto.setTipoDeCancha (match.getTipoDeCancha ());
-        dto.setDuracion (match.getDuracion ());
-        dto.setClima (match.getClima ());
-        dto.setEstado (match.getEstado ());
+    public static MatchDetalleDTO toDetalleDTO(Match match, List<ParticipationPlayerDTO> jugadoresDTO) {
+        MatchDetalleDTO dto = new MatchDetalleDTO();
+        dto.setId(match.getId());
+        dto.setFecha(match.getFecha());
+        dto.setJornada(match.getJornada());
+        dto.setUbicacion(match.getUbicacion());
+        dto.setTipoDeCancha(match.getTipoDeCancha());
+        dto.setDuracion(match.getDuracion());
+        dto.setClima(match.getClima());
+        dto.setEstado(match.getEstado());
 
-        // Jugadores confirmados (solo los que asistieron)
-        int confirmados = (int) jugadoresDTO.stream ().filter (ParticipationPlayerDTO :: isAsistenciaConfirmada).count ();
-        dto.setJugadoresConfirmados (confirmados);
+        // Goles como texto (si es null, lo manejamos como "-")
+        String golesA = match.getGolesEquipoA() != null ? String.valueOf(match.getGolesEquipoA()) : "-";
+        String golesB = match.getGolesEquipoB() != null ? String.valueOf(match.getGolesEquipoB()) : "-";
+        dto.setGolesEquipoA(golesA);
+        dto.setGolesEquipoB(golesB);
 
-        // Conteo por posición (solo confirmados)
-        Map<PlayingPosition, Long> conteo = jugadoresDTO.stream ().filter (ParticipationPlayerDTO :: isAsistenciaConfirmada).collect (Collectors.groupingBy (ParticipationPlayerDTO :: getPosicionDeJuego, Collectors.counting ()));
-        dto.setCantidadPorPosicion (conteo);
+        // Nombres de equipos
+        String nombreA = match.getEquipoA() != null ? match.getEquipoA().getNombre() : "Equipo A";
+        String nombreB = match.getEquipoB() != null ? match.getEquipoB().getNombre() : "Equipo B";
+        dto.setNombreEquipoA(nombreA);
+        dto.setNombreEquipoB(nombreB);
 
-        // Lista completa
-        dto.setJugadores (jugadoresDTO);
+        // Resumen tipo "Rodillones 3 - 2 Inclencos"
+        dto.setResumenResultado(nombreA + " " + golesA + " - " + golesB + " " + nombreB);
+
+        // Jugadores confirmados
+        int confirmados = (int) jugadoresDTO.stream()
+                .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
+                .count();
+        dto.setJugadoresConfirmados(confirmados);
+
+        // Conteo por posición
+        Map<PlayingPosition, Long> conteo = jugadoresDTO.stream()
+                .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
+                .collect(Collectors.groupingBy(
+                        ParticipationPlayerDTO::getPosicionDeJuego,
+                        Collectors.counting()
+                ));
+        dto.setCantidadPorPosicion(conteo);
+
+        // Jugadores
+        dto.setJugadores(jugadoresDTO);
 
         return dto;
     }
+
+
 }
