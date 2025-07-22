@@ -14,10 +14,10 @@ public class EncuentroCierreDTO {
     private Long encuentroId;
 
     @Min (value = 0, message = "Los goles no pueden ser negativos")
-    private String golesEquipoA;
+    private Integer golesEquipoA;
 
     @Min(value = 0, message = "Los goles no pueden ser negativos")
-    private String golesEquipoB;
+    private Integer golesEquipoB;
 
     @NotEmpty (message = "Debes informar estadísticas de al menos un jugador")
     private List<RegistroEstadisticasPorUsernameDTO> estadisticas;

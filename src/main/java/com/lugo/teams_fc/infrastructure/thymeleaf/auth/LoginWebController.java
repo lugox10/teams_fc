@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.controller.thymeleaf.auth;
+package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;

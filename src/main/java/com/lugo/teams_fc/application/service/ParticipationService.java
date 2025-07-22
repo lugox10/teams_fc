@@ -26,4 +26,6 @@ public interface ParticipationService {
 
     ParticipationStatusDTO obtenerEstadoDetalladoParticipacion (String userName);
 
+
+
 }

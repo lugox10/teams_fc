@@ -1,6 +1,8 @@
 package com.lugo.teams_fc.application.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
+import io.micrometer.common.lang.Nullable;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.Min;
@@ -13,13 +15,17 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 import jakarta.validation.constraints.*;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.multipart.MultipartFile;
+
 @Getter
 @Setter
 public class MatchDTO {
 
     @NotNull(message = "La fecha no puede ser nula")
-    @FutureOrPresent(message = "La fecha debe ser hoy o en el futuro")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fecha;
+
 
     @NotBlank(message = "La jornada no puede estar vacía")
     private String jornada;
@@ -32,7 +38,9 @@ public class MatchDTO {
     private LocalTime horaInicio;
 
     @Schema(description = "Nombre del archivo de la foto de la cancha")
-    private String fotoCancha;
+    @Nullable
+    private MultipartFile fotoCancha;     // para recibir el archivo del formulario
+    private String rutaFotoCancha;        // para guardar la ruta real que usás en la entidad
 
     @NotBlank(message = "El tipo de cancha no puede estar vacío")
     private String tipoDeCancha;

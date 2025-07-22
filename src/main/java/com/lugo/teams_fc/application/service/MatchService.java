@@ -2,6 +2,7 @@ package com.lugo.teams_fc.application.service;
 
 import com.lugo.teams_fc.application.dto.*;
 import com.lugo.teams_fc.domain.model.Match;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,6 +17,9 @@ public interface MatchService {
     MatchDetalleDTO cerrarEncuentroActual();
 
     Match guardarEncuentro(Match match);
+
+
+    List<JugadorParaRegistroDTO> listarConfirmadosDelEncuentroActual ();
 
     Match crearEncuentro(MatchDTO dto);
 

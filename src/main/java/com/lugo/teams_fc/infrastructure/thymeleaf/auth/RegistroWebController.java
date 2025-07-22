@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.controller.thymeleaf.auth;
+package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.dto.PersonalDataDTO;

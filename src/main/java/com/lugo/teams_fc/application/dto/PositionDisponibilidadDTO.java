@@ -3,10 +3,12 @@ package com.lugo.teams_fc.application.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Schema(description = "DTO que representa una posición, su disponibilidad y la cantidad total de cupos")
 @Data
+@Getter
 @NoArgsConstructor
 @AllArgsConstructor
 public class PositionDisponibilidadDTO {

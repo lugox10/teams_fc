@@ -35,74 +35,112 @@ public class MatchServiceImpl implements MatchService {
     }
 
     @Override
-    @Transactional (readOnly = true)
-    public SeeCurrentMeetingDTO verEncuentroActual () {
-        Match match = matchRepo.findByEstado (EstadoEncuentro.ACTUAL).orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "No hay encuentro pendiente"));
+    @Transactional(readOnly = true)
+    public SeeCurrentMeetingDTO verEncuentroActual() {
+        Match match = matchRepo.findByEstado(EstadoEncuentro.ACTUAL)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro pendiente"));
 
-        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroId (match.getId ()).stream ().filter (ParticipationPlayer :: isAsistenciaConfirmada).toList ();
+        // Jugadores confirmados
+        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroId(match.getId()).stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .toList();
 
-        Map<String, List<SeeCurrentMeetingDTO.JugadorDTO>> jugadoresPorEquipo = confirmados.stream ().collect (Collectors.groupingBy (p -> p.getEquipo ().getNombre (), Collectors.mapping (p -> {
-            SeeCurrentMeetingDTO.JugadorDTO j = new SeeCurrentMeetingDTO.JugadorDTO ();
-            j.setUsername (p.getJugador ().getUserName ());
-            j.setPosicion (p.getPosicionDeJuego ().name ());
-            return j;
-        }, Collectors.toList ())));
+        // Mapear por equipo
+        Map<String, List<SeeCurrentMeetingDTO.JugadorDTO>> jugadoresPorEquipo = confirmados.stream()
+                .collect(Collectors.groupingBy(
+                        p -> p.getEquipo().getNombre(),
+                        Collectors.mapping(p -> {
+                            SeeCurrentMeetingDTO.JugadorDTO j = new SeeCurrentMeetingDTO.JugadorDTO();
+                            j.setUsername(p.getJugador().getUserName());
+                            j.setPosicion(p.getPosicionDeJuego().name());
+                            return j;
+                        }, Collectors.toList())
+                ));
 
-        List<SeeCurrentMeetingDTO.EquipoDTO> equipos = jugadoresPorEquipo.entrySet ().stream ().map (e -> {
-            SeeCurrentMeetingDTO.EquipoDTO equipo = new SeeCurrentMeetingDTO.EquipoDTO ();
-            equipo.setNombre (e.getKey ());
-            equipo.setJugadores (e.getValue ());
-            return equipo;
-        }).toList ();
+        // Crear lista de equipos
+        List<SeeCurrentMeetingDTO.EquipoDTO> equipos = jugadoresPorEquipo.entrySet().stream()
+                .map(e -> {
+                    SeeCurrentMeetingDTO.EquipoDTO equipo = new SeeCurrentMeetingDTO.EquipoDTO();
+                    equipo.setNombre(e.getKey());
+                    equipo.setJugadores(e.getValue());
+                    return equipo;
+                })
+                .toList();
 
-        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO ();
-        dto.setId (match.getId ());
-        dto.setFecha (match.getFecha ());
-        dto.setJornada (match.getJornada ());
-        dto.setUbicacion (match.getUbicacion ());
-        dto.setEquipos (equipos);
-        dto.setTipoDeCancha (match.getTipoDeCancha ());
-        dto.setDuracion (match.getDuracion ());
-        dto.setHoraInicio (match.getHoraInicio ());
+        // Rellenar el DTO
+        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
+        dto.setId(match.getId());
+        dto.setFecha(match.getFecha());
+        dto.setJornada(match.getJornada());
+        dto.setUbicacion(match.getUbicacion());
+        dto.setEquipos(equipos);
+        dto.setTipoDeCancha(match.getTipoDeCancha());
+        dto.setDuracion(match.getDuracion());
+        dto.setHoraInicio(match.getHoraInicio());
+
+        // 🔥 Aquí añadimos la ruta de la foto para que la vista "home" la muestre
+        dto.setFotoCancha(match.getFotoCancha());
 
         return dto;
-
     }
 
+
     @Override
-    public Optional<Match> verEncuentroSegunCrud () {
-        return Optional.ofNullable (matchRepo.findCurrentMatch ().orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "No hay encuentro programado")));
+    public Optional<Match> verEncuentroSegunCrud() {
+        return matchRepo.findCurrentMatch(); // devuelve Optional directamente, sin excepción
+    }
+
+
+    @Transactional
+    @Override
+    public List<JugadorParaRegistroDTO> listarConfirmadosDelEncuentroActual () {
+        Match match = matchRepo.findByEstado(EstadoEncuentro.ACTUAL)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro en curso"));
+
+        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroId(match.getId())
+                .stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .toList();
+
+        return confirmados.stream()
+                .map(JugadorParaRegistroMapper::toDto)
+                .toList();
     }
 
 
     @Override
     @Transactional
-    public Match crearEncuentro (MatchDTO dto) {
-        if (matchRepo.existsByEstado (EstadoEncuentro.ACTUAL)) {
-            throw new ResponseStatusException (HttpStatus.CONFLICT, "Ya hay un encuentro pendiente.");
+    public Match crearEncuentro(MatchDTO dto) {
+        if (matchRepo.existsByEstado(EstadoEncuentro.ACTUAL)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya hay un encuentro pendiente.");
         }
 
-        Match nuevo = matchRepo.save (crearEntidadMatchBase (dto));
-        Team equipoA = teamRepo.save (crearEquipo (dto.getNombreEquipoA (), nuevo));
-        Team equipoB = teamRepo.save (crearEquipo (dto.getNombreEquipoB (), nuevo));
+        Match nuevo = crearEntidadMatchBase(dto);
+        Team equipoA = teamRepo.save(crearEquipo(dto.getNombreEquipoA(), nuevo));
+        Team equipoB = teamRepo.save(crearEquipo(dto.getNombreEquipoB(), nuevo));
 
-        nuevo.setEquipoA (equipoA);
-        nuevo.setEquipoB (equipoB);
-        return matchRepo.save (nuevo);
+        nuevo.setEquipoA(equipoA);
+        nuevo.setEquipoB(equipoB);
+        return matchRepo.save(nuevo);
     }
 
-    private Match crearEntidadMatchBase (MatchDTO dto) {
-        Match match = new Match ();
-        match.setFecha (dto.getFecha ());
-        match.setJornada (dto.getJornada ());
-        match.setHoraInicio (dto.getHoraInicio ());
-        match.setUbicacion (dto.getUbicacion ());
-        match.setTipoDeCancha (dto.getTipoDeCancha ());
-        match.setDuracion (dto.getDuracion ());
-        match.setClima (dto.getClima ());
-        match.setEstado (EstadoEncuentro.ACTUAL);
+    private Match crearEntidadMatchBase(MatchDTO dto) {
+        Match match = new Match();
+        match.setFecha(dto.getFecha());
+        match.setJornada(dto.getJornada());
+        match.setHoraInicio(dto.getHoraInicio());
+        match.setUbicacion(dto.getUbicacion());
+        match.setTipoDeCancha(dto.getTipoDeCancha());
+        match.setDuracion(dto.getDuracion());
+        match.setClima(dto.getClima());
+        match.setEstado(EstadoEncuentro.ACTUAL);
+
+        match.setFotoCancha(dto.getRutaFotoCancha()); // ✅ Acá le pasás la ruta real
         return match;
     }
+
+
+
 
     private Team crearEquipo (String nombre, Match match) {
         Team team = new Team ();
@@ -215,27 +253,34 @@ public class MatchServiceImpl implements MatchService {
 
     @Override
     @Transactional
-    public Match actualizarEncuentro (Long id, MatchDTO dto) {
-        Match existente = matchRepo.findById (id).orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+    public Match actualizarEncuentro(Long id, MatchDTO dto) {
+        Match existente = matchRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
-        existente.setFecha (dto.getFecha ());
-        existente.setJornada (dto.getJornada ());
-        existente.setHoraInicio (dto.getHoraInicio ());
-        existente.setUbicacion (dto.getUbicacion ());
-        existente.setTipoDeCancha (dto.getTipoDeCancha ());
-        existente.setDuracion (dto.getDuracion ());
-        existente.setClima (dto.getClima ());
-
-        if (existente.getEquipoA () != null) {
-            existente.getEquipoA ().setNombre (dto.getNombreEquipoA ());
+        if (existente.getEstado() != EstadoEncuentro.ACTUAL) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "⚠️ Solo se puede editar el encuentro actual.");
         }
 
-        if (existente.getEquipoB () != null) {
-            existente.getEquipoB ().setNombre (dto.getNombreEquipoB ());
+        // Campos editables
+        existente.setFecha(dto.getFecha());
+        existente.setJornada(dto.getJornada());
+        existente.setHoraInicio(dto.getHoraInicio());
+        existente.setUbicacion(dto.getUbicacion());
+        existente.setTipoDeCancha(dto.getTipoDeCancha());
+        existente.setDuracion(dto.getDuracion());
+        existente.setClima(dto.getClima());
+
+        // Equipos
+        if (existente.getEquipoA() != null) {
+            existente.getEquipoA().setNombre(dto.getNombreEquipoA());
+        }
+        if (existente.getEquipoB() != null) {
+            existente.getEquipoB().setNombre(dto.getNombreEquipoB());
         }
 
-        return matchRepo.save (existente);
+        return matchRepo.save(existente);
     }
+
 
     @Override
     @Transactional

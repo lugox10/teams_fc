@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 public class SeeCurrentMeetingMapper {
 
     public static SeeCurrentMeetingDTO toDTO(Match encuentro, List<ParticipationPlayer> confirmados) {
-        if (encuentro == null) return null; // 👈 Evitás NPE
+        if (encuentro == null) return null;
 
         SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
         dto.setId(encuentro.getId());
@@ -21,7 +21,8 @@ public class SeeCurrentMeetingMapper {
         dto.setHoraInicio(encuentro.getHoraInicio());
         dto.setDuracion(encuentro.getDuracion());
         dto.setTipoDeCancha(encuentro.getTipoDeCancha());
-        dto.setFotoCancha(encuentro.getFotoCancha());
+        dto.setFotoCancha(encuentro.getFotoCancha ());
+
 
         // ⚽ Agrupar por nombre de equipo
         Map<String, List<ParticipationPlayer>> porEquipo = confirmados.stream()

@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.controller.thymeleaf.playerHome;
+package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

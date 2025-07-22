@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Error 😬</title>
+</head>
+<body>
+<h1>Uy, algo salió mal.</h1>
+<p th:text="${message}">Error inesperado</p>
+<a th:href="@{/web/adminHome/admin/panel}">Volver al panel</a>
+</body>
+</html>

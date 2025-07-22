@@ -1,11 +1,10 @@
 
 package com.lugo.teams_fc.application.dto;
 
-import com.lugo.teams_fc.domain.model.Match;
-import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -23,7 +22,7 @@ public class SeeCurrentMeetingDTO {
     private int duracion;
     private String tipoDeCancha;
     private List<EquipoDTO> equipos;
-    private String fotoCancha;
+    private String fotoCancha;;
 
 
     @Data

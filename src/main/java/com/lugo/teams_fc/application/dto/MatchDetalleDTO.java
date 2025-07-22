@@ -25,6 +25,7 @@ public class MatchDetalleDTO {
     private String golesEquipoA;
     private String golesEquipoB;
 
+
     @Schema(description = "Estado actual del partido", example = "FINALIZADO")
     private String resumenResultado;
 

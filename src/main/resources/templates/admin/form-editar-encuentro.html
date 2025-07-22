@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org"
+      lang="es"
+      th:replace="~{layout-admin :: layout('Editar Encuentro', ~{::content})}">
+
+<section th:fragment="content">
+    <div class="container">
+        <h2 class="mb-4 text-center">✏️ Editar Encuentro Actual</h2>
+
+        <div th:if="${errorGeneral}" class="alert alert-danger" th:text="${errorGeneral}"></div>
+        <div th:if="${errorArchivo}" class="alert alert-warning" th:text="${errorArchivo}"></div>
+        <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+
+        <form th:action="@{/web/adminHome/admin/editar-encuentro}"
+              method="post"
+              th:object="${matchDTO}"
+              enctype="multipart/form-data"
+              class="needs-validation"
+              novalidate>
+
+            <!-- 🧾 Jornada, Fecha, Hora -->
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label for="jornada" class="form-label">Jornada</label>
+                    <input type="text" id="jornada" th:field="*{jornada}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{jornada}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label for="fecha" class="form-label">Fecha</label>
+                    <input type="date" id="fecha" th:field="*{fecha}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{fecha}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label for="horaInicio" class="form-label">Hora de inicio</label>
+                    <input type="time" id="horaInicio" th:field="*{horaInicio}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{horaInicio}"></div>
+                </div>
+            </div>
+
+            <!-- 🖼 Foto -->
+            <!-- 🖼 Vista previa de la imagen actual si existe -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div th:if="${matchDTO.rutaFotoCancha != null}">
+                        <p class="form-label">📸 Foto actual de la cancha:</p>
+                        <img th:src="@{'/uploads/canchas/' + ${matchDTO.rutaFotoCancha}}"
+                             class="img-fluid rounded mb-2 shadow-sm"
+                             style="max-height: 200px;"
+                             alt="Foto actual de la cancha">
+                    </div>
+
+                    <label for="fotoCancha" class="form-label">📤 Subir nueva foto (opcional)</label>
+                    <input type="file" name="fotoCancha" id="fotoCancha" class="form-control">
+                </div>
+            </div>
+
+
+            <!-- 📍 Ubicación + Cancha -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="ubicacion" class="form-label">Ubicación</label>
+                    <input type="text" id="ubicacion" th:field="*{ubicacion}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{ubicacion}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label for="tipoDeCancha" class="form-label">Tipo de cancha</label>
+                    <input type="text" id="tipoDeCancha" th:field="*{tipoDeCancha}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{tipoDeCancha}"></div>
+                </div>
+            </div>
+
+            <!-- ⏱ Duración y clima -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="duracion" class="form-label">Duración (min)</label>
+                    <input type="number" id="duracion" th:field="*{duracion}" class="form-control" required min="30">
+                    <div class="invalid-feedback" th:errors="*{duracion}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label for="clima" class="form-label">Clima</label>
+                    <input type="text" id="clima" th:field="*{clima}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{clima}"></div>
+                </div>
+            </div>
+
+            <!-- 🧑‍🤝‍🧑 Equipos -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label for="nombreEquipoA" class="form-label">Equipo A</label>
+                    <input type="text" id="nombreEquipoA" th:field="*{nombreEquipoA}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{nombreEquipoA}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label for="nombreEquipoB" class="form-label">Equipo B</label>
+                    <input type="text" id="nombreEquipoB" th:field="*{nombreEquipoB}" class="form-control" required>
+                    <div class="invalid-feedback" th:errors="*{nombreEquipoB}"></div>
+                </div>
+            </div>
+
+            <!-- 🎯 Botones -->
+            <div class="text-center">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Guardar Cambios
+                </button>
+                <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</section>
+</html>

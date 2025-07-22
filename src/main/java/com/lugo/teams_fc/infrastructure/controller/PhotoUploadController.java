@@ -1,8 +1,8 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
+import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -27,7 +27,7 @@ public class PhotoUploadController {
 
     private final PlayerServiceImpl playerServiceImpl;
 
-    @Value("${upload.dir:src/main/resources/static/uploads}")
+    @Value("${upload.dir:uploads}") // 👈 ruta base desde raíz del proyecto
     private String uploadDir;
 
     public PhotoUploadController(PlayerServiceImpl playerServiceImpl) {
@@ -46,20 +46,22 @@ public class PhotoUploadController {
     )
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> uploadPhoto(
-            @RequestParam("file") @Parameter (description = "Archivo de imagen") MultipartFile file,
+            @RequestParam("file") @Parameter(description = "Archivo de imagen") MultipartFile file,
             @AuthenticationPrincipal @Parameter(hidden = true) UserDetails userDetails) {
 
         if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body("Archivo vacío");
+            return ResponseEntity.badRequest().body("❌ Archivo vacío");
         }
 
         String originalFilename = StringUtils.cleanPath(file.getOriginalFilename());
         String filename = System.currentTimeMillis() + "_" + originalFilename;
 
         try {
-            Path path = Paths.get(uploadDir).toAbsolutePath().normalize();
-            Files.createDirectories(path);
-            Path filePath = path.resolve(filename);
+            // 📁 Subcarpeta específica para fotos de jugadores
+            Path playersDir = Paths.get(uploadDir, "players").toAbsolutePath().normalize();
+            Files.createDirectories(playersDir);
+
+            Path filePath = playersDir.resolve(filename);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
             Optional<PlayerDTO> playerOpt = playerServiceImpl.findByUsernameIgnoreCase(userDetails.getUsername())
@@ -67,7 +69,8 @@ public class PhotoUploadController {
 
             if (playerOpt.isPresent()) {
                 PlayerDTO playerDto = playerOpt.get();
-                playerDto.setPhoto("/uploads/" + filename);
+                // 🌐 URL que se usará en <img th:src="@{...}">
+                playerDto.setPhoto("/uploads/players/" + filename);
                 playerServiceImpl.save(playerDto);
                 return ResponseEntity.ok("📸 Foto subida correctamente");
             } else {

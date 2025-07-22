@@ -28,7 +28,9 @@ public class WebSecurityConfig {
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .securityMatcher("/web/**", "/login", "/registro", "/logout", "/") // HTML only
+
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/web/public/**").permitAll()
                         .requestMatchers("/web/public/**").permitAll()
                         .requestMatchers(
                                 "/", "/web/**", "/web/auth/**", "/auth/**",

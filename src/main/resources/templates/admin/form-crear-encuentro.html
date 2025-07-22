@@ -1,87 +1,98 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/admin-layout :: layout('Crear Encuentro', ~{::section})}">
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org"
+      lang="es"
+      th:replace="~{layout-admin :: layout('Crear Encuentro', ~{::content})}">
 
-<section>
+<!-- Este fragmento se inyecta en el layout -->
+<section th:fragment="content">
     <div class="container">
         <h2 class="mb-4 text-center">➕ Crear Nuevo Encuentro</h2>
 
-        <form th:action="@{/web/admin/crear-encuentro}" method="post" th:object="${matchDTO}" class="needs-validation" novalidate>
+        <div th:if="${errorGeneral}" class="alert alert-danger" th:text="${errorGeneral}"></div>
+        <div th:if="${errorArchivo}" class="alert alert-warning" th:text="${errorArchivo}"></div>
+        <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+        <form th:action="@{/web/adminHome/admin/crear-encuentro}"
+              method="post"
+              th:object="${matchDTO}"
+              enctype="multipart/form-data"
+              class="needs-validation"
+              novalidate>
+            <!-- Campos del formulario... -->
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label for="jornada" class="form-label">Jornada</label>
                     <input type="text" id="jornada" th:field="*{jornada}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('jornada')}" th:errors="*{jornada}">Campo obligatorio</div>
+                    <div class="invalid-feedback" th:errors="*{jornada}"></div>
                 </div>
-
                 <div class="col-md-4">
                     <label for="fecha" class="form-label">Fecha</label>
                     <input type="date" id="fecha" th:field="*{fecha}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('fecha')}" th:errors="*{fecha}">Campo obligatorio</div>
-                </div>
 
+
+                    <div class="invalid-feedback" th:errors="*{fecha}"></div>
+                </div>
                 <div class="col-md-4">
                     <label for="horaInicio" class="form-label">Hora de inicio</label>
                     <input type="time" id="horaInicio" th:field="*{horaInicio}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('horaInicio')}" th:errors="*{horaInicio}">
+                    <div class="invalid-feedback" th:errors="*{horaInicio}"></div>
                 </div>
             </div>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label for="fotoCancha" class="form-label">📸 Foto de la Cancha (opcional)</label>
-                        <input type="file" name="fotoCancha" id="fotoCancha" class="form-control">
-                    </div>
+            <!-- Foto opcional -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="fotoCancha" class="form-label">📸 Foto de la cancha (opcional)</label>
+                    <input type="file" name="fotoCancha" id="fotoCancha" class="form-control">
                 </div>
+            </div>
+            <!-- Ubicación y tipo de cancha -->
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="ubicacion" class="form-label">Ubicación</label>
                     <input type="text" id="ubicacion" th:field="*{ubicacion}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('ubicacion')}" th:errors="*{ubicacion}">Campo obligatorio</div>
+                    <div class="invalid-feedback" th:errors="*{ubicacion}"></div>
                 </div>
-
                 <div class="col-md-6">
-                    <label for="tipoDeCancha" class="form-label">Tipo de Cancha</label>
+                    <label for="tipoDeCancha" class="form-label">Tipo de cancha</label>
                     <input type="text" id="tipoDeCancha" th:field="*{tipoDeCancha}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('tipoDeCancha')}" th:errors="*{tipoDeCancha}">Campo obligatorio</div>
+                    <div class="invalid-feedback" th:errors="*{tipoDeCancha}"></div>
                 </div>
             </div>
-
+            <!-- Duración y clima -->
             <div class="row mb-3">
                 <div class="col-md-6">
-                    <label for="duracion" class="form-label">Duración (minutos)</label>
-                    <input type="number" id="duracion" th:field="*{duracion}" class="form-control" min="30" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('duracion')}" th:errors="*{duracion}">Duración mínima: 30 min</div>
-                </div>
+                    <label for="duracion" class="form-label">Duración (min)</label>
+                    <input type="number" id="duracion" th:field="*{duracion}" class="form-control" required min="30">
 
+                    <div class="invalid-feedback" th:errors="*{duracion}"></div>
+                </div>
                 <div class="col-md-6">
                     <label for="clima" class="form-label">Clima</label>
                     <input type="text" id="clima" th:field="*{clima}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('clima')}" th:errors="*{clima}">Campo obligatorio</div>
+                    <div class="invalid-feedback" th:errors="*{clima}"></div>
                 </div>
             </div>
-
+            <!-- Equipos -->
             <div class="row mb-4">
                 <div class="col-md-6">
-                    <label for="nombreEquipoA" class="form-label">Nombre Equipo A</label>
+                    <label for="nombreEquipoA" class="form-label">Equipo A</label>
                     <input type="text" id="nombreEquipoA" th:field="*{nombreEquipoA}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('nombreEquipoA')}" th:errors="*{nombreEquipoA}">Campo obligatorio</div>
+                    <div class="invalid-feedback" th:errors="*{nombreEquipoA}"></div>
                 </div>
-
                 <div class="col-md-6">
-                    <label for="nombreEquipoB" class="form-label">Nombre Equipo B</label>
+                    <label for="nombreEquipoB" class="form-label">Equipo B</label>
                     <input type="text" id="nombreEquipoB" th:field="*{nombreEquipoB}" class="form-control" required>
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('nombreEquipoB')}" th:errors="*{nombreEquipoB}">Campo obligatorio</div>
+                    <div class="invalid-feedback" th:errors="*{nombreEquipoB}"></div>
                 </div>
             </div>
-
+            <!-- Botones -->
             <div class="text-center">
                 <button type="submit" class="btn btn-success">
                     <i class="bi bi-check-circle"></i> Crear Encuentro
                 </button>
-                <a th:href="@{/web/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
+                <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
             </div>
         </form>
     </div>
 </section>
-
 </html>
