@@ -35,6 +35,9 @@ public interface MatchService {
 
     MatchDetalleDTO cerrarYRegistrarEstadisticas(Long encuentroId, EncuentroCierreDTO cierreDto);
 
+
+    void guardarEstadisticasDelEncuentro (Long encuentroId, EncuentroCierreDTO dto);
+
     List<JugadorParaRegistroDTO> obtenerJugadoresParaRegistro (Long id);
 }
 

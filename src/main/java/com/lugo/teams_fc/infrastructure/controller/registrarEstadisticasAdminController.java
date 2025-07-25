@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
+import com.lugo.teams_fc.application.dto.EncuentroCierreDTO;
 import com.lugo.teams_fc.application.dto.JugadorParaRegistroDTO;
 import com.lugo.teams_fc.application.dto.RegistroEstadisticasPorUsernameDTO;
 import com.lugo.teams_fc.application.service.MatchService;
@@ -59,18 +60,18 @@ public class registrarEstadisticasAdminController {
     public ResponseEntity<String> registrarEstadisticas(
             @RequestBody @Valid List<RegistroEstadisticasPorUsernameDTO> registros) {
 
-        Match match = matchService.verEncuentroSegunCrud ()
+        Match match = matchService.verEncuentroSegunCrud()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
 
         String resumen = registros.stream().map(dto -> {
-            Player jugador = playerRepo.findByUserNameIgnoreCase(dto.getUsername())
+            Player jugador = playerRepo.findByUserNameIgnoreCase(dto.getUserName())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Jugador no encontrado: " + dto.getUsername()));
+                            "Jugador no encontrado: " + dto.getUserName()));
 
             ParticipationPlayer participacion = participationRepo
                     .findByJugadorIdAndEncuentroId(jugador.getId(), match.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Participación no encontrada para: " + dto.getUsername()));
+                            "Participación no encontrada para: " + dto.getUserName()));
 
             participacion.setGolesMarcados(dto.getGoles());
             participacion.setAsistencias(dto.getAsistencias());
@@ -78,20 +79,19 @@ public class registrarEstadisticasAdminController {
 
             PlayerStats stats = statsRepo.findByJugadorId(jugador.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Estadísticas no encontradas para: " + dto.getUsername()));
+                            "Estadísticas no encontradas para: " + dto.getUserName()));
 
             stats.setTotalGoles(stats.getTotalGoles() + dto.getGoles());
             stats.setTotalAsistencias(stats.getTotalAsistencias() + dto.getAsistencias());
             statsRepo.save(stats);
 
-
-            return dto.getUsername().toUpperCase() + " → "
+            return dto.getUserName().toUpperCase() + " → "
                     + dto.getGoles() + (dto.getGoles() == 1 ? " gol" : " goles") + ", "
                     + dto.getAsistencias() + (dto.getAsistencias() == 1 ? " asistencia" : " asistencias");
 
         }).collect(Collectors.joining(" | "));
 
-        return ResponseEntity.ok(" Estadísticas registradas correctamente: " + resumen);
+        return ResponseEntity.ok("Estadísticas registradas correctamente: " + resumen);
     }
 
     @Operation(
@@ -104,6 +104,23 @@ public class registrarEstadisticasAdminController {
 
         List<JugadorParaRegistroDTO> jugadores = matchService.obtenerJugadoresParaRegistro(id);
         return ResponseEntity.ok(jugadores);
+    }
+
+    @Operation(
+            summary = "Cerrar encuentro y registrar estadísticas",
+            description = "Registra estadísticas de los jugadores y marca el encuentro como cerrado.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Encuentro cerrado y estadísticas registradas"),
+                    @ApiResponse(responseCode = "404", description = "Encuentro no encontrado", content = @Content),
+                    @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content)
+            }
+    )
+    @PostMapping("/cerrar-y-registrar")
+    public ResponseEntity<String> cerrarYRegistrarEstadisticas(
+            @RequestBody @Valid EncuentroCierreDTO cierreDTO) {
+
+        matchService.guardarEstadisticasDelEncuentro(cierreDTO.getEncuentroId(), cierreDTO);
+        return ResponseEntity.ok("Encuentro cerrado y estadísticas registradas correctamente 🧾✅");
     }
 
 }

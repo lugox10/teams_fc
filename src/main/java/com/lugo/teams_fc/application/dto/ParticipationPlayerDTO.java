@@ -8,7 +8,7 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class ParticipationPlayerDTO {
+public class ParticipationPlayerDTO {//usar este dto para buscar jugadores en la lista de participaciones
 
     @Schema(description = "ID de la participación")
     private Long id;

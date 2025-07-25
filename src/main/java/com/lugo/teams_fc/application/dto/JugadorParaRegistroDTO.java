@@ -15,7 +15,7 @@ import lombok.Setter;
 public class JugadorParaRegistroDTO {
 
     @Schema(example = "carlos10", description = "Username del jugador")
-    private String username;
+    private String userName;
 
     @Schema(example = "Carlos Fernández", description = "Nombre completo del jugador")
     private String nombreCompleto;

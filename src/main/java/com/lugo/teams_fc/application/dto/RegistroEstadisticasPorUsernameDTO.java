@@ -10,7 +10,7 @@ import lombok.Setter;
 public class RegistroEstadisticasPorUsernameDTO {
 
     @NotBlank(message = "El username no puede estar vacío")
-    private String username;
+    private String userName;
 
     @Min(value = 0, message = "Los goles no pueden ser negativos")
     private int goles;
@@ -20,8 +20,8 @@ public class RegistroEstadisticasPorUsernameDTO {
 
     public RegistroEstadisticasPorUsernameDTO() {}
 
-    public RegistroEstadisticasPorUsernameDTO(String username, int goles, int asistencias) {
-        this.username = username;
+    public RegistroEstadisticasPorUsernameDTO(String userName, int goles, int asistencias) {
+        this.userName = userName;
         this.goles = goles;
         this.asistencias = asistencias;
     }

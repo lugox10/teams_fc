@@ -198,14 +198,25 @@ public class AdminPanelController {
     }
 
 
-    // 🔒 Cerrar encuentro actual
-    @PostMapping ("/cerrar-encuentro")
-    public String cerrarEncuentroActual (Model model) {
-        MatchDetalleDTO cerrado = matchService.cerrarEncuentroActual ();
-        model.addAttribute ("detalle", cerrado);
-        return "redirect:/web/adminHome/admin/panel?mostrarEstadisticas=true";
+    @PostMapping("/procesar-estadisticas")
+    public String procesarEstadisticas(
+            @ModelAttribute EncuentroCierreDTO cierreDTO,
+            @RequestParam String accion,
+            RedirectAttributes redirectAttributes
+    ) {
+        if ("cerrar".equals(accion)) {
+            matchService.cerrarYRegistrarEstadisticas(cierreDTO.getEncuentroId(), cierreDTO);
+            redirectAttributes.addFlashAttribute("mensajeExito", "🏁 Encuentro cerrado con estadísticas registradas.");
+        } else {
+            matchService.guardarEstadisticasDelEncuentro(cierreDTO.getEncuentroId(), cierreDTO);
+            redirectAttributes.addFlashAttribute("mensajeExito", "✅ Estadísticas guardadas sin cerrar el encuentro.");
+        }
 
+        return "redirect:/web/adminHome/admin/panel";
     }
+
+
+
 
     // 🧑‍🤝‍🧑 Listar jugadores
     @GetMapping ("/jugadores")

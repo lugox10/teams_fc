@@ -103,7 +103,9 @@ public class MatchServiceImpl implements MatchService {
                 .toList();
 
         return confirmados.stream()
+
                 .map(JugadorParaRegistroMapper::toDto)
+
                 .toList();
     }
 
@@ -183,7 +185,7 @@ public class MatchServiceImpl implements MatchService {
 
         // 2) Para cada jugador, actualizás su participación
         cierreDto.getEstadisticas ().forEach (stat -> {
-            ParticipationPlayer p = (ParticipationPlayer) participationRepo.findByEncuentroIdAndJugador_UserName (encuentroId, stat.getUsername ()).orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUsername ()));
+            ParticipationPlayer p = (ParticipationPlayer) participationRepo.findByEncuentroIdAndJugador_UserName (encuentroId, stat.getUserName ()).orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUserName ()));
             p.setGolesMarcados (stat.getGoles ());
             p.setAsistencias (stat.getAsistencias ());
             participationRepo.save (p);
@@ -206,6 +208,34 @@ public class MatchServiceImpl implements MatchService {
 
         return detalle;
     }
+    @Transactional
+    @Override
+    public void guardarEstadisticasDelEncuentro (Long encuentroId, EncuentroCierreDTO dto) {
+        Match match = matchRepo.findById(encuentroId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+
+        // Guardar goles (sin cerrar el match)
+        match.setGolesEquipoA(dto.getGolesEquipoA());
+        match.setGolesEquipoB(dto.getGolesEquipoB());
+        matchRepo.save(match);
+
+        // Guardar estadísticas por jugador
+        dto.getEstadisticas().forEach(stat -> {
+            ParticipationPlayer p = participationRepo.findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUserName()));
+
+            p.setGolesMarcados(stat.getGoles());
+            p.setAsistencias(stat.getAsistencias());
+            participationRepo.save(p);
+
+            statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(gs -> {
+                gs.setTotalGoles(gs.getTotalGoles() + stat.getGoles());
+                gs.setTotalAsistencias(gs.getTotalAsistencias() + stat.getAsistencias());
+                statsRepo.save(gs);
+            });
+        });
+    }
+
 
     @Override
     @Transactional (readOnly = true)

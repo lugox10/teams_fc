@@ -7,7 +7,6 @@ import java.time.format.DateTimeFormatter;
 
 public class ParticipationPlayerMapper {
 
-    // ParticipationPlayerMapper.java
 
     public static ParticipationPlayerDTO toDTO (ParticipationPlayer participacion) {
         ParticipationPlayerDTO dto = new ParticipationPlayerDTO ();
