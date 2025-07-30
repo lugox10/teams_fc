@@ -66,7 +66,7 @@ public class RegistroWebController {
         // 👇 Aquí va tu bloque para guardar la imagen en disco
         if (file != null && !file.isEmpty()) {
             String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
-            Path uploadPath = Paths.get("src/main/resources/static/images/uploads");
+            Path uploadPath = Paths.get("src/main/resources/static/images/uploads/players/");
 
             try {
                 Files.createDirectories(uploadPath); // asegura que exista el directorio
@@ -74,7 +74,7 @@ public class RegistroWebController {
                 Files.write(filePath, file.getBytes());
 
                 // Guarda la ruta relativa en el DTO
-                dto.setPhoto("/images/uploads/" + fileName);
+                dto.setPhoto("/images/uploads/players/" + fileName);
 
             } catch (IOException e) {
                 e.printStackTrace(); // podés loggear o mostrar error elegante si querés

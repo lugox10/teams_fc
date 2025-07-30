@@ -1,22 +1,100 @@
-<!-- templates/web/player/home-player.html -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::title}, ~{::content})}">
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
-    <title>Inicio Jugador</title>
+    <title th:fragment="titulo">Player Crack</title>
 </head>
+
 <body>
-<section th:fragment="content">
-    <div th:replace="~{fragments/navbar-player :: navbar}"></div>
+<section th:fragment="section">
+       <h1 class="display-5 text-success fw-bold mb-3">¡Hola Crack!</h1>
+    <!-- 🟢 Encuentro actual con foto -->
+    <div th:if="${match != null and match.fotoCancha != null and !match.fotoCancha.isEmpty()}">
+        <div class="card shadow-sm mb-4">
+            <div class="position-relative">
+                <img th:src="@{'/uploads/canchas/' + ${match.fotoCancha}}" class="img-fluid w-100 rounded-top" alt="Foto de la cancha">
+                <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 text-white d-flex flex-column justify-content-center align-items-center p-4 rounded-top">
+                    <h5>⚽ Jornada: <span th:text="${match.jornada}">Jornada</span></h5>
+                    <p>📅 Fecha: <span th:text="${match.fecha}">Fecha</span></p>
+                    <p>📍 Ubicación: <span th:text="${match.ubicacion}">Ubicación</span></p>
+                </div>
+            </div>
+            <div class="card-body text-center">
+                <a th:href="@{/web/public/encuentro/actual}"
+                   class="btn btn-outline-light mt-3">
+                    <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
+                </a>
+            </div>
+        </div>
+    </div>
 
-    <div class="container my-5 text-center">
-        <h1 class="display-4 text-success fw-bold">¡Hola Crack!</h1>
-        <p class="lead">Confirmá tu participación, revisá estadísticas y escalá al podio.</p>
+    <!-- 🟡 Encuentro SIN foto -->
+    <div th:if="${match != null and match.fotoCancha == null}" class="card shadow-sm mb-4">
+        <div class="card-body text-center">
+            <h5>⚽ Jornada: <span th:text="${match.jornada}">Jornada</span></h5>
+            <p>📅 Fecha: <span th:text="${match.fecha}">Fecha</span></p>
+            <p>📍 Ubicación: <span th:text="${match.ubicacion}">Ubicación</span></p>
+            <p>⏰ Duración: <span th:text="${match.duracion}">Duración</span> minutos</p>
+            <p>🌤️ Clima: <span th:text="${match.clima}">Clima</span></p>
+            <p>🏟️ Tipo de Cancha: <span th:text="${match.tipoDeCancha}">Tipo de Cancha</span></p>
+            <p>Estado: <span class="badge bg-success" th:text="${match.estado}">Estado</span></p>
+            <p>Jugadores Confirmados: <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span></p>
 
-        <a th:href="@{/web/player/participacion}" class="btn btn-outline-success me-2">
-            <i class="bi bi-check-circle me-1"></i> Mi participación
-        </a>
+        </div>
+    </div>
+
+    <!-- 🔵 Sin encuentro activo -->
+    <div th:if="${match == null}" class="alert alert-info text-center">
+        No hay encuentro activo actualmente.
+    </div>
+
+
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <h1 class="display-5 text-success fw-bold mb-3">¡Hola Crack!</h1>
+                        <p class="lead mb-4">Confirmá tu participación, revisá estadísticas y subí tu nivel partido a partido.</p>
+
+                        <div class="d-flex flex-wrap justify-content-center gap-3">
+                            <a th:href="@{/web/player/participacion}" class="btn btn-outline-success btn-lg" aria-label="Ver mi participación">
+                                <i class="bi bi-check-circle me-1"></i>Confirmar Mi Participación
+                            </a>
+
+                            <a th:href="@{/web/player/perfil}" class="btn btn-outline-primary btn-lg" aria-label="Ver mi perfil">
+                                <i class="bi bi-person-circle me-1"></i> Mi Perfil
+                            </a>
+
+                            <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-secondary btn-lg" aria-label="Ver partidos">
+                                <i class="bi bi-calendar3 me-1"></i> Ver encuentro de Cracks
+                            </a>
+
+                            <a th:href="@{/web/player/estadisticas}" class="btn btn-outline-warning btn-lg" aria-label="Ver mis estadísticas">
+                                <i class="bi bi-graph-up-arrow me-1"></i> Mis Estadísticas
+                            </a>
+
+                            <a th:href="@{/web/player/partidos}" class="btn btn-outline-secondary btn-lg" aria-label="Ver partidos">
+                                <i class="bi bi-calendar3 me-1"></i> Ver historirial de encuentros
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-footer text-end bg-light small text-muted">
+                        Estás logueado como jugador. ¡A romperla en la cancha! ⚽🔥
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
+<!-- JS: Modal confirmación -->
+<script src="/js/panel-admin.js"></script>
+
+
+<!-- Auto abrir modal si lo piden -->
+<script th:if="${param.mostrarEstadisticas}" th:inline="javascript">
+    let modal = new bootstrap.Modal(document.getElementById('modalEstadisticas'));
+    modal.show();
+</script>
 </body>
 </html>

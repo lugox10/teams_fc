@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.thymeleaf;
+package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
 import com.lugo.teams_fc.application.dto.MatchDetalleDTO;
 import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
@@ -89,7 +89,7 @@ public class DetalleEncuentroActualController {
                 .sum();
         model.addAttribute("totalCupos", totalCupos);
         model.addAttribute("totalOcupados", totalOcupados);
-
+        model.addAttribute("volverUrl", "/web/public/encuentros/actual");
         return "public/verDetalleEncuentroActual";
     }
 }

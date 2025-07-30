@@ -1,8 +1,10 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
+import com.lugo.teams_fc.application.dto.PersonalDataDTO;
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
 import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.domain.model.PersonalData;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -35,6 +37,34 @@ public class PlayerServiceImpl implements PlayerService {
                 })
                 .orElseThrow(() -> new RuntimeException("Jugador no encontrado con id: " + id));
     }
+
+    @Override
+    public void actualizarPerfil(String username, PersonalDataDTO nuevosDatos) {
+        Player original = playerRepository.findByUserNameIgnoreCase(username)
+                .orElseThrow(() -> new RuntimeException("Jugador no encontrado: " + username));
+
+        // Actualiza datos personales básicos
+        if (original.getPersonalData() == null) {
+            original.setPersonalData(new PersonalData());
+        }
+
+        PersonalData data = original.getPersonalData();
+
+        // ✅ Actualizamos solo los campos permitidos
+        data.setDireccion(nuevosDatos.getDireccion());
+        data.setTelefono(nuevosDatos.getTelefono());
+        data.setBarrioResidencia(nuevosDatos.getBarrioResidencia());
+        data.setContactoEmergencia(nuevosDatos.getTelefonoEmergencia());
+        data.setEdad(nuevosDatos.getEdad());
+        data.setEps(nuevosDatos.getEps());
+
+        playerRepository.save(original);
+    }
+
+
+
+
+
 
     public List<PlayerDTO> findAll() {
         return playerRepository.findAll().stream()

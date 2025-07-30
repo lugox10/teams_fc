@@ -55,7 +55,8 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         validarCuposDisponibles(encuentro, jugador, posicion);
 
-        Team equipoAsignado = asignarEquipo(encuentro);
+        Team equipoAsignado = asignarEquipo(encuentro, jugador, posicion);
+
 
         participacion.setAsistenciaConfirmada(true);
         participacion.setPosicionDeJuego(posicion);
@@ -67,7 +68,65 @@ public class ParticipationServiceImpl implements ParticipationService {
         actualizarEstadisticas(jugador, posicion);
 
         return ParticipationPlayerMapper.toDTO(participacion);
+
+
     }
+
+    private static class CuposEquipo {
+        private final Map<PlayingPosition, Long> countA, countB;
+
+        CuposEquipo(Team a, Team b) {
+            this.countA = contar(a.getParticipaciones());
+            this.countB = contar(b.getParticipaciones());
+        }
+
+        private static Map<PlayingPosition, Long> contar(List<ParticipationPlayer> list) {
+            return list.stream()
+                    .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                    .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
+        }
+
+        int libresDefensivosA() {
+            int def = countA.getOrDefault(PlayingPosition.DEFENSA, 0L).intValue();
+            int vol = countA.getOrDefault(PlayingPosition.VOLANTE, 0L).intValue();
+            return 4 - (def + vol);
+        }
+
+        int libresOfensivosA() {
+            int del = countA.getOrDefault(PlayingPosition.DELANTERO, 0L).intValue();
+            int best = countA.getOrDefault(PlayingPosition.THE_BEST_PLAYER, 0L).intValue();
+            return 4 - (del + best);
+        }
+
+        int libresMediosA() {
+            return 2 - countA.getOrDefault(PlayingPosition.MEDIOCAMPISTA, 0L).intValue();
+        }
+
+        int libresArqA() {
+            return 1 - countA.getOrDefault(PlayingPosition.ARQUERO, 0L).intValue();
+        }
+
+        int libresDefensivosB() {
+            int def = countB.getOrDefault(PlayingPosition.DEFENSA, 0L).intValue();
+            int vol = countB.getOrDefault(PlayingPosition.VOLANTE, 0L).intValue();
+            return 4 - (def + vol);
+        }
+
+        int libresOfensivosB() {
+            int del = countB.getOrDefault(PlayingPosition.DELANTERO, 0L).intValue();
+            int best = countB.getOrDefault(PlayingPosition.THE_BEST_PLAYER, 0L).intValue();
+            return 4 - (del + best);
+        }
+
+        int libresMediosB() {
+            return 2 - countB.getOrDefault(PlayingPosition.MEDIOCAMPISTA, 0L).intValue();
+        }
+
+        int libresArqB() {
+            return 1 - countB.getOrDefault(PlayingPosition.ARQUERO, 0L).intValue();
+        }
+    }
+
 
 // 🔒 Métodos privados encapsulados
 
@@ -137,17 +196,58 @@ public class ParticipationServiceImpl implements ParticipationService {
         }
     }
 
-    private Team asignarEquipo(Match encuentro) {
+    private Team asignarEquipo(Match encuentro, Player jugador, PlayingPosition posicion) {
         Team equipoA = encuentro.getEquipoA();
         Team equipoB = encuentro.getEquipoB();
+        long totalConfirmados = participationRepo.findByEncuentroId(encuentro.getId()).stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .count();
 
-        long countA = participationRepo.countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(
-                encuentro.getId(), equipoA.getId());
-        long countB = participationRepo.countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(
-                encuentro.getId(), equipoB.getId());
+        CuposEquipo cupos = new CuposEquipo(equipoA, equipoB);
 
-        return (countA <= countB) ? equipoA : equipoB;
+        Team destino = null;
+
+        switch (posicion) {
+            case DEFENSA:
+            case VOLANTE:
+                destino = cupos.libresDefensivosA() > 0 ? equipoA
+                        : cupos.libresDefensivosB() > 0 ? equipoB
+                        : null;
+                break;
+            case MEDIOCAMPISTA:
+                destino = cupos.libresMediosA() > 0 ? equipoA
+                        : cupos.libresMediosB() > 0 ? equipoB
+                        : null;
+                break;
+            case DELANTERO:
+            case THE_BEST_PLAYER:
+                destino = cupos.libresOfensivosA() > 0 ? equipoA
+                        : cupos.libresOfensivosB() > 0 ? equipoB
+                        : null;
+                break;
+            case ARQUERO:
+                if (jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo arqueros reales pueden elegir esa posición");
+                }
+                if (totalConfirmados >= 16) {
+                    destino = cupos.libresArqA() > 0 ? equipoA
+                            : cupos.libresArqB() > 0 ? equipoB
+                            : null;
+                } else {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Esperá a que se llenen otros puestos antes de confirmar como arquero");
+                }
+                break;
+        }
+
+        if (destino == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No hay cupo disponible para tu posición: " + posicion.name());
+        }
+
+        return destino;
     }
+
 
     private void actualizarEstadisticas(Player jugador, PlayingPosition posicion) {
         PlayerStats stats = statsRepo.findByJugadorId(jugador.getId())
@@ -162,9 +262,6 @@ public class ParticipationServiceImpl implements ParticipationService {
         stats.actualizarPosicionMasFrecuente(historial);
         statsRepo.save(stats);
     }
-
-
-
 
 
 

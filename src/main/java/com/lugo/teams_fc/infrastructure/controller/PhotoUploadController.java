@@ -44,7 +44,7 @@ public class PhotoUploadController {
                     @ApiResponse(responseCode = "500", description = "Error del servidor al guardar la imagen")
             }
     )
-    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/upload/players", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> uploadPhoto(
             @RequestParam("file") @Parameter(description = "Archivo de imagen") MultipartFile file,
             @AuthenticationPrincipal @Parameter(hidden = true) UserDetails userDetails) {

@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
-    <title th:text="'Encuentro: ' + ${encuentro.jornada}">Encuentro Actual</title>
+    <title th:fragment="titulo">EncuentroActual</title>
 </head>
+
 <body>
-<section>
+<section th:fragment="section">
     <div class="container my-5">
 
         <!-- 1) ENCABEZADO DEL ENCUENTRO -->

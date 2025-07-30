@@ -21,4 +21,6 @@ public class PlayerStatsDTO {
     private int partidosGanados;
     private int partidosEmpatados;
     private PlayingPosition posicionMasFrecuente;
+    private String posicionPrincipal;
+    private int porcentajePosicionPrincipal;
 }

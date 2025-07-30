@@ -1,13 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
-    <title>Login - Teams FC</title>
-    <!-- Cargamos nuestro CSS con el transition y la animación blink -->
-    <link th:href="@{/css/styles.css}" rel="stylesheet">
+    <title th:fragment="titulo">Inicio de Sesión</title>
 </head>
+
 <body>
-<section>
+<section th:fragment="section">
     <div class="container mt-5">
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-6">
@@ -21,12 +20,12 @@
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
                         <div class="text-center mb-4">
-                            <!-- USAMOS th:src para que Thymeleaf genere siempre la URL correcta -->
+
                             <img id="monkey-face"
-                                 th:src="@{/images/uploads/mono-mira.png}"
+                                 th:src="@{/images/uploads/imagesteamsfc/mono-mira.png}"
                                  th:attr="
-       data-src-mira=@{/images/uploads/mono-mira.png},
-       data-src-tapa=@{/images/uploads/mono-tapa.png}"
+                                  data-src-mira=@{/images/uploads/imagesteamsfc/mono-mira.png},
+                                  data-src-tapa=@{/images/uploads/imagesteamsfc/mono-tapa.png}"
                                  class="img-fluid"
                                  style="width: 240px;"
                                  alt="Mono curioso">
@@ -63,7 +62,7 @@
             </div>
         </div>
     </div>
-    <!-- Fragmento de script que Thymeleaf inyectará en layout :: ::script -->
+
     <script th:src="@{/js/login-monkey-animado.js}" th:fragment="script"></script>
 </section>
 </body>

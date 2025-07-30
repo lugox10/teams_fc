@@ -26,7 +26,8 @@ public class CustomLoginSuccessHandler implements AuthenticationSuccessHandler {
         if (isAdmin) {
             response.sendRedirect(contextPath + "/web/adminHome/admin/panel");
         } else {
-            response.sendRedirect(contextPath + "/web/player/playerPanel");
+            response.sendRedirect(contextPath + "/web/player/home");
+
         }
     }
 }

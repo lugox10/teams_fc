@@ -40,12 +40,12 @@ public class MatchServiceImpl implements MatchService {
         Match match = matchRepo.findByEstado(EstadoEncuentro.ACTUAL)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro pendiente"));
 
-        // Jugadores confirmados
+
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroId(match.getId()).stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .toList();
 
-        // Mapear por equipo
+
         Map<String, List<SeeCurrentMeetingDTO.JugadorDTO>> jugadoresPorEquipo = confirmados.stream()
                 .collect(Collectors.groupingBy(
                         p -> p.getEquipo().getNombre(),
@@ -67,7 +67,7 @@ public class MatchServiceImpl implements MatchService {
                 })
                 .toList();
 
-        // Rellenar el DTO
+
         SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
         dto.setId(match.getId());
         dto.setFecha(match.getFecha());
@@ -78,7 +78,7 @@ public class MatchServiceImpl implements MatchService {
         dto.setDuracion(match.getDuracion());
         dto.setHoraInicio(match.getHoraInicio());
 
-        // 🔥 Aquí añadimos la ruta de la foto para que la vista "home" la muestre
+
         dto.setFotoCancha(match.getFotoCancha());
 
         return dto;
@@ -87,7 +87,7 @@ public class MatchServiceImpl implements MatchService {
 
     @Override
     public Optional<Match> verEncuentroSegunCrud() {
-        return matchRepo.findCurrentMatch(); // devuelve Optional directamente, sin excepción
+        return matchRepo.findCurrentMatch();
     }
 
 
@@ -117,13 +117,15 @@ public class MatchServiceImpl implements MatchService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya hay un encuentro pendiente.");
         }
 
-        Match nuevo = crearEntidadMatchBase(dto);
+        Match nuevo = matchRepo.save(crearEntidadMatchBase(dto)); // 👈 ✅ Match se guarda aquí, ya tiene ID
+
         Team equipoA = teamRepo.save(crearEquipo(dto.getNombreEquipoA(), nuevo));
         Team equipoB = teamRepo.save(crearEquipo(dto.getNombreEquipoB(), nuevo));
 
         nuevo.setEquipoA(equipoA);
         nuevo.setEquipoB(equipoB);
-        return matchRepo.save(nuevo);
+
+        return matchRepo.save(nuevo); // 👈 Match ya está en DB, se actualiza con los equipos
     }
 
     private Match crearEntidadMatchBase(MatchDTO dto) {

@@ -8,8 +8,6 @@ public class TeamsFcApplication {
 
     public static void main(String[] args) {
 
-
-
                 SpringApplication.run(TeamsFcApplication.class, args);
 
         }

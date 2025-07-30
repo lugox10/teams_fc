@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.service;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
+import com.lugo.teams_fc.domain.model.Player;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +15,7 @@ public interface PlayerService {
     Optional<com.lugo.teams_fc.domain.model.Player> findByUsernameIgnoreCase(String username);
     boolean existsByUsername(String username);
     List<PlayerDTO> searchByUsernameOrName(String query);
+    void actualizarPerfil(String username, Player datosActualizados);
 
     PlayerDTO findByUsername (String username);
 }

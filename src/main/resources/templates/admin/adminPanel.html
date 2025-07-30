@@ -1,16 +1,15 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout-admin :: layout(~{::title}, ~{::content})}">
-
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
-    <title>Panel de Administración</title>
+    <title th:fragment="titulo">Admin Crack</title>
 </head>
 
 <body>
-<section th:fragment="content">
+<section th:fragment="section">
     <div class="container my-5">
         <h1 class="text-center mb-4 text-danger">⚙ Panel de Administración</h1>
-
+        <h1 class="display-5 text-success fw-bold mb-3">¡Hola Crack!</h1>
         <!-- 🟢 Encuentro actual con foto -->
         <div th:if="${match != null and match.fotoCancha != null and !match.fotoCancha.isEmpty()}">
             <div class="card shadow-sm mb-4">

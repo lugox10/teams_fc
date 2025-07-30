@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::title}, ~{::content})}">
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 
 <head>
-    <title>Inicio</title>
+    <title th:fragment="titulo">El Inicio del Crack</title>
 </head>
 
 <body>
-<section th:fragment="content">
+<section th:fragment="section">
     <div class="container my-5">
 
         <!-- 1) Sin encuentro activo -->
