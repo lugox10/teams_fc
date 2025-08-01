@@ -1,8 +1,11 @@
 package com.lugo.teams_fc.application.service;
 
 import com.lugo.teams_fc.application.dto.PlayerDTO;
+import com.lugo.teams_fc.application.dto.PlayerEditProfileDTO;
 import com.lugo.teams_fc.domain.model.Player;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,10 +15,15 @@ public interface PlayerService {
     List<PlayerDTO> findAll();
     Optional<PlayerDTO> findById(Long id);
     void delete(Long id);
-    Optional<com.lugo.teams_fc.domain.model.Player> findByUsernameIgnoreCase(String username);
+
+    Optional<Player> findByUsernameIgnoreCase(String username);
     boolean existsByUsername(String username);
     List<PlayerDTO> searchByUsernameOrName(String query);
-    void actualizarPerfil(String username, Player datosActualizados);
 
-    PlayerDTO findByUsername (String username);
+    void actualizarPerfilCompleto(String username, PlayerEditProfileDTO dto, MultipartFile nuevaFoto);
+
+    // ✅ Este es el que te faltaba definir bien
+    String guardarFotoJugador(String username, MultipartFile archivo) throws IOException;
+
+    PlayerDTO findByUsername(String username);
 }

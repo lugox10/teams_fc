@@ -12,11 +12,17 @@
     <div th:if="${match != null and match.fotoCancha != null and !match.fotoCancha.isEmpty()}">
         <div class="card shadow-sm mb-4">
             <div class="position-relative">
-                <img th:src="@{'/uploads/canchas/' + ${match.fotoCancha}}" class="img-fluid w-100 rounded-top" alt="Foto de la cancha">
+                <img th:src="@{'/' + ${match.rutaFotoCancha}}" class="img-fluid rounded" alt="Foto de la cancha">
+
                 <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 text-white d-flex flex-column justify-content-center align-items-center p-4 rounded-top">
                     <h5>⚽ Jornada: <span th:text="${match.jornada}">Jornada</span></h5>
                     <p>📅 Fecha: <span th:text="${match.fecha}">Fecha</span></p>
                     <p>📍 Ubicación: <span th:text="${match.ubicacion}">Ubicación</span></p>
+                    <p>⏰ Duración: <span th:text="${match.duracion}">Duración</span> minutos</p>
+                    <p>🌤️ Clima: <span th:text="${match.clima}">Clima</span></p>
+                    <p>🏟️ Tipo de Cancha: <span th:text="${match.tipoDeCancha}">Tipo de Cancha</span></p>
+                    <p>Estado: <span class="badge bg-success" th:text="${match.estado}">Estado</span></p>
+                    <p>Jugadores Confirmados: <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span></p>
                 </div>
             </div>
             <div class="card-body text-center">

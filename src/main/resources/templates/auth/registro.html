@@ -90,7 +90,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="playingPosition">Posición preferida</label>
+                            <label for="playingPosition" class="form-label">Posición preferida</label>
                             <select th:field="*{playingPosition}" id="playingPosition" class="form-select"
                                     th:classappend="${#fields.hasErrors('playingPosition')} ? 'is-invalid'" required>
                                 <option disabled selected value="">-- Elegí una posición --</option>
@@ -98,6 +98,7 @@
                             </select>
                             <div class="invalid-feedback" th:errors="*{playingPosition}"></div>
                         </div>
+
 
                         <div class="mb-3">
                             <label for="foto">Foto de perfil (opcional)</label>

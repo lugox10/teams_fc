@@ -9,6 +9,10 @@
 <body>
 <section th:fragment="section">
     <div class="container my-5">
+        <!-- ⚠️ Alerta si viene con ?sinEncuentro -->
+        <div th:if="${param.sinEncuentro}" class="alert alert-warning text-center shadow-sm fs-5 mb-4">
+            ⚠️ No hay un encuentro activo en este momento. ¡Volvé más tarde, crack!
+        </div>
 
         <!-- 1) Sin encuentro activo -->
         <div th:if="${encuentro == null}"
@@ -23,9 +27,8 @@
             <div th:if="${encuentro != null and encuentro.fotoCancha != null}"
                  class="position-relative mb-5 rounded shadow">
 
-            <img th:src="@{'/uploads/canchas/' + ${encuentro.fotoCancha}}"
-                     class="img-fluid w-100 rounded"
-                     alt="Foto de la cancha">
+                <img th:src="@{'/' + ${encuentro.rutaFotoCancha}}" class="img-fluid rounded" alt="Foto de la cancha">
+
 
                 <div class="position-absolute top-0 start-0 w-100 h-100
                             bg-dark bg-opacity-50 text-white

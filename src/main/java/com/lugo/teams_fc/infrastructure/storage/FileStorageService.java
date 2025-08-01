@@ -6,29 +6,42 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.*;
+import java.util.Optional;
 
 @Service
 public class FileStorageService {
 
-    @Value("${upload.dir:uploads/canchas}")
-    private String baseUploadPath;
+    @Value("${upload.dir:uploads}") // por defecto a /uploads si no está definido
+    private String baseDir;
 
-    public String guardarArchivo(MultipartFile file, String prefix) throws IOException {
+    public String guardarArchivo(MultipartFile file, String subcarpeta, String nombreDeseado) throws IOException {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("Archivo vacío");
+            throw new IllegalArgumentException("El archivo está vacío");
         }
 
-        String filename = prefix + "_" + System.currentTimeMillis() + "_" + file.getOriginalFilename();
-        Path ruta = Paths.get(baseUploadPath).toAbsolutePath().normalize();
-        Files.createDirectories(ruta);
+        String extension = Optional.ofNullable(file.getOriginalFilename())
+                .filter(f -> f.contains("."))
+                .map(f -> f.substring(f.lastIndexOf(".")))
+                .orElse(".jpg");
 
-        Path destino = ruta.resolve(filename);
-        Files.copy(file.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
+        String nombreFinal = nombreDeseado + extension;
 
-        return filename;
+        // OJO ACÁ: creamos path real y logueamos
+        Path destinoDir = Paths.get(baseDir, subcarpeta).toAbsolutePath().normalize();
+        System.out.println("📂 Creando carpeta en: " + destinoDir);  // <--- ESTE LOG
+
+        Files.createDirectories(destinoDir);
+
+        Path destinoFinal = destinoDir.resolve(nombreFinal);
+        System.out.println("📄 Guardando archivo en: " + destinoFinal);  // <--- Y ESTE
+
+        Files.copy(file.getInputStream(), destinoFinal, StandardCopyOption.REPLACE_EXISTING);
+
+        return subcarpeta + "/" + nombreFinal;
+
+    }
+    static {
+        System.out.println("🚨 FileStorageService cargado - alguien lo está usando");
     }
 
-    public Path getRutaAbsoluta(String nombreArchivo) {
-        return Paths.get(baseUploadPath).resolve(nombreArchivo).toAbsolutePath().normalize();
-    }
 }

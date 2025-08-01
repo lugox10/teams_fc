@@ -33,7 +33,12 @@ public class DetalleEncuentroActualController {
     @GetMapping("/encuentro/actual")
     public String verDetalleDelEncuentroActual(Model model) {
         // 1) Datos del encuentro
-        Long id = matchService.verEncuentroActual().getId();
+        var encuentroActual = matchService.verEncuentroActual();
+        if (encuentroActual == null) {
+            return "redirect:/?sinEncuentro";
+        }
+
+        Long id = encuentroActual.getId();
         MatchDetalleDTO encuentro = matchService.obtenerDetalleDelEncuentro(id);
         model.addAttribute("encuentro", encuentro);
 

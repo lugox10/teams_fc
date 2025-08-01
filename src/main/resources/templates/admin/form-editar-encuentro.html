@@ -46,10 +46,9 @@
                 <div class="col-md-6">
                     <div th:if="${matchDTO.rutaFotoCancha != null}">
                         <p class="form-label">📸 Foto actual de la cancha:</p>
-                        <img th:src="@{'/uploads/canchas/' + ${matchDTO.rutaFotoCancha}}"
-                             class="img-fluid rounded mb-2 shadow-sm"
-                             style="max-height: 200px;"
-                             alt="Foto actual de la cancha">
+                        <img th:src="@{'/' + ${matchDTO.rutaFotoCancha}}" class="img-fluid rounded" alt="Foto de la cancha">
+
+
                     </div>
 
                     <label for="fotoCancha" class="form-label">📤 Subir nueva foto (opcional)</label>

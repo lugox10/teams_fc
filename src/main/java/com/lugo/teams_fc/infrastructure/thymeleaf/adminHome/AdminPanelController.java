@@ -109,21 +109,19 @@ public class AdminPanelController {
     @PostMapping ("/crear-encuentro")
     public String crearEncuentro (@Valid @ModelAttribute MatchDTO matchDTO, BindingResult result, Model model, RedirectAttributes redirectAttributes) {
 
-        System.out.println ("🔍 POST /crear-encuentro recibido");
-        System.out.println ("📦 DTO: " + matchDTO);
-        System.out.println ("❌ Errores en formulario? " + result.hasErrors ());
 
         if (result.hasErrors ()) {
             model.addAttribute ("errorGeneral", "⚠️ Revisá los campos del formulario.");
             return "admin/form-crear-encuentro";
         }
 
-        // ✅ Manejo del archivo desde el DTO directamente
+
         MultipartFile file = matchDTO.getFotoCancha ();
 
         if (file != null && ! file.isEmpty ()) {
             try {
-                String rutaRelativa = fileStorageService.guardarArchivo (file, "canchas");
+                String rutaRelativa = fileStorageService.guardarArchivo(file, "canchas", "cancha_foto");
+
                 matchDTO.setRutaFotoCancha (rutaRelativa); // 🔥 Esto se guarda en la entidad
             } catch (IOException e) {
                 e.printStackTrace ();
@@ -133,9 +131,11 @@ public class AdminPanelController {
         }
 
         try {
-            matchService.crearEncuentro (matchDTO);
-            redirectAttributes.addFlashAttribute ("mensajeExito", "✅ Encuentro creado con éxito, crack.");
+            matchService.crearEncuentro(matchDTO);
+            redirectAttributes.addFlashAttribute("toastMessage", "✅ Encuentro creado con éxito, crack.");
+            redirectAttributes.addFlashAttribute("toastType", "success");
             return "redirect:/web/adminHome/admin/panel";
+
         } catch (Exception e) {
             model.addAttribute ("errorGeneral", "❌ Ocurrió un error inesperado: " + e.getMessage ());
             return "admin/form-crear-encuentro";
@@ -171,7 +171,8 @@ public class AdminPanelController {
         MultipartFile file = matchDTO.getFotoCancha ();
         if (file != null && ! file.isEmpty ()) {
             try {
-                String ruta = fileStorageService.guardarArchivo (file, "canchas");
+                String ruta = fileStorageService.guardarArchivo(file, "canchas", "cancha_foto");
+
                 matchDTO.setRutaFotoCancha (ruta);
             } catch (IOException e) {
                 model.addAttribute ("errorArchivo", "❌ No se pudo subir la imagen.");
@@ -189,7 +190,9 @@ public class AdminPanelController {
             Long id = optional.get ().getId ();
             matchService.actualizarEncuentro (id, matchDTO);
 
-            redirectAttributes.addFlashAttribute ("mensajeExito", "✅ Encuentro actualizado con éxito.");
+            redirectAttributes.addFlashAttribute("toastMessage", "✅ Encuentro actualizado con éxito.");
+            redirectAttributes.addFlashAttribute("toastType", "success");
+
             return "redirect:/web/adminHome/admin/panel";
         } catch (Exception e) {
             model.addAttribute ("errorGeneral", "❌ Ocurrió un error inesperado: " + e.getMessage ());
@@ -206,10 +209,14 @@ public class AdminPanelController {
     ) {
         if ("cerrar".equals(accion)) {
             matchService.cerrarYRegistrarEstadisticas(cierreDTO.getEncuentroId(), cierreDTO);
-            redirectAttributes.addFlashAttribute("mensajeExito", "🏁 Encuentro cerrado con estadísticas registradas.");
+            redirectAttributes.addFlashAttribute("toastMessage", "🏁 Encuentro cerrado con estadísticas registradas.");
+            redirectAttributes.addFlashAttribute("toastType", "success");
+
         } else {
             matchService.guardarEstadisticasDelEncuentro(cierreDTO.getEncuentroId(), cierreDTO);
-            redirectAttributes.addFlashAttribute("mensajeExito", "✅ Estadísticas guardadas sin cerrar el encuentro.");
+            redirectAttributes.addFlashAttribute("toastMessage", "✅ Estadísticas guardadas sin cerrar el encuentro.");
+            redirectAttributes.addFlashAttribute("toastType", "info");
+
         }
 
         return "redirect:/web/adminHome/admin/panel";
