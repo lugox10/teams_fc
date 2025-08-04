@@ -222,9 +222,6 @@ public class AdminPanelController {
         return "redirect:/web/adminHome/admin/panel";
     }
 
-
-
-
     // 🧑‍🤝‍🧑 Listar jugadores
     @GetMapping ("/jugadores")
     public String listarJugadores (@RequestParam (required = false) String query, Model model) {

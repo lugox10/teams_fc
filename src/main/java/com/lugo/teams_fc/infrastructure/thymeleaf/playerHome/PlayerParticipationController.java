@@ -42,4 +42,6 @@ public class PlayerParticipationController {
         participationService.cancelarParticipacion(user.getUsername());
         return "redirect:/web/player/participacion/estado";
     }
+
+
 }
