@@ -41,14 +41,12 @@ public class HomePlayerController {
         this.participationService = participationService;
     }
 
+
     @GetMapping("/home")
     public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
         model.addAttribute("username", user.getUsername());
         model.addAttribute("rol", "JUGADOR");
-
-        // 👇 Esto es necesario para que tu vista pueda usar ${player}
         model.addAttribute("player", playerService.findByUsername(user.getUsername()));
-
 
         Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
 
@@ -56,16 +54,33 @@ public class HomePlayerController {
             Match match = optionalMatch.get();
             model.addAttribute("match", match);
 
-            // Solo si hay encuentro actual cargamos confirmados
+            // Jugadores confirmados
             List<JugadorParaRegistroDTO> jugadoresConfirmados = matchService.listarConfirmadosDelEncuentroActual();
             model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
+
+            // Posiciones disponibles (✅ REUTILIZADO)
+            List<PositionDisponibilidadDTO> posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
+            model.addAttribute("posicionesDisponibles", posicionesDisponibles);
+
+            // Totales pre-cálculo
+            int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
+            int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
+
+            model.addAttribute("totalCupos", totalCupos);
+            model.addAttribute("totalOcupados", totalOcupados);
+
         } else {
             model.addAttribute("match", null);
             model.addAttribute("jugadoresConfirmados", Collections.emptyList());
+            model.addAttribute("posicionesDisponibles", Collections.emptyList());
+            model.addAttribute("totalCupos", 0);
+            model.addAttribute("totalOcupados", 0);
         }
 
         return "player/home-player";
     }
+
+
 
     @PostMapping("/actualizarFoto")
     public String actualizarFotoWeb(

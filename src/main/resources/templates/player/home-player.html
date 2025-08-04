@@ -7,7 +7,8 @@
 
 <body>
 <section th:fragment="section">
-       <h1 class="display-5 text-success fw-bold mb-3">¡Hola Crack!</h1>
+    <h1 class="display-5 text-success fw-bold mb-3">¡Hola Crack!</h1>
+
     <!-- 🟢 Encuentro actual con foto -->
     <div th:if="${match != null and match.fotoCancha != null and !match.fotoCancha.isEmpty()}">
         <div class="card shadow-sm mb-4">
@@ -26,8 +27,7 @@
                 </div>
             </div>
             <div class="card-body text-center">
-                <a th:href="@{/web/public/encuentro/actual}"
-                   class="btn btn-outline-light mt-3">
+                <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
                     <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
                 </a>
             </div>
@@ -45,7 +45,6 @@
             <p>🏟️ Tipo de Cancha: <span th:text="${match.tipoDeCancha}">Tipo de Cancha</span></p>
             <p>Estado: <span class="badge bg-success" th:text="${match.estado}">Estado</span></p>
             <p>Jugadores Confirmados: <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span></p>
-
         </div>
     </div>
 
@@ -54,7 +53,75 @@
         No hay encuentro activo actualmente.
     </div>
 
+    <!-- Disponibilidad por Posiciones -->
+    <div th:if="${match != null}" class="card shadow-sm my-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Disponibilidad por Posiciones</h5>
+        </div>
+        <div class="card-body">
+            <p>Total de cupos: <strong th:text="${totalCupos}"></strong></p>
+            <p>Ocupados: <strong th:text="${totalOcupados}"></strong></p>
+            <p>Disponibles: <strong th:text="${totalCupos - totalOcupados}"></strong></p>
 
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle text-center">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Posición</th>
+                        <th>Cupos</th>
+                        <th>Ocupados</th>
+                        <th>Disponibles</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="pos : ${posicionesDisponibles}">
+                        <td th:text="${pos.posicion}">Nombre</td>
+                        <td th:text="${pos.total}">Total</td>
+                        <td th:text="${pos.ocupados}">Ocupados</td>
+                        <td th:text="${pos.total - pos.ocupados}">Disponibles</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botones y Detalle -->
+    <div class="text-center mt-3">
+        <button class="btn btn-outline-primary" type="button"
+                onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
+            <i class="bi bi-check-circle me-1"></i> Ver posiciones disponibles
+        </button>
+
+        <a th:href="@{/web/player/participacion}" class="btn btn-outline-success btn-lg" aria-label="Ver mi participación">
+            <i class="bi bi-check-circle me-1"></i>Confirmar Mi Participación
+        </a>
+    </div>
+
+    <div id="posicionesDetalle" class="mt-3 d-none">
+        <ul class="list-group" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
+            <li class="list-group-item d-flex justify-content-between align-items-center" th:each="pos : ${posicionesDisponibles}">
+                <span th:text="${pos.posicion}">DELANTERO</span>
+                <span>
+                    <span class="badge bg-danger me-1">
+                        Ocupados: <span th:text="${pos.ocupados}">0</span>
+                    </span>
+                    <span class="badge bg-success me-1">
+                        Disponibles: <span th:text="${pos.disponibles}">4</span>
+                    </span>
+                    <span class="badge bg-info">
+                        Total: <span th:text="${pos.total}">4</span>
+                    </span>
+                </span>
+            </li>
+        </ul>
+        <div class="mt-3 text-end">
+            <p><strong>Total de ocupados:</strong> <span th:text="${totalOcupados}">3</span></p>
+            <p><strong>Total de cupos:</strong> <span th:text="${totalCupos}">18</span></p>
+        </div>
+    </div>
+
+    <!-- Panel de bienvenida y accesos -->
     <div class="container my-5">
         <div class="row justify-content-center">
             <div class="col-lg-10">
@@ -93,11 +160,9 @@
         </div>
     </div>
 </section>
+
 <!-- JS: Modal confirmación -->
 <script src="/js/panel-admin.js"></script>
-
-
-<!-- Auto abrir modal si lo piden -->
 <script th:if="${param.mostrarEstadisticas}" th:inline="javascript">
     let modal = new bootstrap.Modal(document.getElementById('modalEstadisticas'));
     modal.show();
