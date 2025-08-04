@@ -90,6 +90,6 @@ public class PlayerUserController {
         if (query == null || query.trim().length() < 2) {
             throw new IllegalArgumentException("La búsqueda debe tener al menos 2 caracteres.");
         }
-        return playerServiceImpl.searchByUsernameOrName(query.trim());
+        return playerServiceImpl.searchByUsernameOrNameOrLastName(query.trim());
     }
 }

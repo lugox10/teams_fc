@@ -1,6 +1,7 @@
 // JpaPlayerStatsRepository.java
 package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJPA;
 
+import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PlayerStats;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
@@ -43,4 +44,6 @@ public class JpaPlayerStatsRepository implements PlayerStatsRepository {
     public List<PlayerStats> listarTodos () {
         return springDataRepo.findAll();
     }
+
+
 }

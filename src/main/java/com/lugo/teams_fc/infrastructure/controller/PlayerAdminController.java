@@ -57,6 +57,6 @@ public class PlayerAdminController {
     @Operation(summary = "Buscar jugadores por nombre o username", description = "Busca jugadores que coincidan con la consulta")
     @GetMapping("/username")
     public List<PlayerDTO> buscarJugadores(@RequestParam("q") String consulta) {
-        return playerServiceImpl.searchByUsernameOrName(consulta);
+        return playerServiceImpl.searchByUsernameOrNameOrLastName(consulta);
     }
 }

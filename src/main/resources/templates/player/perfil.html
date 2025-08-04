@@ -1,157 +1,166 @@
-    <!DOCTYPE html>
-    <html xmlns:th="http://www.thymeleaf.org" lang="es"
-          th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
 
-    <head>
-        <title>Mi Perfil</title>
-        <style>
-            .profile-img {
-                width: 150px;
-                height: 150px;
-                object-fit: cover;
-            }
+<head>
+    <title>Mi Perfil</title>
+    <link rel="stylesheet" th:href="@{/css/perfil.css}">
 
-            .stats-badge {
-                font-size: 0.9rem;
-            }
+</head>
+<body>
+<section th:fragment="section">
+    <div class="container my-5">
+        <div class="card shadow rounded-4 p-4">
+            <div class="row g-4 align-items-start">
+                <!-- Columna izquierda - Foto y nombre -->
+                <div class="col-md-4 text-center">
+                    <div class="mb-3">
+                        <!-- Foto dinámica -->
+                        <img th:if="${player.photo != null and !#strings.isEmpty(player.photo)}"
+                             th:src="@{${player.photo}}"
+                             class="rounded-circle shadow-sm border profile-img mb-3"
+                             alt="Foto de perfil">
 
-            @media (max-width: 576px) {
-                .profile-img {
-                    width: 100px;
-                    height: 100px;
-                }
-            }
-        </style>
-    </head>
-    <body>
-    <section th:fragment="section">
-        <div class="container my-5">
-            <div class="card shadow rounded-4 p-4">
-                <div class="row g-4 align-items-start">
-                    <!-- Columna izquierda - Foto y nombre -->
-                    <div class="col-md-4 text-center">
-                        <div class="mb-3">
-                            <!-- Foto dinámica -->
-                            <img th:if="${player.photo != null and !#strings.isEmpty(player.photo)}"
-                                 th:src="@{${player.photo}}"
-                                 class="rounded-circle shadow-sm border profile-img mb-3"
-                                 alt="Foto de perfil"
-                                 style="width: 180px; height: 180px; object-fit: cover;">
-
-
-                            <!-- Foto por defecto -->
-                            <img th:if="${player.photo == null or #strings.isEmpty(player.photo)}"
-                                 th:src="@{/images/messileo.jpg}"
-                                 class="rounded-circle shadow-sm border profile-img mb-3"
-                                 alt="Foto por defecto"
-                                 style="width: 180px; height: 180px; object-fit: cover;">
-                        </div>
-                        <!-- Formulario para actualizar la foto -->
-                        <form th:action="@{/web/player/actualizarFoto}" method="post" enctype="multipart/form-data">
-                            <div class="mb-2">
-                                <label for="file" class="form-label">Cambiar foto de perfil</label>
-                                <input type="file" class="form-control form-control-sm" id="file" name="file" accept="image/*" required>
-                            </div>
-                            <button type="submit" class="btn btn-sm btn-outline-success">
-                                <i class="bi bi-upload me-1"></i> Subir nueva foto
-                            </button>
-                        </form>
-
-                        <h4 class="fw-bold mb-1" th:text="${player.name + ' ' + player.lastName}">Nombre Apellido</h4>
-                        <p class="text-muted" th:text="${player.userName}">@usuario</p>
-                        <h5 class="text-primary mb-3" >>aqui puedes editar tu perfil de crack </h5>
-                        <h4 class="text-secondary mb-3"> recuerda que no puedes actualizar tu posicion de juego ni tu userName para que no pierdas tu avance personal</h4>
-                        <a th:href="@{/web/player/perfil/editar}" class="btn btn-outline-primary btn-sm mt-2">
-                            <i class="bi bi-pencil-fill me-1"></i> Editar perfil
-                        </a>
+                        <!-- Foto por defecto -->
+                        <img th:if="${player.photo == null or #strings.isEmpty(player.photo)}"
+                             th:src="@{/images/uploadsteams/imagesteamsfc/ARIAS_foto.jpg}"
+                             class="rounded-circle shadow-sm border profile-img mb-3"
+                             alt="Foto por defecto">
                     </div>
 
-                    <!-- Columna derecha - Datos personales y estadísticas -->
-                    <div class="col-md-8">
-                        <!-- Información personal -->
-                        <div class="mb-4">
-                            <h5 class="border-bottom pb-2 mb-3"><i class="bi bi-info-circle me-2"></i> Información Personal</h5>
-                            <div class="row mb-2">
-                                <div class="col-sm-5 fw-semibold">Posición:</div>
-                                <div class="col-sm-7" th:text="${player.playingPosition}">ARQUERO</div>
+                    <!-- Botón estilizado para subir foto -->
+                    <form th:action="@{/web/player/actualizarFoto}" method="post" enctype="multipart/form-data">
+                        <input type="file" id="file" name="file" accept="image/*" hidden required onchange="this.form.submit()">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-success"
+                                onclick="document.getElementById('file').click();"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Haz clic para elegir tu nueva foto de perfil">
+                            <i class="bi bi-upload me-1"></i> Subir nueva foto
+                        </button>
+                    </form>
 
-                                <div class="col-sm-5 fw-semibold">Email:</div>
-                                <div class="col-sm-7" th:text="${player.personalData?.email ?: 'No registrado'}">-</div>
+                    <!-- Nombre y usuario -->
+                    <h5 class="fw-bold mb-1" th:text="${player.name + ' ' + player.lastName}">Nombre Apellido</h5>
+                    <p class="text-muted" th:text="${player.userName}">@usuario</p>
+                    <!-- Mensaje motivador -->
+                    <div class="alert alert-info p-2 mt-3" role="alert">
+                        <i class="bi bi-stars me-2"></i>
+                        Aquí puedes <strong>editar tu perfil de crack</strong>
+                    </div>
+                    <!-- Botón de editar perfil -->
+                    <a th:href="@{/web/player/perfil/editar}" class="btn btn-outline-primary btn-sm mt-2">
+                        <i class="bi bi-pencil-fill me-1"></i> Editar perfil
+                    </a>
+                    <p class="text-muted small">
+                        Recuerda que no puedes cambiar tu <strong>posición de juego</strong> ni tu <strong>username</strong> para conservar tu progreso.
+                    </p>
 
-                                <div class="col-sm-5 fw-semibold">Teléfono:</div>
-                                <div class="col-sm-7" th:text="${player.personalData?.telefono ?: 'No registrado'}">-</div>
+                </div>
 
-                                <div class="col-sm-5 fw-semibold">Barrio:</div>
-                                <div class="col-sm-7" th:text="${player.personalData?.barrioResidencia ?: 'No registrado'}">-</div>
+                <!-- Columna derecha - Datos personales y estadísticas -->
+                <div class="col-md-8">
+                    <!-- Información personal -->
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2 mb-3"><i class="bi bi-info-circle me-2"></i> Información Personal</h5>
+                        <div class="row mb-2">
+                            <div class="col-sm-5 fw-semibold">Posición:</div>
+                            <div class="col-sm-7" th:text="${player.playingPosition}">DEFENSA</div>
 
-                                <div class="col-sm-5 fw-semibold">Dirección:</div>
-                                <div class="col-sm-7" th:text="${player.personalData?.direccion ?: 'No registrado'}">-</div>
+                            <div class="col-sm-5 fw-semibold">Email:</div>
+                            <div class="col-sm-7" th:text="${player.personalData?.email ?: 'No registrado'}">-</div>
 
-                                <div class="col-sm-5 fw-semibold">Edad:</div>
-                                <div class="col-sm-7" th:text="${player.personalData?.edad ?: '0'}">-</div>
+                            <div class="col-sm-5 fw-semibold">Teléfono:</div>
+                            <div class="col-sm-7" th:text="${player.personalData?.telefono ?: 'No registrado'}">-</div>
 
-                                <div class="col-sm-5 fw-semibold">EPS:</div>
-                                <div class="col-sm-7" th:text="${player.personalData?.eps ?: 'No registrado'}">-</div>
+                            <div class="col-sm-5 fw-semibold">Barrio:</div>
+                            <div class="col-sm-7" th:text="${player.personalData?.barrioResidencia ?: 'No registrado'}">-</div>
 
-                                <div class="col-sm-5 fw-semibold">Contacto de emergencia:</div>
-                                <div class="col-sm-7" th:text="${player.personalData?.telefonoEmergencia ?: 'No registrado'}">-</div>
+                            <div class="col-sm-5 fw-semibold">Dirección:</div>
+                            <div class="col-sm-7" th:text="${player.personalData?.direccion ?: 'No registrado'}">-</div>
+
+                            <div class="col-sm-5 fw-semibold">Edad:</div>
+                            <div class="col-sm-7" th:text="${player.personalData?.edad ?: '0'}">-</div>
+
+                            <div class="col-sm-5 fw-semibold">EPS:</div>
+                            <div class="col-sm-7" th:text="${player.personalData?.eps ?: 'No registrado'}">-</div>
+
+                            <div class="col-sm-5 fw-semibold">Contacto de emergencia:</div>
+                            <div class="col-sm-7" th:text="${player.personalData?.telefonoEmergencia ?: 'No registrado'}">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Estadísticas -->
+                    <div>
+                        <h5 class="border-bottom pb-2 mb-3"><i class="bi bi-bar-chart-line me-2"></i> Estadísticas</h5>
+                        <div class="row text-center mb-3">
+                            <div class="col-4">
+                                <div class="bg-light rounded-3 p-2 shadow-sm">
+                                    <div class="fw-bold fs-4 text-primary" th:text="${stats.totalParticipaciones}">0</div>
+                                    <small class="text-muted">Partidos</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="bg-light rounded-3 p-2 shadow-sm">
+                                    <div class="fw-bold fs-4 text-success" th:text="${stats.totalGoles}">0</div>
+                                    <small class="text-muted">Goles</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="bg-light rounded-3 p-2 shadow-sm">
+                                    <div class="fw-bold fs-4 text-warning" th:text="${stats.totalAsistencias}">0</div>
+                                    <small class="text-muted">Asistencias</small>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Estadísticas -->
-                        <div>
-                            <h5 class="border-bottom pb-2 mb-3"><i class="bi bi-bar-chart-line me-2"></i> Estadísticas</h5>
-                            <div class="row text-center mb-3">
-                                <div class="col-4">
-                                    <div class="bg-light rounded-3 p-2 shadow-sm">
-                                        <div class="fw-bold fs-4 text-primary" th:text="${stats.totalParticipaciones}">0</div>
-                                        <small class="text-muted">Partidos</small>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="bg-light rounded-3 p-2 shadow-sm">
-                                        <div class="fw-bold fs-4 text-success" th:text="${stats.totalGoles}">0</div>
-                                        <small class="text-muted">Goles</small>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="bg-light rounded-3 p-2 shadow-sm">
-                                        <div class="fw-bold fs-4 text-warning" th:text="${stats.totalAsistencias}">0</div>
-                                        <small class="text-muted">Asistencias</small>
-                                    </div>
-                                </div>
-                            </div>
+                        <div class="mt-3">
+                            <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2">
+                                <input type="text" name="username" class="form-control form-control-sm"
+                                       placeholder="Username de jugador" required>
+                                <button type="submit" class="btn btn-outline-dark btn-sm">
+                                    <i class="bi bi-search"></i> Buscar stats
+                                </button>
+                            </form>
+                        </div>
 
-                            <div class="mb-2">
-                                <span class="fw-semibold">Posición más frecuente:</span>
-                                <div class="progress mt-1" style="height: 22px;">
-                                    <div class="progress-bar bg-primary text-start px-2"
-                                         th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"
-                                         th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
-                                        Posición
-                                    </div>
-                                </div>
-                            </div>
 
-                            <div class="text-end mt-3">
-                                <a th:href="@{/web/player/estadisticas}" class="btn btn-sm btn-outline-secondary">
-                                    Ver estadísticas completas
-                                </a>
+                        <div class="mb-2">
+                            <span class="fw-semibold">Posición más frecuente:</span>
+                            <div class="progress mt-1" style="height: 22px;">
+                                <div class="progress-bar bg-primary text-start px-2"
+                                     th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"
+                                     th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
+                                    Posición
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Fecha de registro -->
-                        <div class="text-muted small mt-4 text-end">
-                            Miembro desde: <span th:text="${#temporals.format(player.registrationDate, 'dd/MM/yyyy')}">fecha</span>
+                        <div class="text-end mt-3">
+                            <a th:href="@{/web/player/stats}" class="btn btn-sm btn-outline-secondary">
+                                Ver estadísticas completas
+                            </a>
                         </div>
+
+                    </div>
+
+                    <!-- Fecha de registro -->
+                    <div class="text-muted small mt-4 text-end">
+                        Miembro desde: <span th:text="${#temporals.format(player.registrationDate, 'dd/MM/yyyy')}">fecha</span>
                     </div>
                 </div>
             </div>
         </div>
-        <div th:if="${success}" class="alert alert-success text-center" th:text="${success}"></div>
-        <div th:if="${error}" class="alert alert-danger text-center" th:text="${error}"></div>
+    </div>
 
-    </section>
+    <div th:if="${success}" class="alert alert-success text-center" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger text-center" th:text="${error}"></div>
+</section>
 
-    </body>
-    </html>
+<!-- Activar tooltips de Bootstrap -->
+<script th:src="@{/js/perfil.js}"></script>
+
+
+</body>
+</html>

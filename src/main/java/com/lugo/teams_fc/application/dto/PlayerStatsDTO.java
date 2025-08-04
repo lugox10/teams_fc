@@ -4,9 +4,12 @@ import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
+@Schema(description = "Estadísticas completas del jugador")
 public class PlayerStatsDTO {
 
     private Long id;
@@ -20,7 +23,39 @@ public class PlayerStatsDTO {
     private int vecesComoArquero;
     private int partidosGanados;
     private int partidosEmpatados;
-    private PlayingPosition posicionMasFrecuente;
-    private String posicionPrincipal;
-    private int porcentajePosicionPrincipal;
+    private String photo; // ← asegurate que exista
+    @Schema(description = "Jugador asociado a estas estadísticas")
+    private PlayerDTO jugador;
+
+
+    private PlayingPosition posicionPrincipal;
+    private double porcentajePosicionPrincipal;
+
+    // 🔥 Nuevos campos para comparativas y retroalimentación
+    @Schema(description = "Promedio de asistencia del jugador (en %)")
+    private double porcentajeAsistencia;
+
+    @Schema(description = "Promedio global de goles por jugador")
+    private double promedioGlobalGoles;
+
+    @Schema(description = "Promedio global de asistencias por jugador")
+    private double promedioGlobalAsistencias;
+
+    @Schema(description = "Frase de retroalimentación sobre goles recientes")
+    private String mensajeRachaGoles;
+
+    @Schema(description = "Frase de retroalimentación sobre asistencias recientes")
+    private String mensajeRachaAsistencias;
+
+    @Schema(description = "Cantidad de partidos recientes en los que hizo gol")
+    private int partidosRecientesConGol;
+
+    @Schema(description = "Cantidad de partidos recientes sin gol")
+    private int partidosRecientesSinGoles;
+
+    @Schema(description = "Cantidad de partidos recientes en los que dio asistencia")
+    private int partidosRecientesConAsistencia;
+
+    @Schema(description = "Cantidad de partidos recientes sin asistencia")
+    private int partidosRecientesSinAsistencias;
 }

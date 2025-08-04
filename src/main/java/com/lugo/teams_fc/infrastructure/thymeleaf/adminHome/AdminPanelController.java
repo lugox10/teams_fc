@@ -229,7 +229,7 @@ public class AdminPanelController {
     @GetMapping ("/jugadores")
     public String listarJugadores (@RequestParam (required = false) String query, Model model) {
 
-        List<PlayerDTO> jugadores = ( query == null || query.isBlank () ) ? playerService.findAll () : playerService.searchByUsernameOrName (query);
+        List<PlayerDTO> jugadores = ( query == null || query.isBlank () ) ? playerService.findAll () : playerService.searchByUsernameOrNameOrLastName(query);
 
         model.addAttribute ("jugadores", jugadores);
         return "admin/jugadores";

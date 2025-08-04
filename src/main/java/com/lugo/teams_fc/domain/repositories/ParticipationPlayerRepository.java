@@ -23,6 +23,8 @@ public interface ParticipationPlayerRepository {
     @Query ("SELECT p FROM ParticipationPlayer p WHERE p.encuentro.id = :encuentroId AND p.jugador.userName = :userName")
     Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (@Param ("encuentroId") Long id, @Param("userName") String userName);
 
-
+    List<ParticipationPlayer> findTop5ByJugador_IdOrderByEncuentro_FechaDesc(Long jugadorId);
+    @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p")
+    long countTotalEncuentrosConParticipaciones();
 
 }

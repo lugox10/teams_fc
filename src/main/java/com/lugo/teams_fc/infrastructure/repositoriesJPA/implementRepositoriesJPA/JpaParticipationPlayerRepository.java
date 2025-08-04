@@ -53,4 +53,14 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
         return springDataRepo.findByEncuentroIdAndJugador_UserName (encuentroId, username);
     }
 
+    @Override
+    public List<ParticipationPlayer> findTop5ByJugador_IdOrderByEncuentro_FechaDesc(Long jugadorId) {
+        return springDataRepo.findTop5ByJugador_IdOrderByEncuentro_FechaDesc(jugadorId);
+    }
+
+    @Override
+    public long countTotalEncuentrosConParticipaciones() {
+        return springDataRepo.countTotalEncuentrosConParticipaciones();
+    }
+
 }

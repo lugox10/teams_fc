@@ -2,6 +2,8 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA;
 
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -16,4 +18,7 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId);
 
     Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (Long encuentroId, String username);
+    List<ParticipationPlayer> findTop5ByJugador_IdOrderByEncuentro_FechaDesc(Long jugadorId);
+    @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p")
+    long countTotalEncuentrosConParticipaciones();
 }

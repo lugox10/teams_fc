@@ -142,7 +142,15 @@ public class HomePlayerController {
 
     @GetMapping("/stats")
     public String statsPlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
-        model.addAttribute("estadisticas", statsService.obtenerStatsPorUsername(user.getUsername()));
-        return "player/stats";
+        PlayerStatsDTO statsDto;
+        try {
+            statsDto = statsService.obtenerStatsPorUsername(user.getUsername());
+        } catch (IllegalStateException e) {
+            statsDto = new PlayerStatsDTO();
+            statsDto.setUserName(user.getUsername());
+        }
+        model.addAttribute("stats", statsDto);
+        return "player/player-stats";
     }
+
 }

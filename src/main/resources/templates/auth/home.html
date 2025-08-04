@@ -9,21 +9,16 @@
 <body>
 <section th:fragment="section">
     <div class="container my-5">
-        <!-- ⚠️ Alerta si viene con ?sinEncuentro -->
         <div th:if="${param.sinEncuentro}" class="alert alert-warning text-center shadow-sm fs-5 mb-4">
             ⚠️ No hay un encuentro activo en este momento. ¡Volvé más tarde, crack!
         </div>
-
-        <!-- 1) Sin encuentro activo -->
         <div th:if="${encuentro == null}"
              class="alert alert-info text-center fs-4 shadow-sm mb-5">
             🧘‍♂️ Calma mostro, que pronto habrá recocha ⚽🔥
         </div>
 
-        <!-- 2) Con encuentro activo -->
         <div th:if="${encuentro != null}">
 
-            <!-- 2a) Si HAY foto de cancha -->
             <div th:if="${encuentro != null and encuentro.fotoCancha != null}"
                  class="position-relative mb-5 rounded shadow">
 
@@ -62,7 +57,6 @@
                 </div>
             </div>
 
-            <!-- 2b) Si NO hay foto de cancha -->
             <div th:if="${encuentro.fotoCancha == null}"
                  class="card shadow-lg mb-5">
                 <div class="card-header bg-primary text-white text-center">
@@ -94,13 +88,13 @@
                        class="btn btn-outline-primary mt-3">
                         <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
                     </a>
-                    <!-- Acordeón de equipos si lo necesitas -->
+
                 </div>
             </div>
 
-        </div> <!-- Fin th:if encuentro != null -->
+        </div>
 
-        <!-- 3) Bienvenida siempre visible -->
+
         <div class="text-center mt-5">
             <h2 class="fw-bold text-dark mb-3">¡Bienvenido a Teams FC!</h2>
             <p class="lead text-primary fs-5 mb-5">

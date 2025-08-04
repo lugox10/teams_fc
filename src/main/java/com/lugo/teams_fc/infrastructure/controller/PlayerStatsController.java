@@ -27,13 +27,11 @@ public class PlayerStatsController {
     @Operation(
             summary = "Ver estadísticas por username",
             description = "Devuelve todas las estadísticas acumuladas de un jugador dado su username.",
-            parameters = {
-                    @Parameter(
-                            name = "username",
-                            description = "Username del jugador registrado en la plataforma"
-
-                    )
-            },
+            parameters = @Parameter(
+                    name = "username",
+                    description = "Username del jugador registrado en la plataforma",
+                    required = true
+            ),
             responses = {
                     @ApiResponse(
                             responseCode = "200",
@@ -48,7 +46,7 @@ public class PlayerStatsController {
                             description = "Jugador no encontrado o sin estadísticas registradas",
                             content = @Content(
                                     mediaType = "application/json",
-                                    examples = @ExampleObject(value = "{\"message\": \"Jugador no encontrado: \"}")
+                                    examples = @ExampleObject(value = "{\"message\": \"Jugador no encontrado\"}")
                             )
                     )
             }
@@ -61,29 +59,49 @@ public class PlayerStatsController {
     @Operation(
             summary = "Listar estadísticas de todos los jugadores",
             description = "Devuelve un listado con las estadísticas de todos los jugadores registrados en el sistema.",
-            responses = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Lista de estadísticas",
-                            content = @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = PlayerStatsDTO.class)
-                            )
+            responses = @ApiResponse(
+                    responseCode = "200",
+                    description = "Lista de estadísticas",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = PlayerStatsDTO.class)
                     )
-            }
+            )
     )
     public List<PlayerStatsDTO> getAllStats() {
         return service.listarStatsDeTodosLosJugadores();
     }
 
     @GetMapping("/ranking/goleadores")
-    @Operation(summary = "Ranking top 10 por goles (desempate por asistencias y participaciones)")
+    @Operation(
+            summary = "Ranking top 10 por goles",
+            description = "Lista los 10 jugadores con más goles. En caso de empate, se ordena por asistencias y luego participaciones.",
+            responses = @ApiResponse(
+                    responseCode = "200",
+                    description = "Ranking de goleadores",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = PlayerRankingDTO.class)
+                    )
+            )
+    )
     public List<PlayerRankingDTO> getRankingPorGoles() {
         return service.obtenerRankingPorGoles();
     }
 
     @GetMapping("/ranking/asistencias")
-    @Operation(summary = "Ranking top 10 por asistencias (desempate por goles y participaciones)")
+    @Operation(
+            summary = "Ranking top 10 por asistencias",
+            description = "Lista los 10 jugadores con más asistencias. En caso de empate, se ordena por goles y luego participaciones.",
+            responses = @ApiResponse(
+                    responseCode = "200",
+                    description = "Ranking de asistencias",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = PlayerRankingDTO.class)
+                    )
+            )
+    )
     public List<PlayerRankingDTO> getRankingPorAsistencias() {
         return service.obtenerRankingPorAsistencias();
     }

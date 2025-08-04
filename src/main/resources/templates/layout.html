@@ -1,12 +1,10 @@
-<!-- templates/layout.html -->
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(titulo, section)">
 
-
 <head>
     <meta charset="UTF-8">
-    <title th:replace="${titulo}">Teams FC</title>
+    <title th:text="${titulo}">Teams FC</title>
 
     <meta name="viewport" content="width=device-width, initial-scale=1">
 

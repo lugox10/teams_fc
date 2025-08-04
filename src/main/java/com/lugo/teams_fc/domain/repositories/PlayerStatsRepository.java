@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.domain.repositories;
 
+import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PlayerStats;
 
@@ -12,5 +13,6 @@ public interface PlayerStatsRepository {
     Optional<PlayerStats> findByJugador(Player jugador);
     Optional<PlayerStats> findByJugadorId (Long playerId);
     List<PlayerStats> listarTodos();
+
 
 }

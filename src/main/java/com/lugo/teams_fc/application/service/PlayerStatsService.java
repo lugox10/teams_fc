@@ -14,4 +14,11 @@ public interface PlayerStatsService {
     List<PlayerRankingDTO> obtenerRankingPorAsistencias();
 
     List<PlayerRankingDTO> obtenerRankingPorGoles ();
+
+    double obtenerPromedioGolesGlobal();
+
+    double obtenerPromedioAsistenciasGlobal();
+
+    List<String> generarFrasesDeRetroalimentacion(PlayerStatsDTO stats);
+
 }

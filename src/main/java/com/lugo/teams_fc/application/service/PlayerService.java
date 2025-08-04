@@ -18,7 +18,9 @@ public interface PlayerService {
 
     Optional<Player> findByUsernameIgnoreCase(String username);
     boolean existsByUsername(String username);
-    List<PlayerDTO> searchByUsernameOrName(String query);
+
+    List<PlayerDTO> searchByUsernameOrNameOrLastName(String query);
+
 
     void actualizarPerfilCompleto(String username, PlayerEditProfileDTO dto, MultipartFile nuevaFoto);
 

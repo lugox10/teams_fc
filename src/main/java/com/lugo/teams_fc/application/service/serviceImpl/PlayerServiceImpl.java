@@ -158,14 +158,19 @@ public class PlayerServiceImpl implements PlayerService {
         return playerRepository.findByUserNameIgnoreCase(username).isPresent();
     }
 
-    public List<PlayerDTO> searchByUsernameOrName(String query) {
-        return playerRepository
-                .findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(query, query, query)
-                .stream()
+
+
+    @Override
+    public List<PlayerDTO> searchByUsernameOrNameOrLastName(String query) {
+        List<Player> players = playerRepository.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                query, query, query
+        );
+
+
+        return players.stream()
                 .map(PlayerMapper::toDTO)
                 .collect(Collectors.toList());
     }
-
 
 
 
