@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @NoArgsConstructor
@@ -25,7 +26,8 @@ public class EncuentroCierreDTO {
     private Integer golesEquipoB;
 
     @NotEmpty(message = "Debes informar estadísticas de al menos un jugador")
-    private List<@Valid RegistroEstadisticasPorUsernameDTO> estadisticas;
+    private List<@Valid RegistroEstadisticasPorUsernameDTO> estadisticas = new ArrayList<> ();
+
 
 
 }

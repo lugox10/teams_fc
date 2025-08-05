@@ -22,4 +22,16 @@ public class PlayerRankingDTO {
 
     @Schema(description = "Total de participaciones", example = "11")
     private int totalParticipaciones;
+
+    @Schema(description = "Posición más jugada", example = "Delantero")
+    private String posicionFrecuente;
+
+
+    public PlayerRankingDTO(String userName, Long totalAsistencias, Long totalGoles, Long totalParticipaciones) {
+        this.userName = userName;
+        this.totalAsistencias = totalAsistencias != null ? totalAsistencias.intValue() : 0;
+        this.totalGoles = totalGoles != null ? totalGoles.intValue() : 0;
+        this.totalParticipaciones = totalParticipaciones != null ? totalParticipaciones.intValue() : 0;
+    }
+
 }

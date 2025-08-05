@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::title}, ~{::content})}">
+
+<head>
+    <title>Escalafón de Cracks</title>
+
+    <style>
+        .table-bronze {
+            background-color: #cd7f32 !important;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+<section th:fragment="content">
+    <div class="container my-5">
+
+        <h2 class="text-center text-warning fw-bold mb-4">
+            🏆 Ranking de Cracks
+        </h2>
+
+        <!-- 🔴 Sección de error, si el backend lo envía -->
+        <div th:if="${rankingError}" class="alert alert-danger text-center">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span th:text="${rankingError}"></span>
+        </div>
+
+        <!-- 🟢 Tabla del ranking si hay datos -->
+        <div class="table-responsive shadow rounded" th:if="${ranking != null and !ranking.isEmpty()}">
+            <table class="table table-hover align-middle text-center">
+                <thead class="table-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Jugador</th>
+                    <th><i class="bi bi-soccer text-danger fs-4"></i> Goles</th>
+                    <th><i class="bi bi-hand-thumbs-up text-success fs-4"></i> Asistencias</th>
+                    <th><i class="bi bi-person-check-fill text-primary fs-4"></i> Partidos</th>
+                    <th><i class="bi bi-person-badge-fill text-warning fs-4"></i> Posición</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="jugador, iterStat : ${ranking}"
+                    th:class="${@rankingHelper.getColorClassForIndex(iterStat.index)}">
+
+                    <td>
+                        <span th:if="${iterStat.index == 0}">🥇</span>
+                        <span th:if="${iterStat.index == 1}">🥈</span>
+                        <span th:if="${iterStat.index == 2}">🥉</span>
+                        <span th:if="${iterStat.index > 2}" th:text="${iterStat.count}">#</span>
+                    </td>
+                    <td th:text="${jugador.userName}">user</td>
+                    <td th:text="${jugador.totalGoles}">0</td>
+                    <td th:text="${jugador.totalAsistencias}">0</td>
+                    <td th:text="${jugador.totalParticipaciones}">0</td>
+                    <td th:text="${jugador.posicionFrecuente}">Sin posición</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 🔸 Mensaje si no hay jugadores con estadísticas aún -->
+        <div th:if="${ranking != null and ranking.isEmpty()}" class="text-center alert alert-info">
+            Aún no hay jugadores con participaciones registradas. ¡Sé el primero en destacarte!
+        </div>
+
+        <div class="text-center mt-4">
+            <a th:href="@{/}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left-circle-fill"></i> Volver al inicio
+            </a>
+        </div>
+
+    </div>
+</section>
+</body>
+</html>

@@ -1,7 +1,10 @@
 package com.lugo.teams_fc.infrastructure.repositoriesJPA;
 
+import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -16,4 +19,19 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId);
 
     Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (Long encuentroId, String username);
+    @Query("""
+        SELECT new com.lugo.teams_fc.application.dto.PlayerRankingDTO(
+            j.userName,
+            SUM(pp.asistencias),
+            SUM(pp.golesMarcados),
+            COUNT(pp)
+        )
+        FROM ParticipationPlayer pp
+        JOIN pp.jugador j
+        GROUP BY j.userName
+        ORDER BY SUM(pp.golesMarcados) DESC
+    """)
+    List<PlayerRankingDTO> findRankingDTO();
+
+
 }

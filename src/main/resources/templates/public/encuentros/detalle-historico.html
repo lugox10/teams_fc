@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalle del Encuentro</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+</head>
+<body>
+<div class="container mt-4">
+    <h2 class="mb-4 text-center">📊 Detalle del Encuentro</h2>
+
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <strong th:text="${detalle.jornada}">Jornada</strong> - <span th:text="${detalle.fecha}">Fecha</span>
+        </div>
+        <div class="card-body">
+            <p><strong>Ubicación:</strong> <span th:text="${detalle.ubicacion}">Ubicación</span></p>
+            <p><strong>Tipo de Cancha:</strong> <span th:text="${detalle.tipoDeCancha}">Cancha</span></p>
+            <p><strong>Duración:</strong> <span th:text="${detalle.duracion}">90</span> minutos</p>
+            <p><strong>Clima:</strong> <span th:text="${detalle.clima}">Clima</span></p>
+            <p><strong>Estado:</strong> <span th:text="${detalle.estado}">FINALIZADO</span></p>
+            <p><strong>Resultado:</strong> <span th:text="${detalle.resumenResultado}">2 - 1</span></p>
+        </div>
+    </div>
+
+    <div class="card mt-4 shadow-sm">
+        <div class="card-header bg-warning text-dark text-center">
+            <h5>Resumen de estadísticas</h5>
+        </div>
+        <div class="card-body text-center">
+            <p>⚽ Goles totales: <strong th:text="${totalGoles}">0</strong></p>
+            <p>🅰️ Asistencias totales: <strong th:text="${totalAsistencias}">0</strong></p>
+            <p th:if="${maxGoleador != null}">🏅 Goleador: <strong th:text="${maxGoleador.nombreJugador}">Jugador</strong> (<span th:text="${maxGoleador.golesMarcados}">0</span> goles)</p>
+            <p th:if="${maxAsistidor != null}">🪄 Asistidor: <strong th:text="${maxAsistidor.nombreJugador}">Jugador</strong> (<span th:text="${maxAsistidor.asistencias}">0</span> asistencias)</p>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-4">
+        <div class="col-md-6" th:each="equipo : ${detalle.jugadoresPorEquipo}">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header bg-dark text-white text-center">
+                    <h5 class="mb-0" th:text="${equipo.key}">Nombre del Equipo</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            th:each="jugador : ${equipo.value}">
+                            <div>
+                                <strong th:text="${jugador.nombreJugador}">Jugador</strong>
+                                <span class="badge bg-secondary ms-2"
+                                      th:text="${jugador.posicionDeJuego}">Posición</span>
+                            </div>
+                            <div class="text-end">
+                            <span th:if="${jugador.golesMarcados > 0}"
+                                  class="badge bg-success me-1">
+                                <i class="bi bi-star-fill"></i>
+                                <span th:text="${jugador.golesMarcados}">0</span> gol(es)
+                            </span>
+                                <span th:if="${jugador.asistencias > 0}"
+                                      class="badge bg-primary">
+                                <i class="bi bi-arrow-up-right-circle-fill"></i>
+                                <span th:text="${jugador.asistencias}">0</span> asistencia(s)
+                            </span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <a href="/web/adminHome/admin/public/encuentros/entre-fechas" class="btn btn-secondary mt-3">
+        <i class="bi bi-arrow-left"></i> Volver al historial
+    </a>
+</div>
+</body>
+</html>

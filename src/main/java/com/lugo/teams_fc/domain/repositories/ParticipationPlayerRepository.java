@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.domain.repositories;
 
+import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,6 +24,8 @@ public interface ParticipationPlayerRepository {
     @Query ("SELECT p FROM ParticipationPlayer p WHERE p.encuentro.id = :encuentroId AND p.jugador.userName = :userName")
     Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (@Param ("encuentroId") Long id, @Param("userName") String userName);
 
+    List<PlayerRankingDTO> findRankingDTO();
+    List<ParticipationPlayer> findAll();
 
 
 }

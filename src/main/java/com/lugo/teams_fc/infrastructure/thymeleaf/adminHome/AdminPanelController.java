@@ -12,6 +12,7 @@ import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.infrastructure.storage.FileStorageService;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -40,6 +41,7 @@ public class AdminPanelController {
     private final PlayerService playerService;
     private final ParticipationService participationService;
     private final TeamService teamService;
+
 
     public AdminPanelController (MatchService matchService, FileStorageService fileStorageService, PlayerService playerService, ParticipationService participationService, TeamService teamService) {
         this.matchService = matchService;
@@ -204,16 +206,63 @@ public class AdminPanelController {
             @RequestParam String accion,
             RedirectAttributes redirectAttributes
     ) {
-        if ("cerrar".equals(accion)) {
+        if ("cerrar".equals(accion)) {      // <-- coincidir con el name/value del botón
             matchService.cerrarYRegistrarEstadisticas(cierreDTO.getEncuentroId(), cierreDTO);
-            redirectAttributes.addFlashAttribute("mensajeExito", "🏁 Encuentro cerrado con estadísticas registradas.");
+            redirectAttributes.addFlashAttribute("mensajeExito","🏁 Encuentro cerrado…");
         } else {
             matchService.guardarEstadisticasDelEncuentro(cierreDTO.getEncuentroId(), cierreDTO);
-            redirectAttributes.addFlashAttribute("mensajeExito", "✅ Estadísticas guardadas sin cerrar el encuentro.");
+            redirectAttributes.addFlashAttribute("mensajeExito","✅ Estadísticas guardadas…");
         }
-
         return "redirect:/web/adminHome/admin/panel";
     }
+
+
+
+    // 🟢 PÁGINA DE HISTORIAL DE ENCUENTROS (PÚBLICO)
+    @GetMapping("/public/encuentros/entre-fechas")
+    public String verEncuentrosEntreFechas(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            Model model) {
+
+        if (desde != null && hasta != null) {
+            List<MatchResumenDTO> encuentros = matchService.obtenerEncuentrosEntreFechas(desde, hasta);
+            model.addAttribute("encuentros", encuentros);
+        }
+
+        return "public/encuentros/busqueda-entre-fechas";
+    }
+
+    // 🔍 DETALLE HISTÓRICO DEL ENCUENTRO (PÚBLICO)
+    @GetMapping("/public/encuentro/detalle/{id}")
+    public String verDetalleHistorico(@PathVariable Long id, Model model) {
+        MatchDetalleDTO detalle = matchService.obtenerDetalleDelEncuentro(id);
+
+        model.addAttribute("detalle", detalle);
+        model.addAttribute("totalGoles", detalle.getJugadores().stream().mapToInt(ParticipationPlayerDTO::getGolesMarcados).sum());
+        model.addAttribute("totalAsistencias", detalle.getJugadores().stream().mapToInt(ParticipationPlayerDTO::getAsistencias).sum());
+
+        // 🏅 Determinar máximos
+        detalle.getJugadores().stream()
+                .max((a, b) -> Integer.compare(a.getGolesMarcados(), b.getGolesMarcados()))
+                .ifPresent(j -> model.addAttribute("maxGoleador", j));
+
+        detalle.getJugadores().stream()
+                .max((a, b) -> Integer.compare(a.getAsistencias(), b.getAsistencias()))
+                .ifPresent(j -> model.addAttribute("maxAsistidor", j));
+
+        return "public/encuentros/detalle-historico";
+    }
+
+
+
+    // 📊 Detalle de encuentro
+    @GetMapping ("/detalle/{id}")
+    public String detalleEncuentro (@PathVariable Long id, Model model) {
+        model.addAttribute ("detalle", matchService.obtenerDetalleDelEncuentro (id));
+        return "admin/detalle-encuentro";
+    }
+
 
 
 
@@ -241,10 +290,6 @@ public class AdminPanelController {
         return "redirect:/web/admin/jugadores?cancelado";
     }
 
-    // 📊 Detalle de encuentro
-    @GetMapping ("/detalle/{id}")
-    public String detalleEncuentro (@PathVariable Long id, Model model) {
-        model.addAttribute ("detalle", matchService.obtenerDetalleDelEncuentro (id));
-        return "admin/detalle-encuentro";
-    }
+
+
 }

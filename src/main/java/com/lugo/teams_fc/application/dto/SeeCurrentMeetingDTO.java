@@ -22,18 +22,23 @@ public class SeeCurrentMeetingDTO {
     private int duracion;
     private String tipoDeCancha;
     private List<EquipoDTO> equipos;
-    private String fotoCancha;;
+    private String fotoCancha;
+
 
 
     @Data
     public static class EquipoDTO {
         private String nombre;
         private List<JugadorDTO> jugadores;
+        private int golesMarcados;
+        private int asistencias;
     }
 
     @Data
     public static class JugadorDTO {
         private String username;
         private String posicion;
+        private int golesMarcados;
+        private int asistencias;
     }
 }  

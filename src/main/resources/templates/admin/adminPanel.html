@@ -9,6 +9,10 @@
 <body>
 <section th:fragment="content">
     <div class="container my-5">
+        <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+        <div th:if="${errorGeneral}" class="alert alert-danger" th:text="${errorGeneral}"></div>
+
+
         <h1 class="text-center mb-4 text-danger">⚙ Panel de Administración</h1>
 
         <!-- 🟢 Encuentro actual con foto -->
@@ -20,13 +24,13 @@
                         <h5>⚽ Jornada: <span th:text="${match.jornada}">Jornada</span></h5>
                         <p>📅 Fecha: <span th:text="${match.fecha}">Fecha</span></p>
                         <p>📍 Ubicación: <span th:text="${match.ubicacion}">Ubicación</span></p>
+                        <p>⏰ Duración: <span th:text="${match.duracion}">Duración</span> minutos</p>
+                        <p>🌤️ Clima: <span th:text="${match.clima}">Clima</span></p>
+                        <p>Estado: <span class="badge bg-success" th:text="${match.estado}">Estado</span></p>
+
                     </div>
                 </div>
-                <div class="card-body text-center">
-                    <form th:action="@{/web/adminHome/admin/cerrar-encuentro}" method="post">
-                        <button class="btn btn-danger mt-2">Cerrar Encuentro</button>
-                    </form>
-                </div>
+
             </div>
         </div>
 
@@ -57,7 +61,9 @@
             <th:block th:if="${match == null or match.estado != 'ACTUAL'}">
                 <a th:href="@{/web/adminHome/admin/crear-encuentro}" class="btn btn-primary">➕ Crear Encuentro</a>
             </th:block>
-            <a th:href="@{/web/admin/encuentros}" class="btn btn-outline-primary">📆 Historial</a>
+
+            <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}" class="btn btn-info">📆 Historial de encuentros</a>
+
             <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#modalEstadisticas"
                     th:if="${match != null && jugadoresConfirmados != null}">📋 Registrar Estadísticas</button>
             <a th:href="@{/web/adminHome/admin/editar-encuentro}" class="btn btn-outline-secondary">✏️ Editar Encuentro</a>
@@ -106,7 +112,8 @@
         <!-- 📋 Modal: Registrar Estadísticas -->
         <div th:if="${match != null}" class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-xl">
-                <form th:action="@{/web/adminHome/admin/procesar-estadisticas}" method="post" class="modal-content">
+
+                <form th:action="@{/web/adminHome/admin/procesar-estadisticas}" method="post" class="modal-content" id="form-estadisticas">
                     <input type="hidden" name="encuentroId" th:value="${match.id}"/>
 
                     <div class="modal-header bg-warning text-dark">
@@ -114,6 +121,8 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body">
+                        <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+                        <div th:if="${errorGeneral}" class="alert alert-danger" th:text="${errorGeneral}"></div>
                         <table class="table table-bordered align-middle">
                             <thead>
                             <tr><th>Nombre</th><th>UserName</th><th>Posición</th><th>Equipo</th><th>Goles</th><th>Asistencias</th></tr>
@@ -124,19 +133,27 @@
                                 <td th:text="${jugador.userName}">Username</td>
                                 <td th:text="${jugador.posicionDeJuego}">Posición</td>
                                 <td th:text="${jugador.equipo}">Equipo</td>
-                                <input type="hidden" th:name="'jugadores[' + ${iter.index} + '].userName'" th:value="${jugador.userName}" />
-                                <td><input type="number" min="0" th:name="'jugadores[' + ${iter.index} + '].goles'" class="form-control" value="0"/></td>
-                                <td><input type="number" min="0" th:name="'jugadores[' + ${iter.index} + '].asistencias'" class="form-control" value="0"/></td>
+                                <input type="hidden" th:name="'estadisticas[' + ${iter.index} + '].userName'" th:value="${jugador.userName}" />
+                                <td><input type="number" min="0" th:name="'estadisticas[' + ${iter.index} + '].goles'" class="form-control" value="0"/></td>
+                                <td><input type="number" min="0" th:name="'estadisticas[' + ${iter.index} + '].asistencias'" class="form-control" value="0"/></td>
+
                             </tr>
                             </tbody>
                         </table>
                     </div>
                     <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
                         <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-success" name="accion" value="guardar">💾 Guardar Estadísticas (sin cerrar)</button>
-                            <button type="button" class="btn btn-danger" id="btnConfirmarCerrar">🛑 Guardar y Cerrar Encuentro</button>
+                            <button type="submit" class="btn btn-success" name="accion" value="guardar">
+                                💾 Guardar Estadísticas (sin cerrar)
+                            </button>
+
+                            <button type="submit" class="btn btn-danger" name="accion" value="cerrar">
+                                🛑 Sí, cerrar
+                            </button>
+
                         </div>
-                        <a th:href="@{/web/adminHome/admin/detalle/{id}(id=${match.id})}" class="btn btn-outline-info">📊 Ver Detalle del Encuentro</a>
+                        <a th:href="@{/web/public/encuentro/actual(from='admin')}" class="btn btn-outline-info">📊 Ver Detalle del Encuentro</a>
+
                     </div>
 
                     <!-- Modal Confirmación -->
@@ -150,6 +167,9 @@
                                 <div class="modal-body">
                                     ⚠️ Esta acción es <strong>irreversible</strong>. ¿Estás seguro de que querés cerrar el encuentro y guardar las estadísticas?
                                 </div>
+                                <!-- 🔔 Alertas coherencia -->
+                                <div id="alerta-estadisticas" class="alert alert-warning d-none mt-2"></div>
+
                                 <div class="modal-footer">
                                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                                     <button type="button" class="btn btn-danger" id="confirmarCerrarEncuentro">Sí, cerrar</button>
@@ -164,13 +184,18 @@
 
         <!-- JS: Modal confirmación -->
         <script src="/js/panel-admin.js"></script>
+        <script type="module" src="/js/modal-estadisticas.js"></script>
+
 
 
         <!-- Auto abrir modal si lo piden -->
-        <script th:if="${param.mostrarEstadisticas}" th:inline="javascript">
+        <script th:if="${mostrarEstadisticas}" th:inline="javascript">
             let modal = new bootstrap.Modal(document.getElementById('modalEstadisticas'));
             modal.show();
         </script>
+
+
+
     </div>
 </section>
 </body>

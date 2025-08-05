@@ -22,8 +22,8 @@ public class ParticipationPlayer {
     @Enumerated(EnumType.STRING)
     private PlayingPosition posicionDeJuego;
 
-    private int golesMarcados;
-    private int asistencias;
+    private Integer golesMarcados;
+    private Integer asistencias;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "jugador_id", nullable = false)

@@ -1,42 +1,32 @@
-<!-- templates/fragments/navbar-player.html -->
-<div th:fragment="navbar"
-     xmlns:th="http://www.thymeleaf.org"
-     xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- templates/fragments/navbar-admin.html -->
+<nav th:fragment="navbar"
+     class="navbar navbar-expand-lg navbar-pink bg-dark px-3" xmlns:th="http://www.w3.org/1999/xhtml"
+     xmlns:sec="http://www.w3.org/1999/xhtml">
+    <a class="navbar-brand" th:href="@{/web/admin/panel}">
+        <i class="bi bi-shield-lock me-1"></i> Teams FC Admin
+    </a>
+    <button class="navbar-toggler" type="button"
+            data-bs-toggle="collapse" data-bs-target="#navAdmin"
+            aria-controls="navAdmin" aria-expanded="false"
+            aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navAdmin">
+        <ul class="navbar-nav ms-auto align-items-center">
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center" th:href="@{/web/player/home}">
-                <i class="bi bi-person-check me-2 fs-4"></i>
-                <span class="fw-bold">Teams FC</span>
-            </a>
+            <!-- Mostrar nombre del admin -->
+            <li class="nav-item me-3 text-white" sec:authorize="isAuthenticated()">
+                <i class="bi bi-person-circle me-1"></i>
+                <span sec:authentication="name"></span>
+            </li>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#navbarPlayer" aria-controls="navbarPlayer"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navbarPlayer">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/web/player/perfil}">
-                            <i class="bi bi-person-circle me-1"></i> Perfil
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/web/player/participacion}">
-                            <i class="bi bi-check2-square me-1"></i> Participación
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <form th:action="@{/logout}" method="post" class="d-inline">
-                            <button class="btn btn-outline-light btn-sm ms-2" type="submit">
-                                <i class="bi bi-box-arrow-right me-1"></i> Salir
-                            </button>
-                        </form>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-</div>
+            <li class="nav-item">
+                <form th:action="@{/logout}" method="post">
+                    <button class="btn btn-outline-light btn-sm">
+                        Cerrar sesión
+                    </button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</nav>
