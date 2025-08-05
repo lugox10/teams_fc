@@ -4,6 +4,7 @@ import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.dto.PlayerEditProfileDTO;
 import com.lugo.teams_fc.domain.model.Player;
 import org.springframework.web.multipart.MultipartFile;
+import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 
 import java.io.IOException;
 import java.util.List;
@@ -28,4 +29,7 @@ public interface PlayerService {
     String guardarFotoJugador(String username, MultipartFile archivo) throws IOException;
 
     PlayerDTO findByUsername(String username);
+
+
+    List<PlayerRankingDTO> obtenerRankingGeneral ();
 }

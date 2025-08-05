@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.domain.repositories;
 
+import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,5 +27,8 @@ public interface ParticipationPlayerRepository {
     List<ParticipationPlayer> findTop5ByJugador_IdOrderByEncuentro_FechaDesc(Long jugadorId);
     @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p")
     long countTotalEncuentrosConParticipaciones();
+    List<PlayerRankingDTO> findRankingDTO();
+    List<ParticipationPlayer> findAll();
+
 
 }

@@ -18,13 +18,18 @@ public class HomePublicoController {
         this.matchService = matchService;
     }
 
-    @GetMapping
+    @GetMapping("/")
     public String home(Model model) {
         try {
             SeeCurrentMeetingDTO encuentro = matchService.verEncuentroActual();
+            String fotoCanchapath = (encuentro.getFotoCancha() != null)
+                    ? "/uploads/" + encuentro.getFotoCancha()
+                    : null;
             model.addAttribute("encuentro", encuentro);
+            model.addAttribute("fotoCanchapath", fotoCanchapath);
         } catch (ResponseStatusException e) {
             model.addAttribute("encuentro", null);
+            model.addAttribute("fotoCanchapath", null);
         }
         return "auth/home";
     }

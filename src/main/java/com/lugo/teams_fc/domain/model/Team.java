@@ -41,4 +41,8 @@ public class Team {
     @OneToMany(mappedBy = "equipo", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<ParticipationPlayer> participaciones;
 
+    @Column(nullable = false)
+    private int golesMarcados = 0;
+
+
 }

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::title}, ~{::content})}">
+
+<head>
+    <title>Buscar Encuentros</title>
+</head>
+
+<body>
+<section th:fragment="content">
+    <div class="container my-5">
+        <h1 class="text-center text-primary mb-4">📅 Buscar Encuentros Entre Fechas</h1>
+
+        <form method="get" class="row g-3 justify-content-center mb-5">
+            <div class="col-md-4">
+                <label class="form-label fw-bold">Desde:</label>
+                <input type="date" name="desde" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-bold">Hasta:</label>
+                <input type="date" name="hasta" class="form-control" required>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-success w-100">Buscar</button>
+            </div>
+        </form>
+
+        <div th:if="${encuentros != null}">
+            <h4 class="mb-4 text-dark">Resultados encontrados:</h4>
+
+            <div th:if="${#lists.isEmpty(encuentros)}" class="alert alert-warning text-center">
+                No se encontraron encuentros en el rango de fechas seleccionado.
+            </div>
+
+            <div th:each="encuentro : ${encuentros}" class="card shadow-sm mb-4 border-info">
+                <div class="card-body">
+                    <h5 class="card-title">⚽ Jornada: <span th:text="${encuentro.jornada}">Jornada</span></h5>
+                    <p><strong>Fecha:</strong> <span th:text="${encuentro.fecha}">Fecha</span></p>
+                    <p><strong>Ubicación:</strong> <span th:text="${encuentro.ubicacion}">Ubicación</span></p>
+                    <p><strong>Confirmados:</strong> <span th:text="${encuentro.jugadoresConfirmados}">0</span></p>
+                    <p><strong>Estado:</strong> <span class="badge bg-dark" th:text="${encuentro.estado}">CERRADO</span></p>
+
+                    <a th:href="@{/web/adminHome/admin/public/encuentro/detalle/{id}(id=${encuentro.id})}" class="btn btn-outline-info">
+                        Ver Detalles
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${encuentros == null}" class="text-center mt-5">
+            <img src="/images/uploads/ImagesTeamsFC/mono-mira.jpg" class="img-fluid rounded shadow-sm mb-3" style="max-width: 300px;">
+            <p class="text-muted">Buscá un rango de fechas, crack. Mikito está atento.</p>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -12,6 +12,7 @@ import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.infrastructure.storage.FileStorageService;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -50,34 +51,39 @@ public class AdminPanelController {
     }
 
 
-    // 👑 Dashboard
-    @GetMapping ("/panel")
-    public String adminDashboard (Model model, @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud ();
+    @GetMapping("/panel")
+    public String adminDashboard(Model model,
+                                 @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
 
-        if (optionalMatch.isPresent ()) {
-            Match match = optionalMatch.get ();
-            model.addAttribute ("match", match);
+        if (optionalMatch.isPresent()) {
+            Match match = optionalMatch.get();
+            model.addAttribute("match", match);
 
-            // Solo si hay encuentro actual cargamos confirmados
-            List<JugadorParaRegistroDTO> jugadoresConfirmados = matchService.listarConfirmadosDelEncuentroActual ();
-            model.addAttribute ("jugadoresConfirmados", jugadoresConfirmados);
+            String fotoPath = null;
+            if (match.getFotoCancha() != null && !match.getFotoCancha().isBlank()) {
+                fotoPath = "/uploads/" + match.getFotoCancha();
+            }
+            model.addAttribute("fotoCanchapath", fotoPath);
+
+            List<JugadorParaRegistroDTO> jugadoresConfirmados =
+                    matchService.listarConfirmadosDelEncuentroActual();
+            model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
+
         } else {
-            model.addAttribute ("match", null);
-            model.addAttribute ("jugadoresConfirmados", Collections.emptyList ());
+            model.addAttribute("match", null);
+            model.addAttribute("fotoCanchapath", null);
+            model.addAttribute("jugadoresConfirmados", Collections.emptyList());
         }
 
-        model.addAttribute ("jugadores", playerService.findAll ());
+        model.addAttribute("jugadores", playerService.findAll());
 
-        // Datos del admin logueado
-        PlayerDTO admin = playerService.findByUsername (userDetails.getUsername ());
-        model.addAttribute ("usuarioActual", admin);
+        PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
+        model.addAttribute("usuarioActual", admin);
 
         return "admin/adminPanel";
     }
 
-
-    // 📅 Historial de encuentros
     @GetMapping ("/encuentros")
     public String listarEncuentros (@RequestParam (required = false) String desde, @RequestParam (required = false) String hasta, Model model) {
 
@@ -91,7 +97,7 @@ public class AdminPanelController {
         return "admin/lista-encuentros";
     }
 
-    // ✏️ Form nuevo encuentro
+
     @GetMapping("/crear-encuentro")
     public String showFormNuevoEncuentro(Model model, RedirectAttributes redirectAttributes) {
         Optional<Match> existente = matchService.verEncuentroSegunCrud();
@@ -106,26 +112,32 @@ public class AdminPanelController {
     }
 
 
-    @PostMapping ("/crear-encuentro")
-    public String crearEncuentro (@Valid @ModelAttribute MatchDTO matchDTO, BindingResult result, Model model, RedirectAttributes redirectAttributes) {
+    @PostMapping("/crear-encuentro")
+    public String crearEncuentro(@Valid @ModelAttribute MatchDTO matchDTO,
+                                 BindingResult result,
+                                 Model model,
+                                 RedirectAttributes redirectAttributes) {
 
+        System.out.println("🔍 POST /crear-encuentro recibido");
+        System.out.println("📦 DTO: " + matchDTO);
+        System.out.println("❌ Errores en formulario? " + result.hasErrors());
 
-        if (result.hasErrors ()) {
-            model.addAttribute ("errorGeneral", "⚠️ Revisá los campos del formulario.");
+        if (result.hasErrors()) {
+            model.addAttribute("errorGeneral", "⚠️ Revisá los campos del formulario.");
             return "admin/form-crear-encuentro";
         }
 
+        MultipartFile file = matchDTO.getFotoCancha();
 
-        MultipartFile file = matchDTO.getFotoCancha ();
-
-        if (file != null && ! file.isEmpty ()) {
+        if (file != null && !file.isEmpty()) {
             try {
-                String rutaRelativa = fileStorageService.guardarArchivo(file, "canchas", "cancha_foto");
-
-                matchDTO.setRutaFotoCancha (rutaRelativa); // 🔥 Esto se guarda en la entidad
+                String subcarpeta = "canchas";
+                String nombreDeseado = "cancha_" + matchDTO.getJornada().replaceAll("\\s+", "_");
+                String rutaRelativa = fileStorageService.guardarArchivo(file, subcarpeta, nombreDeseado);
+                matchDTO.setRutaFotoCancha(rutaRelativa);
             } catch (IOException e) {
-                e.printStackTrace ();
-                model.addAttribute ("errorArchivo", "❌ No se pudo subir la imagen.");
+                e.printStackTrace();
+                model.addAttribute("errorArchivo", "❌ No se pudo subir la imagen.");
                 return "admin/form-crear-encuentro";
             }
         }
@@ -137,13 +149,11 @@ public class AdminPanelController {
             return "redirect:/web/adminHome/admin/panel";
 
         } catch (Exception e) {
-            model.addAttribute ("errorGeneral", "❌ Ocurrió un error inesperado: " + e.getMessage ());
+            model.addAttribute("errorGeneral", "❌ Ocurrió un error inesperado: " + e.getMessage());
             return "admin/form-crear-encuentro";
         }
     }
 
-
-    // 🔁 GET: mostrar formulario con datos precargados
     @GetMapping ("/editar-encuentro")
     public String mostrarFormularioEdicion (Model model) {
         Optional<Match> optional = matchService.verEncuentroSegunCrud ();
@@ -159,7 +169,7 @@ public class AdminPanelController {
         return "admin/form-editar-encuentro";
     }
 
-    // ✅ POST: procesar edición con foto opcional
+
     @PostMapping ("/editar-encuentro")
     public String editarEncuentro (@Valid @ModelAttribute MatchDTO matchDTO, BindingResult result, Model model, RedirectAttributes redirectAttributes) {
 
@@ -171,8 +181,7 @@ public class AdminPanelController {
         MultipartFile file = matchDTO.getFotoCancha ();
         if (file != null && ! file.isEmpty ()) {
             try {
-                String ruta = fileStorageService.guardarArchivo(file, "canchas", "cancha_foto");
-
+                String ruta = fileStorageService.guardarArchivo (file, "canchas", "cancha_" + matchDTO.getJornada ().replaceAll ("\\s+", "_"));
                 matchDTO.setRutaFotoCancha (ruta);
             } catch (IOException e) {
                 model.addAttribute ("errorArchivo", "❌ No se pudo subir la imagen.");
@@ -207,7 +216,7 @@ public class AdminPanelController {
             @RequestParam String accion,
             RedirectAttributes redirectAttributes
     ) {
-        if ("cerrar".equals(accion)) {
+        if ("cerrar".equals(accion)) {      // <-- coincidir con el name/value del botón
             matchService.cerrarYRegistrarEstadisticas(cierreDTO.getEncuentroId(), cierreDTO);
             redirectAttributes.addFlashAttribute("toastMessage", "🏁 Encuentro cerrado con estadísticas registradas.");
             redirectAttributes.addFlashAttribute("toastType", "success");
@@ -222,7 +231,48 @@ public class AdminPanelController {
         return "redirect:/web/adminHome/admin/panel";
     }
 
-    // 🧑‍🤝‍🧑 Listar jugadores
+    @GetMapping("/public/encuentros/entre-fechas")
+    public String verEncuentrosEntreFechas(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,LocalDate hasta,
+
+            Model model) {
+
+        if (desde != null && hasta != null) {
+            List<MatchResumenDTO> encuentros = matchService.obtenerEncuentrosEntreFechas(desde, hasta);
+            model.addAttribute("encuentros", encuentros);
+        }
+
+        return "public/encuentros/busqueda-entre-fechas";
+    }
+
+    //  DETALLE HISTÓRICO DEL ENCUENTRO (PÚBLICO)
+    @GetMapping("/public/encuentro/detalle/{id}")
+    public String verDetalleHistorico(@PathVariable Long id, Model model) {
+        MatchDetalleDTO detalle = matchService.obtenerDetalleDelEncuentro(id);
+
+        model.addAttribute("detalle", detalle);
+        model.addAttribute("totalGoles", detalle.getJugadores().stream().mapToInt(ParticipationPlayerDTO::getGolesMarcados).sum());
+        model.addAttribute("totalAsistencias", detalle.getJugadores().stream().mapToInt(ParticipationPlayerDTO::getAsistencias).sum());
+
+        // 🏅 Determinar máximos
+        detalle.getJugadores().stream()
+                .max((a, b) -> Integer.compare(a.getGolesMarcados(), b.getGolesMarcados()))
+                .ifPresent(j -> model.addAttribute("maxGoleador", j));
+
+        detalle.getJugadores().stream()
+                .max((a, b) -> Integer.compare(a.getAsistencias(), b.getAsistencias()))
+                .ifPresent(j -> model.addAttribute("maxAsistidor", j));
+
+        return "public/encuentros/detalle-historico";
+    }
+
+    @GetMapping ("/detalle/{id}")
+    public String detalleEncuentro (@PathVariable Long id, Model model) {
+        model.addAttribute ("detalle", matchService.obtenerDetalleDelEncuentro (id));
+        return "admin/detalle-encuentro";
+    }
+
+
     @GetMapping ("/jugadores")
     public String listarJugadores (@RequestParam (required = false) String query, Model model) {
 
@@ -245,10 +295,6 @@ public class AdminPanelController {
         return "redirect:/web/admin/jugadores?cancelado";
     }
 
-    // 📊 Detalle de encuentro
-    @GetMapping ("/detalle/{id}")
-    public String detalleEncuentro (@PathVariable Long id, Model model) {
-        model.addAttribute ("detalle", matchService.obtenerDetalleDelEncuentro (id));
-        return "admin/detalle-encuentro";
-    }
+
+
 }

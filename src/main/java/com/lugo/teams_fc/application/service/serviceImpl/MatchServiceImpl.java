@@ -176,40 +176,68 @@ public class MatchServiceImpl implements MatchService {
 
     @Override
     @Transactional
-    public MatchDetalleDTO cerrarYRegistrarEstadisticas (Long encuentroId, EncuentroCierreDTO cierreDto) {
+    public MatchDetalleDTO cerrarYRegistrarEstadisticas(Long encuentroId, EncuentroCierreDTO cierreDto) {
+        Match match = matchRepo.findById(encuentroId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
-        // 1) Buscás y actualizás goles de equipo
-        Match match = matchRepo.findById (encuentroId).orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
-        match.setGolesEquipoA (cierreDto.getGolesEquipoA ());
-        match.setGolesEquipoB (cierreDto.getGolesEquipoB ());
-        match.setEstado (EstadoEncuentro.FINALIZADO);
-        matchRepo.save (match);
+        // 1. Guardar estadísticas individuales
+        cierreDto.getEstadisticas().forEach(stat -> {
+            ParticipationPlayer p = participationRepo.findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUserName()));
+            p.setGolesMarcados(stat.getGoles());
+            p.setAsistencias(stat.getAsistencias());
+            participationRepo.save(p);
 
-        // 2) Para cada jugador, actualizás su participación
-        cierreDto.getEstadisticas ().forEach (stat -> {
-            ParticipationPlayer p = (ParticipationPlayer) participationRepo.findByEncuentroIdAndJugador_UserName (encuentroId, stat.getUserName ()).orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUserName ()));
-            p.setGolesMarcados (stat.getGoles ());
-            p.setAsistencias (stat.getAsistencias ());
-            participationRepo.save (p);
-
-            // Además actualizamos totales globales si lo deseas
-            statsRepo.findByJugadorId (p.getJugador ().getId ()).ifPresent (gs -> {
-                gs.setTotalGoles (gs.getTotalGoles () + stat.getGoles ());
-                gs.setTotalAsistencias (gs.getTotalAsistencias () + stat.getAsistencias ());
-                statsRepo.save (gs);
+            statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(gs -> {
+                gs.setTotalGoles(gs.getTotalGoles() + stat.getGoles());
+                gs.setTotalAsistencias(gs.getTotalAsistencias() + stat.getAsistencias());
+                statsRepo.save(gs);
             });
         });
 
-        // 3) Devolvés el detalle final
-        List<ParticipationPlayerDTO> jugadoresDTO = participationRepo.findByEncuentroId (encuentroId).stream ().map (ParticipationPlayerMapper :: toDTO).toList ();
+        // 2. Calcular goles por equipo automáticamente
+        List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroId(encuentroId);
 
-        MatchDetalleDTO detalle = MatchMapper.toDetalleDTO (match, jugadoresDTO);
-        // recalculás cantidadPorPosicion si hace falta
-        Map<PlayingPosition, Long> conteo = jugadoresDTO.stream ().filter (ParticipationPlayerDTO :: isAsistenciaConfirmada).collect (Collectors.groupingBy (ParticipationPlayerDTO :: getPosicionDeJuego, Collectors.counting ()));
-        detalle.setCantidadPorPosicion (conteo);
+        int golesEquipoA = participaciones.stream()
+                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoA()))
+                .mapToInt(ParticipationPlayer::getGolesMarcados)
+                .sum();
+
+        int golesEquipoB = participaciones.stream()
+                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoB()))
+                .mapToInt(ParticipationPlayer::getGolesMarcados)
+                .sum();
+
+        match.setGolesEquipoA(golesEquipoA);
+        match.setGolesEquipoB(golesEquipoB);
+        match.setEstado(EstadoEncuentro.FINALIZADO);
+        matchRepo.save(match);
+
+        // 3. También lo guardamos en los equipos (si existen)
+        if (match.getEquipoA() != null) {
+            match.getEquipoA().setGolesMarcados(golesEquipoA);
+
+            teamRepo.save(match.getEquipoA());
+        }
+        if (match.getEquipoB() != null) {
+            match.getEquipoB().setGolesMarcados(golesEquipoB);
+            teamRepo.save(match.getEquipoB());
+        }
+
+        // 4. Armamos el detalle final
+        List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
+                .map(ParticipationPlayerMapper::toDTO)
+                .toList();
+
+        MatchDetalleDTO detalle = MatchMapper.toDetalleDTO(match, jugadoresDTO);
+        Map<PlayingPosition, Long> conteo = jugadoresDTO.stream()
+                .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
+                .collect(Collectors.groupingBy(ParticipationPlayerDTO::getPosicionDeJuego, Collectors.counting()));
+        detalle.setCantidadPorPosicion(conteo);
 
         return detalle;
     }
+
     @Transactional
     @Override
     public void guardarEstadisticasDelEncuentro (Long encuentroId, EncuentroCierreDTO dto) {
@@ -328,6 +356,5 @@ public class MatchServiceImpl implements MatchService {
     public Match guardarEncuentro (Match match) {
         return matchRepo.save (match);
     }
-
 
 }

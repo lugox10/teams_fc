@@ -30,4 +30,24 @@ public class MatchResumenDTO {
     @Schema(description = "Cantidad de jugadores confirmados", example = "18")
     @Min(value = 0, message = "Debe haber al menos 0 jugadores")
     private int jugadoresConfirmados;
+    @Schema(description = "ID del encuentro", example = "42")
+    private Long id;
+
+    @Schema(description = "Goles marcados por el Equipo A", example = "3")
+    @Min(value = 0, message = "Los goles deben ser 0 o más")
+    private int golesEquipoA;
+
+    @Schema(description = "Goles marcados por el Equipo B", example = "2")
+    @Min(value = 0, message = "Los goles deben ser 0 o más")
+    private int golesEquipoB;
+
+    @Schema(description = "Nombre del Equipo A", example = "Los Dragones")
+    @NotBlank(message = "El nombre del equipo A no puede estar vacío")
+    private String nombreEquipoA;
+
+    @Schema(description = "Nombre del Equipo B", example = "Los Halcones")
+    @NotBlank(message = "El nombre del equipo B no puede estar vacío")
+    private String nombreEquipoB;
+
+
 }

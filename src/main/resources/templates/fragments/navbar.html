@@ -1,12 +1,11 @@
-<!-- templates/fragments/navbar.html -->
 <div th:fragment="navbar"
      xmlns:th="http://www.thymeleaf.org"
      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
         <div class="container">
 
-            <!-- Logo fijo (sin enlace por ahora) -->
+            <!-- Logo -->
             <span class="navbar-brand d-flex align-items-center">
                 <i class="bi bi-shield-check me-2 fs-4"></i>
                 <span class="fw-bold">Teams FC</span>
@@ -19,11 +18,11 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
 
-            <!-- Contenido colapsable -->
+            <!-- Contenido -->
             <div class="collapse navbar-collapse" id="mainNavbar">
                 <ul class="navbar-nav ms-auto align-items-center">
 
-                    <!-- 🔙 Botón de volver si hay URL -->
+                    <!-- 🔙 Botón Volver -->
                     <li class="nav-item me-2" th:if="${volverUrl != null}">
                         <a class="btn btn-outline-light btn-sm" th:href="${volverUrl}">
                             <i class="bi bi-arrow-left"></i> Volver
@@ -32,12 +31,12 @@
 
                     <!-- Invitado -->
                     <li class="nav-item" sec:authorize="!isAuthenticated()">
-                        <a class="nav-link" th:href="@{/web/login}">
+                        <a class="nav-link" th:href="@{/web/login}" th:with="volverUrl='/web/home'">
                             <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
                         </a>
                     </li>
                     <li class="nav-item" sec:authorize="!isAuthenticated()">
-                        <a class="nav-link" th:href="@{/web/auth/registro}">
+                        <a class="nav-link" th:href="@{/web/auth/registro}" th:with="volverUrl='/web/home'">
                             <i class="bi bi-person-plus me-1"></i> Registrarse
                         </a>
                     </li>
@@ -57,7 +56,7 @@
                         </ul>
                     </li>
 
-                    <!-- Administrador -->
+                    <!-- Admin -->
                     <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link dropdown-toggle" href="#" id="navbarAdmin" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">
@@ -65,13 +64,14 @@
                             <span th:text="${#authentication.name}">Admin</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarAdmin">
+                            <li><a class="dropdown-item" th:href="@{/web/adminHome}">🏠 Inicio</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/admin/panel}">⚙ Panel</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/admin/encuentros}">📂 Historial</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/admin/crear-encuentro}">➕ Crear Encuentro</a></li>
                         </ul>
                     </li>
 
-                    <!-- Cierre de sesión -->
+                    <!-- Logout con redirección condicional -->
                     <li class="nav-item ms-2" sec:authorize="isAuthenticated()">
                         <form th:action="@{/logout}" method="post" class="d-inline">
                             <button class="btn btn-outline-light btn-sm" type="submit">
@@ -79,8 +79,10 @@
                             </button>
                         </form>
                     </li>
+
                 </ul>
             </div>
         </div>
     </nav>
 </div>
+

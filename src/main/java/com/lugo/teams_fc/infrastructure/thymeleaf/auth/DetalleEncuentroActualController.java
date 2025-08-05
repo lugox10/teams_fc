@@ -48,6 +48,20 @@ public class DetalleEncuentroActualController {
                         .collect(Collectors.groupingBy(ParticipationPlayerDTO::getNombreEquipo));
         model.addAttribute("jugadoresPorEquipo", jugadoresPorEquipo);
 
+        // ⚽️ Agregado: Nombres de los equipos
+        String nombreEquipoA = jugadoresPorEquipo.keySet ().stream ().findFirst ().orElse ("Equipo A");
+        String nombreEquipoB = jugadoresPorEquipo.keySet ().stream ().skip (1).findFirst ().orElse ("Equipo B");
+        model.addAttribute ("nombreEquipoA", nombreEquipoA);
+        model.addAttribute ("nombreEquipoB", nombreEquipoB);
+
+        // ⚽️ Agregado: Goles por equipo
+        int golesEquipoA = jugadoresPorEquipo.getOrDefault (nombreEquipoA, List.of ()).stream ().filter (j -> j.getGolesMarcados () != null).mapToInt (ParticipationPlayerDTO :: getGolesMarcados).sum ();
+
+        int golesEquipoB = jugadoresPorEquipo.getOrDefault (nombreEquipoB, List.of ()).stream ().filter (j -> j.getGolesMarcados () != null).mapToInt (ParticipationPlayerDTO :: getGolesMarcados).sum ();
+
+        model.addAttribute ("golesEquipoA", golesEquipoA);
+        model.addAttribute ("golesEquipoB", golesEquipoB);
+
         // 3) Estadísticas de goles y asistencias
         int totalGoles = encuentro.getJugadores().stream()
                 .filter(j -> j.getGolesMarcados() != null)

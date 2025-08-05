@@ -1,6 +1,7 @@
 // JpaParticipationRepository.java
 package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJPA;
 
+import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataParticipationPlayerRepository;
@@ -62,5 +63,15 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     public long countTotalEncuentrosConParticipaciones() {
         return springDataRepo.countTotalEncuentrosConParticipaciones();
     }
+
+    @Override
+    public List<PlayerRankingDTO> findRankingDTO() {
+        return springDataRepo.findRankingDTO();
+    }
+    @Override
+    public List<ParticipationPlayer> findAll() {
+        return springDataRepo.findAll();
+    }
+
 
 }

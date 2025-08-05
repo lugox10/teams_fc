@@ -19,7 +19,7 @@
               enctype="multipart/form-data"
               class="needs-validation"
               novalidate>
-            <!-- Campos del formulario... -->
+
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label for="jornada" class="form-label">Jornada</label>
@@ -59,7 +59,7 @@
                     <div class="invalid-feedback" th:errors="*{tipoDeCancha}"></div>
                 </div>
             </div>
-            <!-- Duración y clima -->
+
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="duracion" class="form-label">Duración (min)</label>
@@ -73,7 +73,7 @@
                     <div class="invalid-feedback" th:errors="*{clima}"></div>
                 </div>
             </div>
-            <!-- Equipos -->
+
             <div class="row mb-4">
                 <div class="col-md-6">
                     <label for="nombreEquipoA" class="form-label">Equipo A</label>
@@ -86,7 +86,6 @@
                     <div class="invalid-feedback" th:errors="*{nombreEquipoB}"></div>
                 </div>
             </div>
-            <!-- Botones -->
             <div class="text-center">
                 <button type="submit" class="btn btn-success">
                     <i class="bi bi-check-circle"></i> Crear Encuentro
