@@ -25,6 +25,11 @@ public class EncuentroCierreDTO {
     @Min(value = 0, message = "Los goles no pueden ser negativos")
     private Integer golesEquipoB;
 
+    private String observacionesGenerales;
+
+    private String observacionesEquipoA;
+    private String observacionesEquipoB;
+
     @NotEmpty(message = "Debes informar estadísticas de al menos un jugador")
     private List<@Valid RegistroEstadisticasPorUsernameDTO> estadisticas = new ArrayList<> ();
 

@@ -19,11 +19,6 @@ import java.util.List;
 public class RankingPublicController {
 
     private final PlayerService playerService;
-
-    /**
-     * Muestra el ranking general de jugadores (cracks) en la vista pública.
-     * Se accede vía /web/public/ranking
-     */
     @GetMapping
     public String verRanking(Model model) {
         try {

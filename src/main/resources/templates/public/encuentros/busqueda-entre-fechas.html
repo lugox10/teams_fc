@@ -40,15 +40,17 @@
                     <p><strong>Confirmados:</strong> <span th:text="${encuentro.jugadoresConfirmados}">0</span></p>
                     <p><strong>Estado:</strong> <span class="badge bg-dark" th:text="${encuentro.estado}">CERRADO</span></p>
 
-                    <a th:href="@{/web/adminHome/admin/public/encuentro/detalle/{id}(id=${encuentro.id})}" class="btn btn-outline-info">
+                    <a th:href="@{'/web/adminHome/admin/public/encuentro/detalle/' + ${encuentro.id}}" class="btn btn-outline-info">
                         Ver Detalles
                     </a>
+
+
                 </div>
             </div>
         </div>
 
         <div th:if="${encuentros == null}" class="text-center mt-5">
-            <img src="/images/uploads/ImagesTeamsFC/mono-mira.jpg" class="img-fluid rounded shadow-sm mb-3" style="max-width: 300px;">
+            <img src="/images/mono-mira.jpg" class="img-fluid rounded shadow-sm mb-3" style="max-width: 300px;">
             <p class="text-muted">Buscá un rango de fechas, crack. Mikito está atento.</p>
         </div>
     </div>

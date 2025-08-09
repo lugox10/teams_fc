@@ -39,6 +39,8 @@ public class Match {
     @Column (name = "foto_cancha")
     private String fotoCancha; //
 
+    @Column(length = 1000)
+    private String observaciones; // Observaciones generales del match
 
 
     @Enumerated (EnumType.STRING)

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import io.micrometer.common.lang.Nullable;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -60,6 +61,8 @@ public class MatchDTO {
     private Integer golesEquipoA;
     private Integer golesEquipoB;
 
+    @Column(length = 1000)
+    private String observaciones;
 
 
 }

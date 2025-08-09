@@ -41,13 +41,15 @@ public class AdminPanelController {
     private final PlayerService playerService;
     private final ParticipationService participationService;
     private final TeamService teamService;
+    private final MatchMapper matchMapper;
 
-    public AdminPanelController (MatchService matchService, FileStorageService fileStorageService, PlayerService playerService, ParticipationService participationService, TeamService teamService) {
+    public AdminPanelController (MatchService matchService, FileStorageService fileStorageService, PlayerService playerService, ParticipationService participationService, TeamService teamService, MatchMapper matchMapper) {
         this.matchService = matchService;
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
         this.participationService = participationService;
         this.teamService = teamService;
+        this.matchMapper = matchMapper;
     }
 
 
@@ -164,7 +166,7 @@ public class AdminPanelController {
         }
 
         Match actual = optional.get ();
-        MatchDTO dto = MatchMapper.toDto (actual); // ✅ CORREGIDO
+        MatchDTO dto = matchMapper .toDto (actual); // ✅ CORREGIDO
         model.addAttribute ("matchDTO", dto);
         return "admin/form-editar-encuentro";
     }

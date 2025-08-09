@@ -3,7 +3,7 @@ package com.lugo.teams_fc.application.dto;
 import com.lugo.teams_fc.domain.model.ResultadoEquipo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
-
+@Builder
 @Getter
 @Setter
 @NoArgsConstructor
@@ -12,6 +12,6 @@ import lombok.*;
 public class TeamDTO {
     private Long id;
     private String nombre;
-    private String observations;
+    private String observaciones;
     private ResultadoEquipo resultado;
 }

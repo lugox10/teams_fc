@@ -4,6 +4,7 @@ import com.lugo.teams_fc.application.dto.*;
 import com.lugo.teams_fc.application.mapper.JugadorParaRegistroMapper;
 import com.lugo.teams_fc.application.mapper.MatchMapper;
 import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
+import com.lugo.teams_fc.application.mapper.TeamMapper;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
@@ -26,13 +27,25 @@ public class MatchServiceImpl implements MatchService {
     private final ParticipationPlayerRepository participationRepo;
     private final TeamRepository teamRepo;
     private final PlayerStatsRepository statsRepo;
+    private final TeamMapper teamMapper;
+    private final MatchMapper matchMapper;
 
-    public MatchServiceImpl (MatchRepository matchRepo, ParticipationPlayerRepository participationRepo, TeamRepository teamRepo, PlayerStatsRepository statsRepo) {
+    public MatchServiceImpl(
+            MatchRepository matchRepo,
+            ParticipationPlayerRepository participationRepo,
+            TeamRepository teamRepo,
+            PlayerStatsRepository statsRepo,
+            TeamMapper teamMapper,
+            MatchMapper matchMapper // 👈 nuevo
+    ) {
         this.matchRepo = matchRepo;
         this.participationRepo = participationRepo;
         this.teamRepo = teamRepo;
         this.statsRepo = statsRepo;
+        this.teamMapper = teamMapper;
+        this.matchMapper = matchMapper; // 👈 asignación
     }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -128,6 +141,8 @@ public class MatchServiceImpl implements MatchService {
         return matchRepo.save(nuevo); // 👈 Match ya está en DB, se actualiza con los equipos
     }
 
+
+
     private Match crearEntidadMatchBase(MatchDTO dto) {
         Match match = new Match();
         match.setFecha(dto.getFecha());
@@ -138,11 +153,13 @@ public class MatchServiceImpl implements MatchService {
         match.setDuracion(dto.getDuracion());
         match.setClima(dto.getClima());
         match.setEstado(EstadoEncuentro.ACTUAL);
+        match.setFotoCancha(dto.getRutaFotoCancha());
 
-        match.setFotoCancha(dto.getRutaFotoCancha()); // ✅ Acá le pasás la ruta real
+        // 👇 Nueva línea
+        match.setObservaciones(dto.getObservaciones());
+
         return match;
     }
-
 
 
 
@@ -168,7 +185,8 @@ public class MatchServiceImpl implements MatchService {
 
         List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream ().map (ParticipationPlayerMapper :: toDTO).toList ();
 
-        MatchDetalleDTO dto = MatchMapper.toDetalleDTO (match, jugadoresDTO);
+        MatchDetalleDTO dto = matchMapper.toDetalleDTO(match, jugadoresDTO);
+
         dto.setCantidadPorPosicion (cantidadPorPosicion);
 
         return dto;
@@ -180,10 +198,11 @@ public class MatchServiceImpl implements MatchService {
         Match match = matchRepo.findById(encuentroId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
-        // 1. Guardar estadísticas individuales
+        // 1. Guardar estadísticas individuales por jugador
         cierreDto.getEstadisticas().forEach(stat -> {
             ParticipationPlayer p = participationRepo.findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUserName()));
+
             p.setGolesMarcados(stat.getGoles());
             p.setAsistencias(stat.getAsistencias());
             participationRepo.save(p);
@@ -195,7 +214,7 @@ public class MatchServiceImpl implements MatchService {
             });
         });
 
-        // 2. Calcular goles por equipo automáticamente
+        // 2. Calcular goles por equipo desde las participaciones
         List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroId(encuentroId);
 
         int golesEquipoA = participaciones.stream()
@@ -208,28 +227,34 @@ public class MatchServiceImpl implements MatchService {
                 .mapToInt(ParticipationPlayer::getGolesMarcados)
                 .sum();
 
+        // 3. Actualizar resultado del encuentro y observaciones generales
         match.setGolesEquipoA(golesEquipoA);
         match.setGolesEquipoB(golesEquipoB);
         match.setEstado(EstadoEncuentro.FINALIZADO);
+        match.setObservaciones(cierreDto.getObservacionesGenerales());
         matchRepo.save(match);
 
-        // 3. También lo guardamos en los equipos (si existen)
+        // 4. Guardar resultados y observaciones por equipo
         if (match.getEquipoA() != null) {
             match.getEquipoA().setGolesMarcados(golesEquipoA);
-
+            match.getEquipoA().setObservaciones(cierreDto.getObservacionesEquipoA());
             teamRepo.save(match.getEquipoA());
         }
+
         if (match.getEquipoB() != null) {
             match.getEquipoB().setGolesMarcados(golesEquipoB);
+            match.getEquipoB().setObservaciones(cierreDto.getObservacionesEquipoB());
             teamRepo.save(match.getEquipoB());
         }
 
-        // 4. Armamos el detalle final
+        // 5. Convertir a DTO detallado para la respuesta
         List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
                 .map(ParticipationPlayerMapper::toDTO)
                 .toList();
 
-        MatchDetalleDTO detalle = MatchMapper.toDetalleDTO(match, jugadoresDTO);
+        MatchDetalleDTO detalle = matchMapper.toDetalleDTO(match, jugadoresDTO);
+
+        // (Opcional) Recalcular cantidad por posición para el DTO
         Map<PlayingPosition, Long> conteo = jugadoresDTO.stream()
                 .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
                 .collect(Collectors.groupingBy(ParticipationPlayerDTO::getPosicionDeJuego, Collectors.counting()));
@@ -237,6 +262,8 @@ public class MatchServiceImpl implements MatchService {
 
         return detalle;
     }
+
+
 
     @Transactional
     @Override
@@ -288,22 +315,35 @@ public class MatchServiceImpl implements MatchService {
         List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroId (match.getId ());
         List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream ().map (ParticipationPlayerMapper :: toDTO).toList ();
 
-        return MatchMapper.toDetalleDTO (match, jugadoresDTO);
+        return matchMapper.toDetalleDTO (match, jugadoresDTO);
     }
 
     @Override
-    @Transactional (readOnly = true)
-    public List<MatchResumenDTO> obtenerEncuentrosEntreFechas (LocalDate desde, LocalDate hasta) {
-        return matchRepo.findMatchesInWeek (desde, hasta).stream ().map (match -> {
-            MatchResumenDTO dto = new MatchResumenDTO ();
-            dto.setFecha (match.getFecha ());
-            dto.setJornada (match.getJornada ());
-            dto.setUbicacion (match.getUbicacion ());
-            dto.setEstado (match.getEstado ());
-            dto.setJugadoresConfirmados (match.getCantidadJugadoresConfirmados ());
-            return dto;
-        }).toList ();
+    @Transactional(readOnly = true)
+    public List<MatchResumenDTO> obtenerEncuentrosEntreFechas(LocalDate desde, LocalDate hasta) {
+        return matchRepo.findMatchesInWeek(desde, hasta)
+                .stream()
+                .map(match -> {
+                    MatchResumenDTO dto = new MatchResumenDTO();
+                    dto.setId(match.getId());
+                    dto.setFecha(match.getFecha());
+                    dto.setJornada(match.getJornada());
+                    dto.setUbicacion(match.getUbicacion());
+                    dto.setEstado(match.getEstado());
+                    dto.setJugadoresConfirmados(match.getCantidadJugadoresConfirmados());
+
+                    dto.setGolesEquipoA(Optional.ofNullable(match.getGolesEquipoA()).orElse(0));
+                    dto.setGolesEquipoB(Optional.ofNullable(match.getGolesEquipoB()).orElse(0));
+
+                    dto.setEquipoA(teamMapper.toDTO(match.getEquipoA()));
+                    dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
+
+                    return dto;
+                })
+                .toList();
     }
+
+
 
     @Override
     @Transactional (readOnly = true)
