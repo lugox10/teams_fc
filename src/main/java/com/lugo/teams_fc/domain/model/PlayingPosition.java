@@ -16,6 +16,10 @@ public enum PlayingPosition {
         }
         throw new IllegalArgumentException("Posición inválida: " + value);
     }
+
+    public String toUpperCase() {
+        return this.name().toUpperCase();
+    }
 }
 
 

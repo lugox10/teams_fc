@@ -4,11 +4,14 @@ import com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO;
 import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
 import com.lugo.teams_fc.application.dto.ParticipationStatusDTO;
 import com.lugo.teams_fc.application.service.ParticipationService;
+import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.domain.model.Player;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -20,9 +23,10 @@ import org.springframework.web.bind.annotation.*;
 public class ParticipationUserController {
 
     private final ParticipationService participationService;
-
-    public ParticipationUserController(ParticipationService participationService) {
+private final PlayerService playerService;
+    public ParticipationUserController(ParticipationService participationService, PlayerService playerService) {
         this.participationService = participationService;
+        this.playerService = playerService;
     }
 
     @Operation(

@@ -40,8 +40,6 @@ public class FileStorageService {
         return subcarpeta + "/" + nombreFinal;
 
     }
-    static {
-        System.out.println("🚨 FileStorageService cargado - alguien lo está usando");
-    }
+
 
 }

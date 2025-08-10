@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -51,9 +50,14 @@ public class ParticipationServiceImpl implements ParticipationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya estás confirmado en este encuentro, crack.");
         }
 
-        PlayingPosition posicion = PlayingPosition.fromStringFlexible(dto.getPosicion());
+        PlayingPosition posicion;
 
-        validarCuposDisponibles(encuentro, jugador, posicion);
+        try {
+            posicion = PlayingPosition.valueOf(dto.getPosicion().toUpperCase());
+            validarCuposDisponibles(encuentro, jugador, posicion);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Posición inválida: " + dto.getPosicion());
+        }
 
         Team equipoAsignado = asignarEquipo(encuentro, jugador, posicion);
 
@@ -336,48 +340,59 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     @Override
     public ParticipationPlayerDTO adminConfirmarParticipacion (String userName, String posicion) {
-        ParticipationConfirmationDTO dto = new ParticipationConfirmationDTO(posicion);
+        ParticipationConfirmationDTO dto = new ParticipationConfirmationDTO();
         return confirmarParticipacion(userName, dto);
     }
 
 
     @Override
+    @Transactional
     public void cancelarParticipacion(String userName) {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.verEncuentroSegunCrud ()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
+        Match encuentro = matchService.verEncuentroSegunCrud()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro programado"));
 
-        ParticipationPlayer participacion = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No estás registrado en el encuentro"));
-
+        // Validar tiempo restante antes del encuentro
         LocalDateTime ahora = LocalDateTime.now();
-        LocalDateTime inicio = encuentro.getFecha().atStartOfDay();
-        long horas = ChronoUnit.HOURS.between(ahora, inicio);
+        LocalDateTime fechaHoraEncuentro = LocalDateTime.of(
+                encuentro.getFecha(),
+                encuentro.getHoraInicio()
+        );
 
-        if (horas < 2) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes cancelar con menos de 2 horas de antelación");
+        if (ahora.isAfter(fechaHoraEncuentro.minusHours(2))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No puedes cancelar tu asistencia faltando menos de 2 horas");
         }
 
-        participacion.setAsistenciaConfirmada(false);
-        participationRepo.save(participacion);
+
+        ParticipationPlayer participacion = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No estás registrado en este encuentro"));
+
+        // Puedes elegir entre eliminar la participación o solo marcar como no confirmada
+        participationRepo.delete(participacion);
+        // O alternativamente:
+        // participacion.setAsistenciaConfirmada(false);
+        // participationRepo.save(participacion);
     }
 
 
 
+
     @Override
+    @Transactional
     public void adminCancelarParticipacion(String userName) {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = matchService.verEncuentroSegunCrud ()
+        Match encuentro = matchService.verEncuentroSegunCrud()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro para hoy"));
 
         ParticipationPlayer participacion = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No está registrado en el encuentro"));
 
-        participacion.setAsistenciaConfirmada(false);
-        participationRepo.save(participacion);
+        participationRepo.delete(participacion);
     }
+
 }

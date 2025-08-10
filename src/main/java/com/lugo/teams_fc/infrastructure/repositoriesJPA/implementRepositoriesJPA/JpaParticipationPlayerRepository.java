@@ -73,5 +73,11 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
         return springDataRepo.findAll();
     }
 
+    @Override
+    public void delete(ParticipationPlayer participacion) {
+        springDataRepo.delete(participacion);
+
+    }
+
 
 }

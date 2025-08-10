@@ -85,4 +85,6 @@ public class ParticipationAdminController {
         ParticipationPlayerDTO result = participationService.adminConfirmarParticipacion(userName, posicion);
         return ResponseEntity.ok(result);
     }
+
+
 }

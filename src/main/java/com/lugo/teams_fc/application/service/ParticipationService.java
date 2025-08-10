@@ -12,8 +12,8 @@ public interface ParticipationService {
     // Confirmación por usuario autenticado
     ParticipationPlayerDTO confirmarParticipacion(String userName, ParticipationConfirmationDTO dto);
 
-
-    ParticipationPlayerDTO adminConfirmarParticipacion (String userName, String posicion);
+    // Confirmación por admin
+    ParticipationPlayerDTO adminConfirmarParticipacion(String userName, String posicion);
 
     // Cancelación por usuario (mínimo 2 horas antes del partido)
     void cancelarParticipacion(String userName);
@@ -24,8 +24,7 @@ public interface ParticipationService {
     // Listar posiciones disponibles en el encuentro actual
     List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual();
 
-    ParticipationStatusDTO obtenerEstadoDetalladoParticipacion (String userName);
-
-
-
+    // Estado detallado de participación
+    ParticipationStatusDTO obtenerEstadoDetalladoParticipacion(String userName);
 }
+

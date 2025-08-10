@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.application.dto;
 
+import com.lugo.teams_fc.domain.model.PlayingPosition;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.Getter;
@@ -19,11 +20,19 @@ public class ParticipationConfirmationDTO {
         this.posicion = posicion;
     }
 
-    public String getPosicion() {
-        return posicion;
+    public PlayingPosition getPlayingPosition() {
+        return PlayingPosition.valueOf(posicion.toUpperCase());
     }
 
-    public void setPosicion(String posicion) {
-        this.posicion = posicion;
+    public void setPlayingPosition(PlayingPosition playingPosition) {
+        this.posicion = playingPosition.name();
     }
+
+    @Override
+    public String toString() {
+        return "ParticipationConfirmationDTO{" +
+                "posicion='" + posicion + '\'' +
+                '}';
+    }
+
 }
