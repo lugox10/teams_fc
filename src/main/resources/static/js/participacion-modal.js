@@ -1,5 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('confirmarForm');
+  if (!form) {
+    console.warn('No se encontró el formulario confirmarForm');
+    return; // Salimos si no existe para evitar errores
+  }
   const select = form.querySelector('select');
   const formMessage = document.getElementById('formMessage');
 
@@ -14,9 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       select.classList.remove('is-invalid');
     }
-
-    // Aquí podés agregar fetch para enviar el formulario con AJAX si querés
-    // Pero por simplicidad, solo enviamos el form normal:
 
     form.submit();
   });

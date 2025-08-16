@@ -22,17 +22,32 @@ public class PlayerStatsWebController {
 
 
     @GetMapping("/buscar")
-    public String buscarStats(@RequestParam(name = "username") String username, Model model) {
-        List<PlayerDTO> resultados = playerService.searchByUsernameOrNameOrLastName(username);
+    public String buscarStats(@RequestParam(name = "userName") String username, Model model) {
+        // Evitar errores con nulos o strings vacíos
+        if (username == null || username.trim().isEmpty()) {
+            model.addAttribute("resultados", List.of());
+            model.addAttribute("query", "");
+            return "player/busqueda";
+        }
+
+        List<PlayerDTO> resultados;
+        try {
+            resultados = playerService.searchByUsernameOrNameOrLastName(username.trim());
+        } catch (Exception e) {
+            // Si algo falla en la búsqueda, devolvemos lista vacía
+            resultados = List.of();
+        }
+
+        model.addAttribute("resultados", resultados);
+        model.addAttribute("query", username);
 
         if (resultados.size() == 1) {
             return "redirect:/web/stats/" + resultados.get(0).getUserName();
-        } else {
-            model.addAttribute("resultados", resultados);
-            model.addAttribute("query", username);
-            return "player/busqueda"; // vista para múltiples resultados
         }
+
+        return "player/busqueda";
     }
+
 
 
     @GetMapping("/busqueda")
@@ -57,32 +72,37 @@ public class PlayerStatsWebController {
 
     @GetMapping("/{username}")
     public String verEstadisticasJugador(@PathVariable String username, Model model) {
-        // 1) Recuperar estadísticas
+
+        // 1) Buscar jugador primero
+        PlayerDTO player;
+        try {
+            player = playerService.findByUsername(username);
+        } catch (Exception e) {
+            model.addAttribute("error", "No se encontró ningún jugador con el username: " + username);
+            return "player/player-stats"; // mostramos vista con mensaje pero sin stats
+        }
+
+        // 🔐 Evitar nullPointer en vista
+        if (player.getPersonalData() == null) {
+            player.setPersonalData(new PersonalDataDTO());
+        }
+
+        // 2) Intentar cargar stats
         PlayerStatsDTO stats;
         try {
             stats = statsService.obtenerStatsPorUsername(username);
         } catch (Exception e) {
             stats = new PlayerStatsDTO();
-            model.addAttribute("error", "No se encontraron estadísticas para “" + username + "”.");
+            model.addAttribute("warning", "El jugador “" + username + "” aún no tiene estadísticas registradas.");
         }
+
+        // 3) Cargar en modelo
+        model.addAttribute("player", player);
         model.addAttribute("stats", stats);
 
-        // 2) Recuperar datos del jugador
-        PlayerDTO player;
-        try {
-            player = playerService.findByUsername(username);
-        } catch (Exception e) {
-            return "redirect:/web/player/home";
-        }
-
-        // 🔐 Evitar nullPointer en vista: aseguramos que personalData nunca sea null
-        if (player.getPersonalData() == null) {
-            player.setPersonalData(new PersonalDataDTO());
-        }
-
-        model.addAttribute("player", player);
         return "player/player-stats";
     }
+
 
 
 }

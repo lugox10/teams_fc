@@ -4,57 +4,77 @@ import com.lugo.teams_fc.application.dto.SeeCurrentMeetingDTO;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 public class SeeCurrentMeetingMapper {
 
-    public static SeeCurrentMeetingDTO toDTO (Match encuentro, List<ParticipationPlayer> confirmados) {
-        if (encuentro == null) return null;
+    public static SeeCurrentMeetingDTO toDTO(Match encuentro, List<ParticipationPlayer> confirmados) {
+        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
 
-        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO ();
-        dto.setId (encuentro.getId ());
-        dto.setFecha (encuentro.getFecha ());
-        dto.setJornada (encuentro.getJornada ());
-        dto.setUbicacion (encuentro.getUbicacion ());
-        dto.setHoraInicio (encuentro.getHoraInicio ());
-        dto.setDuracion (encuentro.getDuracion ());
-        dto.setTipoDeCancha (encuentro.getTipoDeCancha ());
-        dto.setFotoCancha (encuentro.getFotoCancha ());
+        // Si no hay encuentro, marcamos sinEncuentro = true
+        if (encuentro == null) {
+            dto.setSinEncuentro(true);
+            dto.setEquipos(Collections.emptyList());
+            return dto;
+        }
+
+        // Datos del encuentro
+        dto.setId(encuentro.getId());
+        dto.setFecha(encuentro.getFecha());
+        dto.setJornada(encuentro.getJornada());
+        dto.setUbicacion(encuentro.getUbicacion());
+        dto.setHoraInicio(encuentro.getHoraInicio());
+        dto.setDuracion(encuentro.getDuracion());
+        dto.setTipoDeCancha(encuentro.getTipoDeCancha());
+        dto.setFotoCancha(encuentro.getFotoCancha());
+        dto.setObservaciones(encuentro.getObservaciones());
+        dto.setSinEncuentro(false);
+
+        // Si no hay jugadores confirmados, devolvemos equipos vacíos
+        if (confirmados == null || confirmados.isEmpty()) {
+            dto.setEquipos(Collections.emptyList());
+            return dto;
+        }
 
         // Agrupamos por nombre del equipo
-        Map<String, List<ParticipationPlayer>> porEquipo = confirmados.stream ().filter (p -> p.getEquipo () != null).collect (Collectors.groupingBy (p -> p.getEquipo ().getNombre ()));
+        Map<String, List<ParticipationPlayer>> porEquipo = confirmados.stream()
+                .filter(p -> p.getEquipo() != null)
+                .collect(Collectors.groupingBy(p -> p.getEquipo().getNombre()));
 
-        List<SeeCurrentMeetingDTO.EquipoDTO> equipos = porEquipo.entrySet ().stream ().map (entry -> {
-            SeeCurrentMeetingDTO.EquipoDTO equipoDTO = new SeeCurrentMeetingDTO.EquipoDTO ();
-            equipoDTO.setNombre (entry.getKey ());
+        List<SeeCurrentMeetingDTO.EquipoDTO> equipos = porEquipo.entrySet().stream().map(entry -> {
+            SeeCurrentMeetingDTO.EquipoDTO equipoDTO = new SeeCurrentMeetingDTO.EquipoDTO();
+            equipoDTO.setNombre(entry.getKey());
 
-            List<ParticipationPlayer> jugadoresDelEquipo = entry.getValue ();
+            List<ParticipationPlayer> jugadoresDelEquipo = entry.getValue();
+            if (!jugadoresDelEquipo.isEmpty() && jugadoresDelEquipo.get(0).getEquipo() != null) {
+                equipoDTO.setObservacionesTeam(jugadoresDelEquipo.get(0).getEquipo().getObservacionesTeam());
+            } else {
+                equipoDTO.setObservacionesTeam("");
+            }
 
-            // Sumatoria de goles y asistencias por equipo
-            int golesTotales = jugadoresDelEquipo.stream ().mapToInt (ParticipationPlayer :: getGolesMarcados).sum ();
+            int golesTotales = jugadoresDelEquipo.stream().mapToInt(ParticipationPlayer::getGolesMarcados).sum();
+            int asistenciasTotales = jugadoresDelEquipo.stream().mapToInt(ParticipationPlayer::getAsistencias).sum();
 
-            int asistenciasTotales = jugadoresDelEquipo.stream ().mapToInt (ParticipationPlayer :: getAsistencias).sum ();
+            equipoDTO.setGolesMarcados(golesTotales);
+            equipoDTO.setAsistencias(asistenciasTotales);
 
-            equipoDTO.setGolesMarcados (golesTotales);
-            equipoDTO.setAsistencias (asistenciasTotales);
-
-            // Mapeo de jugadores
-            List<SeeCurrentMeetingDTO.JugadorDTO> jugadores = jugadoresDelEquipo.stream ().map (p -> {
-                SeeCurrentMeetingDTO.JugadorDTO jugadorDTO = new SeeCurrentMeetingDTO.JugadorDTO ();
-                jugadorDTO.setUsername (p.getJugador ().getUserName ());
-                jugadorDTO.setPosicion (p.getPosicionDeJuego () != null ? p.getPosicionDeJuego ().name () : "Sin posición");
-                jugadorDTO.setGolesMarcados (p.getGolesMarcados ());
-                jugadorDTO.setAsistencias (p.getAsistencias ());
+            List<SeeCurrentMeetingDTO.JugadorDTO> jugadores = jugadoresDelEquipo.stream().map(p -> {
+                SeeCurrentMeetingDTO.JugadorDTO jugadorDTO = new SeeCurrentMeetingDTO.JugadorDTO();
+                jugadorDTO.setUsername(p.getJugador() != null ? p.getJugador().getUserName() : "Desconocido");
+                jugadorDTO.setPosicion(p.getPosicionDeJuego() != null ? p.getPosicionDeJuego().name() : "Sin posición");
+                jugadorDTO.setGolesMarcados(p.getGolesMarcados());
+                jugadorDTO.setAsistencias(p.getAsistencias());
                 return jugadorDTO;
-            }).toList ();
+            }).toList();
 
-            equipoDTO.setJugadores (jugadores);
+            equipoDTO.setJugadores(jugadores);
             return equipoDTO;
-        }).toList ();
+        }).toList();
 
-        dto.setEquipos (equipos);
+        dto.setEquipos(equipos);
         return dto;
     }
 }

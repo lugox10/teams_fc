@@ -75,4 +75,7 @@ public class Match {
         return getJugadoresConfirmados ().size ();
     }
 
+    public boolean isSinEncuentro () {
+        return equipoA == null && equipoB == null && participaciones.isEmpty();
+    }
 }

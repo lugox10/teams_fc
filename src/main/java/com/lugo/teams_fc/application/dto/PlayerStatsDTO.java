@@ -4,6 +4,7 @@ import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+@Data
 @Getter
 @Setter
 @NoArgsConstructor
@@ -13,7 +14,6 @@ import lombok.*;
 public class PlayerStatsDTO {
 
     private Long id;
-
     @Schema(description = "Username del jugador")
     private String userName;
 
@@ -23,15 +23,13 @@ public class PlayerStatsDTO {
     private int vecesComoArquero;
     private int partidosGanados;
     private int partidosEmpatados;
-    private String photo; // ← asegurate que exista
+    private String photo; // asegúrate que exista
     @Schema(description = "Jugador asociado a estas estadísticas")
     private PlayerDTO jugador;
-
 
     private PlayingPosition posicionPrincipal;
     private double porcentajePosicionPrincipal;
 
-    // 🔥 Nuevos campos para comparativas y retroalimentación
     @Schema(description = "Promedio de asistencia del jugador (en %)")
     private double porcentajeAsistencia;
 
@@ -58,4 +56,8 @@ public class PlayerStatsDTO {
 
     @Schema(description = "Cantidad de partidos recientes sin asistencia")
     private int partidosRecientesSinAsistencias;
+
+    @Schema(description = "Cantidad de cancelaciones de asistencia")
+    private int totalCancelaciones;
+
 }

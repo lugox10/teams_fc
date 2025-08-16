@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.thymeleaf; // ajústalo si tu paquete es otro
+package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome; // ajústalo si tu paquete es otro
 
 import com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO;
 import com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO;

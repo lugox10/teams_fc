@@ -24,7 +24,8 @@ public class Team {
     @Enumerated(EnumType.STRING)
     private ResultadoEquipo resultado;
 
-    private String observaciones;
+    @Column(name = "observaciones_team")
+    private String observacionesTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "encuentro_id", nullable = false)
@@ -38,6 +39,7 @@ public class Team {
             inverseJoinColumns = @JoinColumn(name = "jugador_id")
     )
     private List<Player> jugadores = new ArrayList<>();
+
     @OneToMany(mappedBy = "equipo", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<ParticipationPlayer> participaciones;
 

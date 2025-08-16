@@ -11,36 +11,40 @@
     <div class="container my-5">
 
         <h1 class="text-center mb-4 text-danger">⚙ Panel de Administración</h1>
+
         <!-- 🎯 ENCUENTRO ACTIVO -->
         <div th:if="${match != null}">
             <div class="card shadow-sm mb-4 position-relative rounded overflow-hidden">
 
-                <!-- 🎯 ENCUENTRO ACTIVO -->
-                <div th:if="${match != null}">
-                    <div class="position-relative rounded overflow-hidden shadow mb-5">
-                        <!-- Foto de fondo -->
-                        <img th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
-                             class="img-fluid w-100"
-                             style="filter: brightness(65%); max-height: 500px; object-fit: cover;"
-                             alt="Foto de la cancha" />
+                <!-- Foto de fondo -->
+                <img th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
+                     class="img-fluid w-100"
+                     style="filter: brightness(65%); max-height: 500px; object-fit: cover;"
+                     alt="Foto de la cancha" />
 
-                        <!-- Info encima de la imagen -->
-                        <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
-                             style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
-                            <h3 class="fw-bold mb-3">⚙ Jornada Admin: <span th:text="${match.jornada}">J.</span></h3>
-                            <p>📅 <span th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">–</span></p>
-                            <p>📍 <span th:text="${match.ubicacion}">–</span></p>
-                            <p>⏰ <span th:text="${match.duracion}">–</span> min</p>
-                            <p>🌤️ <span th:text="${match.clima}">–</span></p>
-                            <p>👥 Confirmados: <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span></p>
-                            <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
-                                <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
-                            </a>
-                        </div>
+                <!-- Info encima de la imagen -->
+                <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
+                     style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
+                    <h3 class="fw-bold mb-3">⚙ Jornada Admin: <span th:text="${match.jornada}">J.</span></h3>
+                    <p>📅 <span th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">–</span></p>
+                    <p>📍 <span th:text="${match.ubicacion}">–</span></p>
+                    <p>⏰ <span th:text="${match.duracion}">–</span> min</p>
+                    <p>🌤️ <span th:text="${match.clima}">–</span></p>
+                    <p>👥 Confirmados: <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span></p>
+
+                    <!-- Observaciones generales del encuentro -->
+                    <div th:if="${match.observaciones != null}" class="mt-2 p-2 bg-dark bg-opacity-50 rounded">
+                        <strong>Observaciones del encuentro:</strong>
+                        <span th:text="${match.observaciones}">Ninguna</span>
                     </div>
-                </div>
 
-                <!-- 🧾 Si NO hay foto, mostrar info en el body -->
+                    <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
+                        <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
+                    </a>
+                </div>
+            </div>
+        </div>
+
         <!-- ❌ SIN ENCUENTRO -->
         <div th:if="${match == null}" class="alert alert-info text-center">
             No hay encuentro activo actualmente.
@@ -80,18 +84,27 @@
                     </li>
                 </ul>
                 <div class="tab-content mt-3">
+                    <!-- Confirmados -->
                     <div class="tab-pane fade show active" id="confirmados">
                         <table class="table table-striped">
-                            <thead><tr><th>UserName</th><th>Nombre</th><th>Posición</th></tr></thead>
+                            <thead>
+                            <tr><th>UserName</th><th>Nombre</th><th>Posición</th><th>Equipo / Observaciones</th></tr>
+                            </thead>
                             <tbody>
                             <tr th:each="j : ${jugadoresConfirmados}">
                                 <td th:text="${j.userName}">user</td>
                                 <td th:text="${j.nombreCompleto}">nombre</td>
                                 <td th:text="${j.posicionDeJuego}">posición</td>
+                                <td>
+                                    <span th:text="${j.equipo}">Equipo</span>
+                                    <small th:if="${j.observacionesTeam != null}" class="d-block text-muted" th:text="${j.observacionesTeam}">Observaciones del equipo</small>
+                                </td>
                             </tr>
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Todos los jugadores -->
                     <div class="tab-pane fade" id="todos">
                         <table class="table table-hover">
                             <thead><tr><th>UserName</th><th>Nombre</th></tr></thead>
@@ -120,13 +133,18 @@
                         <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
                         <div th:if="${errorGeneral}" class="alert alert-danger" th:text="${errorGeneral}"></div>
                         <table class="table table-bordered align-middle">
-                            <thead><tr><th>Nombre</th><th>UserName</th><th>Posición</th><th>Equipo</th><th>Goles</th><th>Asistencias</th></tr></thead>
+                            <thead>
+                            <tr><th>Nombre</th><th>UserName</th><th>Posición</th><th>Equipo / Observaciones</th><th>Goles</th><th>Asistencias</th></tr>
+                            </thead>
                             <tbody>
                             <tr th:each="jugador, iter : ${jugadoresConfirmados}">
                                 <td th:text="${jugador.nombreCompleto}">Nombre</td>
                                 <td th:text="${jugador.userName}">Username</td>
                                 <td th:text="${jugador.posicionDeJuego}">Posición</td>
-                                <td th:text="${jugador.equipo}">Equipo</td>
+                                <td>
+                                    <span th:text="${jugador.equipo}">Equipo</span>
+                                    <small th:if="${jugador.observacionesTeam != null}" class="d-block text-muted" th:text="${jugador.observacionesTeam}">Observaciones del equipo</small>
+                                </td>
                                 <input type="hidden" th:name="'estadisticas[' + ${iter.index} + '].userName'" th:value="${jugador.userName}" />
                                 <td><input type="number" min="0" th:name="'estadisticas[' + ${iter.index} + '].goles'" class="form-control" value="0"/></td>
                                 <td><input type="number" min="0" th:name="'estadisticas[' + ${iter.index} + '].asistencias'" class="form-control" value="0"/></td>

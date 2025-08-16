@@ -10,96 +10,78 @@
     <div class="container my-5">
 
         <!-- 1) ENCABEZADO DEL ENCUENTRO -->
-        <div class="text-center mb-5">
-            <h2 class="fw-bold text-primary" th:text="'Encuentro actual: ' + ${encuentro.jornada}">Jornada</h2>
-            <div class="row justify-content-center mt-3">
-                <div class="col-md-8 col-lg-6">
-                    <div class="card bg-light shadow-sm">
-                        <div class="card-body">
-                            <p><i class="bi bi-geo-alt-fill text-danger"></i>
-                                <span th:text="${encuentro.ubicacion}">Ubicación</span>
-                            </p>
-                            <p><i class="bi bi-calendar-event-fill text-primary"></i>
-                                <span th:text="${#temporals.format(encuentro.fecha, 'dd/MM/yyyy')}">Fecha</span>
-                            </p>
-                            <p><i class="bi bi-clock-fill text-success"></i>
-                                <span th:text="${encuentro.duracion + ' min'}">Duración</span>
-                            </p>
-                            <p><i class="bi bi-grid-1x2-fill text-info"></i>
-                                <span th:text="${encuentro.tipoDeCancha}">Tipo de cancha</span>
-                            </p>
-                            <p><i class="bi bi-cloud-sun-fill text-warning"></i>
-                                <span th:text="${encuentro.clima}">Clima</span>
-                            </p>
-                        </div>
-                    </div>
+        <!-- ✅ Caso SIN ENCUENTRO -->
+        <div th:if="${sinEncuentro}">
+            <h2 th:text="${mensaje}">⚠️ No hay encuentros activos en este momento</h2>
+            <div class="cancha-container">
+                <img th:src="@{${fotoCanchapath}}" alt="Cancha por defecto" class="cancha-img"/>
+            </div>
+        </div>
+
+        <!-- ✅ Caso CON ENCUENTRO -->
+        <div th:if="${encuentro}">
+            <h1>Encuentro: <span th:text="${encuentro.jornada}">Jornada X</span></h1>
+            <p><strong>Fecha:</strong> <span th:text="${encuentro.fecha}">2025-01-01</span></p>
+            <p><strong>Ubicación:</strong> <span th:text="${encuentro.ubicacion}">Estadio Central</span></p>
+            <p><strong>Duración:</strong> <span th:text="${encuentro.duracion}">90</span> min</p>
+            <p><strong>Tipo de cancha:</strong> <span th:text="${encuentro.tipoDeCancha}">Sintética</span></p>
+            <p><strong>Clima:</strong> <span th:text="${encuentro.clima}">Soleado</span></p>
+            <p><strong>Observaciones:</strong> <span th:text="${encuentro.observaciones}">Ninguna</span></p>
+
+            <!-- Foto de cancha -->
+            <div class="cancha-container">
+                <img th:src="@{${fotoCanchapath}}" alt="Foto de la cancha" class="cancha-img"/>
+            </div>
+
+            <!-- Resultados -->
+            <div class="resultado">
+                <h2 th:text="${nombreEquipoA}">Equipo A</h2>
+                <span th:text="${golesEquipoA}">0</span>
+                <strong>vs</strong>
+                <span th:text="${golesEquipoB}">0</span>
+                <h2 th:text="${nombreEquipoB}">Equipo B</h2>
+            </div>
+
+            <!-- Estadísticas -->
+            <div class="estadisticas">
+                <h3>📊 Estadísticas generales</h3>
+                <p><strong>Total goles:</strong> <span th:text="${totalGoles}">0</span></p>
+                <p><strong>Total asistencias:</strong> <span th:text="${totalAsistencias}">0</span></p>
+
+                <div>
+                    <p><strong>Máximo goleador:</strong>
+                        <span th:text="${maxGoleador != null ? maxGoleador.username : 'N/A'}">Jugador</span>
+                        (<span th:text="${maxGoleador != null ? maxGoleador.golesMarcados : 0}">0</span> goles)
+                    </p>
+                    <p><strong>Máximo asistidor:</strong>
+                        <span th:text="${maxAsistidor != null ? maxAsistidor.username : 'N/A'}">Jugador</span>
+                        (<span th:text="${maxAsistidor != null ? maxAsistidor.asistencias : 0}">0</span> asistencias)
+                    </p>
                 </div>
             </div>
-            <div class="mt-4">
-                <span class="badge bg-secondary me-2"
-                      th:text="'Estado: ' + ${encuentro.estado}">Estado</span>
-                <span class="badge bg-success"
-                      th:text="'Confirmados: ' + ${encuentro.jugadoresConfirmados}">0 jugadores</span>
-            </div>
-        </div>
 
-        <!-- 2) CARD AZUL: OCUPADOS POR POSICIÓN -->
-        <div class="card mb-4">
-            <div class="card-header bg-info text-white text-center">
-                <h5 class="mb-0">Distribución por Posición (Ocupados)</h5>
-            </div>
-            <div class="card-body">
-                <table class="table table-sm table-striped text-center">
-                    <thead>
-                    <tr><th>Posición</th><th>Ocupados</th></tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="pos : ${posicionesDisponibles}">
-                        <td th:text="${pos.posicion}">DELANTERO</td>
-                        <td th:text="${pos.ocupados}">1</td>
-                    </tr>
-                    </tbody>
-                    <tfoot>
-                    <tr>
-                        <th>Total</th>
-                        <th th:text="${totalOcupados}">3</th>
-                    </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </div>
-
-        <!-- 3) GRID DE EQUIPOS Y JUGADORES -->
-        <div class="row g-4">
-            <div class="col-md-6" th:each="equipo : ${jugadoresPorEquipo}">
-                <div class="card h-100 border-0 shadow-sm">
-                    <div class="card-header bg-dark text-white text-center">
-                        <h3 class="h5 mb-0" th:text="${equipo.key}">Nombre del Equipo</h3>
-                    </div>
-                    <div class="card-body">
-                        <ul class="list-group list-group-flush">
-                            <li class="list-group-item d-flex justify-content-between align-items-center"
-                                th:each="jugador : ${equipo.value}">
-                                <div>
-                                    <strong th:text="${jugador.nombreJugador}">Jugador</strong>
-                                    <span class="badge bg-secondary ms-2"
-                                          th:text="${jugador.posicionDeJuego}">Posición</span>
-                                </div>
-                                <div class="text-end">
-                                    <span th:if="${jugador.golesMarcados != null and jugador.golesMarcados > 0}"
-                                          class="badge bg-success me-1">
-                                        <i class="bi bi-star-fill"></i>
-                                        <span th:text="${jugador.golesMarcados}">0</span> gol(es)
-                                    </span>
-                                    <span th:if="${jugador.asistencias != null and jugador.asistencias > 0}"
-                                          class="badge bg-primary">
-                                        <i class="bi bi-arrow-up-right-circle-fill"></i>
-                                        <span th:text="${jugador.asistencias}">0</span> asistencia(s)
-                                    </span>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
+            <!-- Jugadores por equipo -->
+            <div class="equipos">
+                <div th:each="entry : ${jugadoresPorEquipo}">
+                    <h3 th:text="${entry.key}">Nombre del Equipo</h3>
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Jugador</th>
+                            <th>Posición</th>
+                            <th>Goles</th>
+                            <th>Asistencias</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="jug : ${entry.value}">
+                            <td th:text="${jug.username}">Jugador</td>
+                            <td th:text="${jug.posicionDeJuego}">Posición</td>
+                            <td th:text="${jug.golesMarcados}">0</td>
+                            <td th:text="${jug.asistencias}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -110,27 +92,21 @@
                 <h5 class="mb-0">Resumen de estadísticas</h5>
             </div>
             <div class="card-body text-center">
-                <p>
-                    <i class="bi bi-soccer text-dark me-1"></i>
-                    Goles totales: <strong th:text="${totalGoles}">0</strong>
-                </p>
-                <p>
-                    <i class="bi bi-lightning-charge-fill text-primary me-1"></i>
-                    Asistencias totales: <strong th:text="${totalAsistencias}">0</strong>
-                </p>
+                <p><i class="bi bi-soccer text-dark me-1"></i> Goles totales: <strong th:text="${totalGoles}">0</strong></p>
+                <p><i class="bi bi-lightning-charge-fill text-primary me-1"></i> Asistencias totales: <strong th:text="${totalAsistencias}">0</strong></p>
                 <p th:if="${maxGoleador != null}">
                     <i class="bi bi-trophy text-warning me-1"></i>
-                    Máximo goleador:
-                    <strong th:text="${maxGoleador.nombreJugador}">Jugador</strong>
+                    Máximo goleador: <strong th:text="${maxGoleador.nombreJugador}">Jugador</strong>
                     (<span th:text="${maxGoleador.golesMarcados}">0</span> goles)
                 </p>
                 <p th:if="${maxAsistidor != null}">
                     <i class="bi bi-hand-thumbs-up-fill text-info me-1"></i>
-                    Máximo asistidor:
-                    <strong th:text="${maxAsistidor.nombreJugador}">Jugador</strong>
+                    Máximo asistidor: <strong th:text="${maxAsistidor.nombreJugador}">Jugador</strong>
                     (<span th:text="${maxAsistidor.asistencias}">0</span> asistencias)
                 </p>
             </div>
+
+            <!-- Inputs para goles por equipo si quieres editarlos -->
             <div class="row mb-3">
                 <div class="col">
                     <label>Goles Equipo A</label>
@@ -144,10 +120,9 @@
 
         </div>
 
-        <!-- 5) BLOQUE VERDE: DETALLE COMPLETO POSICIONES -->
+        <!-- 5) BLOQUE VERDE: DETALLE POSICIONES -->
         <div class="text-center mt-3">
-            <button class="btn btn-outline-primary" type="button"
-                    onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
+            <button class="btn btn-outline-primary" type="button" onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
                 <i class="bi bi-eye"></i> Ver posiciones disponibles
             </button>
         </div>
@@ -157,38 +132,22 @@
                     th:each="pos : ${posicionesDisponibles}">
                     <span th:text="${pos.posicion}">DELANTERO</span>
                     <span>
-                        <span class="badge bg-danger me-1">
-                            Ocupados: <span th:text="${pos.ocupados}">0</span>
-                        </span>
-                        <span class="badge bg-success me-1">
-                            Disponibles: <span th:text="${pos.disponibles}">4</span>
-                        </span>
-                        <span class="badge bg-info">
-                            Total: <span th:text="${pos.total}">4</span>
-                        </span>
+                        <span class="badge bg-danger me-1">Ocupados: <span th:text="${pos.ocupados}">0</span></span>
+                        <span class="badge bg-success me-1">Disponibles: <span th:text="${pos.disponibles}">4</span></span>
+                        <span class="badge bg-info">Total: <span th:text="${pos.total}">4</span></span>
                     </span>
                 </li>
             </ul>
             <div class="mt-3 text-end">
-                <p>
-                    <strong>Total de ocupados:</strong>
-                    <span th:text="${totalOcupados}">3</span>
-                </p>
-                <p>
-                    <strong>Total de cupos:</strong>
-                    <span th:text="${totalCupos}">18</span>
-                </p>
+                <p><strong>Total de ocupados:</strong> <span th:text="${totalOcupados}">3</span></p>
+                <p><strong>Total de cupos:</strong> <span th:text="${totalCupos}">18</span></p>
             </div>
         </div>
 
         <!-- 6) BOTONES FINALES -->
         <div class="text-center mt-5">
-            <a th:href="@{/}" class="btn btn-outline-secondary me-2">
-                <i class="bi bi-arrow-left"></i> Volver al inicio
-            </a>
-            <a th:if="${isAdmin}" th:href="@{/web/admin/encuentros}" class="btn btn-primary">
-                <i class="bi bi-gear-fill me-2"></i> Gestionar Encuentros
-            </a>
+            <a th:href="@{/}" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i> Volver al inicio</a>
+            <a th:if="${isAdmin}" th:href="@{/web/admin/encuentros}" class="btn btn-primary"><i class="bi bi-gear-fill me-2"></i> Gestionar Encuentros</a>
         </div>
 
     </div>

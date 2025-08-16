@@ -36,9 +36,12 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     """)
     List<PlayerRankingDTO> findRankingDTO();
 
+    Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdAndCanceladaFalse(Long jugadorId, Long encuentroId);
+
+    List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalse(Long encuentroId);
+
+    List<ParticipationPlayer> findAllByCanceladaFalse();
 
 
-
-
-
+    List<ParticipationPlayer> findByJugadorIdAndCanceladaFalse(Long id);
 }

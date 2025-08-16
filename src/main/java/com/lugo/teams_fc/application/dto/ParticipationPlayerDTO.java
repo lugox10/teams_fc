@@ -48,4 +48,8 @@ public class ParticipationPlayerDTO {//usar este dto para buscar jugadores en la
 
     @Schema(description = "Nombre del equipo asignado")
     private String nombreEquipo;
+
+    @Schema(description = "¿Participación cancelada?")
+    private boolean cancelada;
+
 }

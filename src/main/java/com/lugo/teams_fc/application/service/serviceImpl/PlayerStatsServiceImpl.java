@@ -36,21 +36,25 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         PlayerStatsDTO dto = mapper.toDTO(stats);
 
         // Cálculo de asistencia
-        // Cálculo de asistencia
         double totalJugados = participationRepo.countTotalEncuentrosConParticipaciones();
         double porcentajeAsistencia = stats.getTotalParticipaciones() == 0 || totalJugados == 0
                 ? 0
                 : (stats.getTotalParticipaciones() * 100.0) / totalJugados;
-        dto.setPorcentajeAsistencia(porcentajeAsistencia);
+
+        // Formateo a dos decimales para mejor UX
+        dto.setPorcentajeAsistencia(Math.round(porcentajeAsistencia * 100.0) / 100.0);
 
 
         // Promedios globales
         dto.setPromedioGlobalGoles(obtenerPromedioGolesGlobal());
         dto.setPromedioGlobalAsistencias(obtenerPromedioAsistenciasGlobal());
 
-        // Participaciones recientes
+        // Participaciones recientes — filtrando explícito para NO contar canceladas
         List<ParticipationPlayer> recientes = participationRepo
-                .findTop5ByJugador_IdOrderByEncuentro_FechaDesc(player.getId());
+                .findTop5ByJugador_IdOrderByEncuentro_FechaDesc(player.getId())
+                .stream()
+                .filter(p -> !p.isCancelada())
+                .collect(Collectors.toList());
 
         int conGol = 0, sinGol = 0, conAsist = 0, sinAsist = 0;
         for (var p : recientes) {
@@ -63,7 +67,7 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         dto.setPartidosRecientesConAsistencia(conAsist);
         dto.setPartidosRecientesSinAsistencias(sinAsist);
 
-        // Retroalimentación
+        // Retroalimentación con toque de humor inteligente
         List<String> frases = generarFrasesDeRetroalimentacion(dto);
 
         dto.setMensajeRachaGoles(frases.stream()
@@ -78,6 +82,7 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
 
         return dto;
     }
+
 
     @Override
     public List<PlayerStatsDTO> listarStatsDeTodosLosJugadores() {
@@ -132,17 +137,20 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         List<String> frases = new ArrayList<>();
 
         if (stats.getPartidosRecientesSinGoles() >= 3) {
-            frases.add("Necesitas reencontrarte con el arco: llevas " + stats.getPartidosRecientesSinGoles() + " partidos sin marcar.");
+            frases.add("Necesitas reencontrarte con el arco: llevas " + stats.getPartidosRecientesSinGoles() + " partidos sin marcar. No me imagino tu codigo ");
         } else if (stats.getPartidosRecientesConGol() >= 2) {
-            frases.add("¡Vas en racha! Has marcado en los últimos " + stats.getPartidosRecientesConGol() + " partidos seguidos.");
+            frases.add("¡Vas en racha! Has marcado en los últimos " + stats.getPartidosRecientesConGol() + " partidos seguidos. al admin o que?");
         }
 
         if (stats.getPorcentajeAsistencia() < 50) {
-            frases.add("Tu asistencia a los encuentros es baja: solo has ido al " + stats.getPorcentajeAsistencia() + "%.");
+            frases.add("Tu asistencia es tan escasa que hasta emerson se pregunta si existes.");
         } else if (stats.getPorcentajeAsistencia() >= 80) {
-            frases.add("Buen compromiso, llevas una asistencia constante del " + stats.getPorcentajeAsistencia() + "%.");
+            frases.add("¡Compromiso de crack! Casi siempre en la cancha, casi siempre en el codigo.");
         }
 
         return frases;
     }
+
+
+
 }

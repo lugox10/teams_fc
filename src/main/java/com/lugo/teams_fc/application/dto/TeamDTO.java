@@ -12,6 +12,6 @@ import lombok.*;
 public class TeamDTO {
     private Long id;
     private String nombre;
-    private String observaciones;
+    private String observacionesTeam;
     private ResultadoEquipo resultado;
 }

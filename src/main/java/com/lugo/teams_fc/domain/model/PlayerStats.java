@@ -2,6 +2,7 @@ package com.lugo.teams_fc.domain.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.util.List;
 
 @Entity
@@ -10,6 +11,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class PlayerStats {
 
     @Id
@@ -23,6 +25,10 @@ public class PlayerStats {
     private int partidosGanados;
     private int partidosEmpatados;
 
+    @Builder.Default
+    @Column(name = "cancelaciones", nullable = false)
+    private Integer cancelaciones = 0;
+
     @Enumerated(EnumType.STRING)
     private PlayingPosition posicionMasFrecuente;
 
@@ -30,38 +36,68 @@ public class PlayerStats {
     @JoinColumn(name = "jugador_id", unique = true)
     private Player jugador;
 
+
+    //Registra una participación en la estadística,
+      //incrementa totalParticipaciones y vecesComoArquero si aplica.
+
     public void registrarParticipacion(PlayingPosition posicion) {
         totalParticipaciones++;
         if (posicion == PlayingPosition.ARQUERO) {
             vecesComoArquero++;
         }
     }
+
+
+    // Registra una cancelación y actualiza el contador.
+
+    public void registrarCancelacion() {
+        if (cancelaciones == null) {
+            cancelaciones = 0;
+        }
+        cancelaciones++;
+    }
+
+
+      //Actualiza la posición más frecuente basada en la lista de participaciones.
+
     public void actualizarPosicionMasFrecuente(List<ParticipationPlayer> participaciones) {
         if (participaciones == null || participaciones.isEmpty()) {
             posicionMasFrecuente = null;
             return;
         }
+
         if (participaciones.size() == 1) {
             posicionMasFrecuente = participaciones.get(0).getPosicionDeJuego();
             return;
         }
 
+        PlayingPosition masFrecuente = null;
         int maxCount = 0;
-        PlayingPosition masFrequent = null;
 
-        for (PlayingPosition p : PlayingPosition.values()) {
+        for (PlayingPosition posicion : PlayingPosition.values()) {
             int count = 0;
-            for (ParticipationPlayer part : participaciones) {
-                if (p.equals(part.getPosicionDeJuego())) {
+            for (ParticipationPlayer p : participaciones) {
+                if (posicion.equals(p.getPosicionDeJuego())) {
                     count++;
                 }
             }
             if (count > maxCount) {
                 maxCount = count;
-                masFrequent = p;
+                masFrecuente = posicion;
             }
         }
 
-        posicionMasFrecuente = masFrequent;
+        posicionMasFrecuente = masFrecuente;
     }
+
+    public void registrarCancelacionParticipacion(PlayingPosition posicion) {
+        if (totalParticipaciones > 0) {
+            totalParticipaciones--;
+        }
+        if (posicion == PlayingPosition.ARQUERO && vecesComoArquero > 0) {
+            vecesComoArquero--;
+        }
+        registrarCancelacion(); // mantiene el contador de cancelaciones
+    }
+
 }

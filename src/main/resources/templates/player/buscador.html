@@ -11,6 +11,7 @@
 <section th:fragment="section">
     <div class="container mt-5">
         <h2 class="mb-4">🔎 Resultados para "<span th:text="${query}">consulta</span>"</h2>
+        <h4>Buscar jugador por nombre, apellido o nombre de usuario</h4>
 
         <form th:action="@{/web/stats/buscar}" method="get">
             <div class="position-relative">
@@ -23,7 +24,7 @@
         </form>
 
         <!-- Lista de resultados -->
-        <div class="mt-5" th:if="${#lists.isEmpty(resultados)}">
+        <div class="mt-5" th:if="${resultados != null and #lists.isEmpty(resultados)}">
             <div class="alert alert-warning text-center">No se encontraron jugadores.</div>
         </div>
 

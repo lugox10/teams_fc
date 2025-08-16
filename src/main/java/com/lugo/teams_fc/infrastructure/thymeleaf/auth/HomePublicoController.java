@@ -6,7 +6,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.server.ResponseStatusException;
 
 @Controller
 @RequestMapping("/")
@@ -20,18 +19,30 @@ public class HomePublicoController {
 
     @GetMapping("/")
     public String home(Model model) {
+        SeeCurrentMeetingDTO encuentro;
+
         try {
-            SeeCurrentMeetingDTO encuentro = matchService.verEncuentroActual();
-            String fotoCanchapath = (encuentro.getFotoCancha() != null)
-                    ? "/uploads/" + encuentro.getFotoCancha()
-                    : null;
-            model.addAttribute("encuentro", encuentro);
-            model.addAttribute("fotoCanchapath", fotoCanchapath);
-        } catch (ResponseStatusException e) {
-            model.addAttribute("encuentro", null);
-            model.addAttribute("fotoCanchapath", null);
+            encuentro = matchService.verEncuentroActual();
+            if (encuentro == null) {
+                encuentro = new SeeCurrentMeetingDTO();
+                encuentro.setSinEncuentro(true);
+            }
+        } catch (Exception ex) {
+            encuentro = new SeeCurrentMeetingDTO();
+            encuentro.setSinEncuentro(true);
         }
+
+        // 📸 Lógica de la foto
+        String fotoCanchapath;
+        if (!encuentro.isSinEncuentro() && encuentro.getFotoCancha() != null && !encuentro.getFotoCancha().isEmpty()) {
+            fotoCanchapath = "/uploads/" + encuentro.getFotoCancha();
+        } else {
+            fotoCanchapath = "/images/cancha-default.jpg"; // tu recurso estático
+        }
+
+        model.addAttribute("encuentro", encuentro);
+        model.addAttribute("fotoCanchapath", fotoCanchapath);
+
         return "auth/home";
     }
-
 }

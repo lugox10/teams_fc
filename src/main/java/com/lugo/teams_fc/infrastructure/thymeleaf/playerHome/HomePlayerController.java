@@ -16,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Collections;
@@ -48,52 +49,52 @@ public class HomePlayerController {
         model.addAttribute("rol", "JUGADOR");
         model.addAttribute("player", playerService.findByUsername(user.getUsername()));
 
-        Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
+        // 🔹 Bloque nuevo: manejar caso sin encuentro
+        SeeCurrentMeetingDTO encuentroDTO;
+        try {
+            encuentroDTO = matchService.verEncuentroActual(); // línea original
+        } catch (ResponseStatusException ex) {
+            // ✨ Si no hay encuentro, creamos un DTO vacío
+            encuentroDTO = new SeeCurrentMeetingDTO();
+            encuentroDTO.setSinEncuentro(true);
+        }
 
-        if (optionalMatch.isPresent()) {
-            Match match = optionalMatch.get();
-            model.addAttribute("match", match);
+        model.addAttribute("encuentro", encuentroDTO);
 
-            // Jugadores confirmados
-            List<JugadorParaRegistroDTO> jugadoresConfirmados = matchService.listarConfirmadosDelEncuentroActual();
-            model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
+        if (!encuentroDTO.isSinEncuentro()) {
+            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
+            model.addAttribute("posicionesDisponibles", participationService.obtenerPosicionesDisponiblesDelEncuentroActual());
 
-            // Posiciones disponibles (✅ REUTILIZADO)
-            List<PositionDisponibilidadDTO> posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
-            model.addAttribute("posicionesDisponibles", posicionesDisponibles);
-
-            // Totales pre-cálculo
-            int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
-            int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
+            int totalCupos = participationService.obtenerPosicionesDisponiblesDelEncuentroActual()
+                    .stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
+            int totalOcupados = participationService.obtenerPosicionesDisponiblesDelEncuentroActual()
+                    .stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
 
             model.addAttribute("totalCupos", totalCupos);
             model.addAttribute("totalOcupados", totalOcupados);
 
-            // 👇 Acá viene tu bloque mágico del "semáforo"
             int porcentajeOcupados = totalCupos > 0 ? (int) ((totalOcupados * 100.0) / totalCupos) : 0;
-
-            String ocupacionNivel;
-            if (porcentajeOcupados < 50) {
-                ocupacionNivel = "success"; // 🟢
-            } else if (porcentajeOcupados < 80) {
-                ocupacionNivel = "warning"; // 🟡
-            } else {
-                ocupacionNivel = "danger"; // 🔴
-            }
-
+            String ocupacionNivel = porcentajeOcupados < 50 ? "success" :
+                    porcentajeOcupados < 80 ? "warning" : "danger";
             model.addAttribute("ocupacionNivel", ocupacionNivel);
 
+            String fotoCanchapath = encuentroDTO.getFotoCancha() != null
+                    ? "/uploads/" + encuentroDTO.getFotoCancha()
+                    : null;
+            model.addAttribute("fotoCanchapath", fotoCanchapath);
+
         } else {
-            model.addAttribute("match", null);
             model.addAttribute("jugadoresConfirmados", Collections.emptyList());
             model.addAttribute("posicionesDisponibles", Collections.emptyList());
             model.addAttribute("totalCupos", 0);
             model.addAttribute("totalOcupados", 0);
-            model.addAttribute("ocupacionNivel", "secondary"); // ⚫ por si no hay match
+            model.addAttribute("ocupacionNivel", "secondary");
+            model.addAttribute("fotoCanchapath", null);
         }
 
         return "player/home-player";
     }
+
 
 
 

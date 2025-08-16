@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.*;
 
+@Builder
 @Entity
 @Table(name = "participaciones")
 @Getter
@@ -19,11 +20,15 @@ public class ParticipationPlayer {
     private boolean asistenciaConfirmada;
     private boolean fueArquero;
 
-    @Enumerated(EnumType.STRING)
-    private PlayingPosition posicionDeJuego;
+    @Builder.Default
+    @Column(name = "cancelada")
+    private boolean cancelada = false;
 
     private Integer golesMarcados;
     private Integer asistencias;
+
+    @Enumerated(EnumType.STRING)
+    private PlayingPosition posicionDeJuego;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "jugador_id", nullable = false)
@@ -39,6 +44,5 @@ public class ParticipationPlayer {
     @JoinColumn(name = "equipo_id", nullable = false)
     @JsonBackReference
     private Team equipo;
-
-
 }
+

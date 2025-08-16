@@ -56,35 +56,31 @@ public class AdminPanelController {
     @GetMapping("/panel")
     public String adminDashboard(Model model,
                                  @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
 
-        if (optionalMatch.isPresent()) {
-            Match match = optionalMatch.get();
-            model.addAttribute("match", match);
+        // Traer el encuentro actual (o DTO vacío si no hay)
+        SeeCurrentMeetingDTO encuentroDTO = matchService.verEncuentroActual ();
+        model.addAttribute("encuentroDTO", encuentroDTO);
 
-            String fotoPath = null;
-            if (match.getFotoCancha() != null && !match.getFotoCancha().isBlank()) {
-                fotoPath = "/uploads/" + match.getFotoCancha();
-            }
+        // Jugadores confirmados y foto de cancha solo si hay encuentro
+        if (!encuentroDTO.isSinEncuentro()) {
+            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
+            String fotoPath = encuentroDTO.getFotoCancha() != null ? "/uploads/" + encuentroDTO.getFotoCancha() : null;
             model.addAttribute("fotoCanchapath", fotoPath);
-
-            List<JugadorParaRegistroDTO> jugadoresConfirmados =
-                    matchService.listarConfirmadosDelEncuentroActual();
-            model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
-
         } else {
-            model.addAttribute("match", null);
-            model.addAttribute("fotoCanchapath", null);
             model.addAttribute("jugadoresConfirmados", Collections.emptyList());
+            model.addAttribute("fotoCanchapath", null);
         }
 
+        // Todos los jugadores para el panel
         model.addAttribute("jugadores", playerService.findAll());
 
+        // Usuario actual
         PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
         model.addAttribute("usuarioActual", admin);
 
         return "admin/adminPanel";
     }
+
 
     @GetMapping ("/encuentros")
     public String listarEncuentros (@RequestParam (required = false) String desde, @RequestParam (required = false) String hasta, Model model) {

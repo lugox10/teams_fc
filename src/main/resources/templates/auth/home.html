@@ -1,41 +1,38 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
-
 <head>
     <title th:fragment="titulo">El Inicio del Crack</title>
 </head>
-
 <body>
 <section th:fragment="section">
     <div class="container my-5">
 
-        <!-- ⚠️ No hay encuentro activo desde el controlador -->
-        <div th:if="${param.sinEncuentro}"
-             class="alert alert-warning text-center shadow-sm fs-5 mb-4">
-            ⚠️ No hay un encuentro activo en este momento. ¡Volvé más tarde, crack!
+        <!-- 🖼 Foto principal -->
+        <div class="text-center mb-4">
+            <img th:src="@{${fotoCanchapath}}" alt="Cancha"
+                 class="img-fluid rounded shadow">
         </div>
 
-        <!-- 🧘‍♂️ No se encontró ningún encuentro en backend -->
-        <div th:if="${encuentro == null}"
-             class="alert alert-info text-center fs-4 shadow-sm mb-5">
-            🧘‍♂️ Calma mostro, que pronto habrá recocha ⚽🔥
+        <!-- ⚠️ Si no hay encuentro -->
+        <div th:if="${encuentro.sinEncuentro}">
+            <p class="text-center text-muted fs-5">⚽ Aún no hay encuentro creado</p>
         </div>
 
-        <!-- 🎉 Encuentro actual -->
-        <div th:if="${encuentro != null}" class="card shadow-sm mb-5 position-relative rounded overflow-hidden">
+        <!-- 🎉 Si hay encuentro -->
+        <div th:if="${!encuentro.sinEncuentro}"
+             class="card shadow-sm mb-5 position-relative rounded overflow-hidden">
 
-            <!-- 📸 Mostrar foto subida o default -->
-            <img th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
+            <!-- 📸 Foto de la cancha -->
+            <img th:src="@{${fotoCanchapath}}"
                  class="img-fluid rounded-top"
-                 alt="Foto de la cancha o por defecto" />
+                 alt="Cancha de juego" />
 
-            <!-- ℹ️ Info del encuentro superpuesta -->
+            <!-- ℹ️ Info -->
             <div class="position-absolute top-0 start-0 w-100 h-100
                         bg-dark bg-opacity-50 text-white
                         d-flex flex-column justify-content-center align-items-center p-4">
-                <h4 class="mb-3"
-                    th:text="'Encuentro actual: ' + ${encuentro.jornada}">Encuentro actual</h4>
+                <h4 class="mb-3" th:text="'Encuentro actual: ' + ${encuentro.jornada}"></h4>
                 <p><i class="bi bi-geo-alt-fill text-danger me-2"></i>
                     <span th:text="${encuentro.ubicacion}">Ubicación</span></p>
                 <p><i class="bi bi-calendar-event-fill text-primary me-2"></i>
@@ -47,12 +44,12 @@
                 <p><i class="bi bi-grid-1x2-fill text-info me-2"></i>
                     <span th:text="${encuentro.tipoDeCancha}">Tipo de cancha</span></p>
                 <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
-                    <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
+                    <i class="bi bi-eye me-1"></i> Ver Detalles
                 </a>
             </div>
         </div>
 
-        <!-- 🙌 Bienvenida genérica -->
+        <!-- 🙌 Bienvenida y accesos rápidos (como ya tenías) -->
         <div class="text-center mt-5">
             <h2 class="fw-bold text-dark mb-3">¡Bienvenido a Teams FC!</h2>
             <p class="lead text-primary fs-5 mb-5">
@@ -60,7 +57,7 @@
             </p>
         </div>
 
-        <!-- 🚀 Acceso rápido -->
+<!-- 🚀 Acceso rápido -->
         <div class="container mt-5">
             <div class="row justify-content-center g-4">
 

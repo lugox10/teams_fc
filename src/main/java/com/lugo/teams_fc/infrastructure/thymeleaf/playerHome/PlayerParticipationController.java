@@ -15,6 +15,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -81,6 +82,17 @@ public class PlayerParticipationController {
     }
 
 
+    @PostMapping("/cancelar")
+    public String cancelarParticipacion(@AuthenticationPrincipal UserDetailsImpl user,
+                                        RedirectAttributes redirectAttributes) {
+        try {
+            participationService.cancelarParticipacion(user.getUsername());
+            redirectAttributes.addFlashAttribute("success", "Tu participación ha sido cancelada.");
+        } catch (ResponseStatusException e) {
+            redirectAttributes.addFlashAttribute("error", e.getReason());
+        }
+        return "redirect:/web/player/home";
+    }
 
 
 
