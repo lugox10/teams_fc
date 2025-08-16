@@ -76,8 +76,21 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     @Override
     public void delete(ParticipationPlayer participacion) {
         springDataRepo.delete(participacion);
-
     }
 
+    @Override
+    public Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdAndCanceladaFalse(Long jugadorId, Long encuentroId) {
+        return springDataRepo.findByJugadorIdAndEncuentroIdAndCanceladaFalse(jugadorId, encuentroId);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findByJugadorIdAndCanceladaFalse(Long id) {
+        return springDataRepo.findByJugadorIdAndCanceladaFalse(id);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalse(Long encuentroId) {
+        return springDataRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
+    }
 
 }

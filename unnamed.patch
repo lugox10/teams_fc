@@ -1,0 +1,58 @@
+Index: src/main/java/com/lugo/teams_fc/infrastructure/thymeleaf/playerHome/PlayerStatsWebController.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/src/main/java/com/lugo/teams_fc/infrastructure/thymeleaf/playerHome/PlayerStatsWebController.java b/src/main/java/com/lugo/teams_fc/infrastructure/thymeleaf/playerHome/PlayerStatsWebController.java
+--- a/src/main/java/com/lugo/teams_fc/infrastructure/thymeleaf/playerHome/PlayerStatsWebController.java
++++ b/src/main/java/com/lugo/teams_fc/infrastructure/thymeleaf/playerHome/PlayerStatsWebController.java
+@@ -57,32 +57,37 @@
+ 
+     @GetMapping("/{username}")
+     public String verEstadisticasJugador(@PathVariable String username, Model model) {
+-        // 1) Recuperar estadísticas
+-        PlayerStatsDTO stats;
+-        try {
+-            stats = statsService.obtenerStatsPorUsername(username);
+-        } catch (Exception e) {
+-            stats = new PlayerStatsDTO();
+-            model.addAttribute("error", "No se encontraron estadísticas para “" + username + "”.");
+-        }
+-        model.addAttribute("stats", stats);
+ 
+-        // 2) Recuperar datos del jugador
++        // 1) Buscar jugador primero
+         PlayerDTO player;
+         try {
+             player = playerService.findByUsername(username);
+         } catch (Exception e) {
+-            return "redirect:/web/player/home";
++            model.addAttribute("error", "No se encontró ningún jugador con el username: " + username);
++            return "player/player-stats"; // mostramos vista con mensaje pero sin stats
+         }
+ 
+-        // 🔐 Evitar nullPointer en vista: aseguramos que personalData nunca sea null
++        // 🔐 Evitar nullPointer en vista
+         if (player.getPersonalData() == null) {
+             player.setPersonalData(new PersonalDataDTO());
+         }
+ 
++        // 2) Intentar cargar stats
++        PlayerStatsDTO stats;
++        try {
++            stats = statsService.obtenerStatsPorUsername(username);
++        } catch (Exception e) {
++            stats = new PlayerStatsDTO();
++            model.addAttribute("warning", "El jugador “" + username + "” aún no tiene estadísticas registradas.");
++        }
++
++        // 3) Cargar en modelo
+         model.addAttribute("player", player);
++        model.addAttribute("stats", stats);
++
+         return "player/player-stats";
+     }
+ 
+ 
++
+ }

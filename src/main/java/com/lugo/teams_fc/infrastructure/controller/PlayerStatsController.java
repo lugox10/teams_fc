@@ -51,8 +51,8 @@ public class PlayerStatsController {
                     )
             }
     )
-    public PlayerStatsDTO getStatsByUsername(@PathVariable String username) {
-        return service.obtenerStatsPorUsername(username);
+    public PlayerStatsDTO getStatsByUsername(@PathVariable String username ) {
+        return service.obtenerStatsPorUsername(username  );
     }
 
     @GetMapping

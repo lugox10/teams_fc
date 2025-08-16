@@ -72,12 +72,14 @@
                             <li class="list-group-item">Goles: <strong th:text="${stats.totalGoles}">0</strong></li>
                             <li class="list-group-item">Asistencias: <strong th:text="${stats.totalAsistencias}">0</strong></li>
                             <li class="list-group-item">Participaciones: <strong th:text="${stats.totalParticipaciones}">0</strong></li>
+                            <li class="list-group-item">Cancelaciones: <strong th:text="${stats.totalCancelaciones}">0</strong></li>
+                            <!-- Aquí agregamos cancelaciones -->
                         </ul>
                         <div class="mt-4">
                             <span class="fw-semibold">Posición más frecuente:</span>
                             <div class="progress mt-1" style="height: 22px;">
                                 <div class="progress-bar bg-dark-subtle text-dark text-start px-2"
-                                     th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"
+                                     th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%' "
                                      th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
                                 </div>
                             </div>
@@ -100,26 +102,27 @@
             </div>
         </div>
 
+
         <!-- Últimos 5 Partidos -->
         <div class="card shadow-sm mt-4 border-0" th:if="${stats != null}">
-            <div class="card-header bg-light text-dark fw-bold">Últimos 5 Partidos</div>
+            <div class="card-header bg-light text-dark fw-bold">Últimos 5 Encuentros</div>
             <div class="card-body">
                 <div class="row text-center">
                     <div class="col">
                         <i class="bi bi-emoji-smile-fill fs-2 text-success"></i>
-                        <div th:text="${stats.partidosRecientesConGol} + ' con gol'">0</div>
+                        <div th:text="${stats.partidosRecientesConGol} + ' Encuentros con gol'">0</div>
                     </div>
                     <div class="col">
                         <i class="bi bi-emoji-frown-fill fs-2 text-danger"></i>
-                        <div th:text="${stats.partidosRecientesSinGoles} + ' sin gol'">0</div>
+                        <div th:text="${stats.partidosRecientesSinGoles} + ' Encuentros sin gol'">0</div>
                     </div>
                     <div class="col">
                         <i class="bi bi-hand-thumbs-up-fill fs-2 text-info"></i>
-                        <div th:text="${stats.partidosRecientesConAsistencia} + ' con asistencia'">0</div>
+                        <div th:text="${stats.partidosRecientesConAsistencia} + ' Encuentros con asistencia'">0</div>
                     </div>
                     <div class="col">
                         <i class="bi bi-hand-thumbs-down-fill fs-2 text-secondary"></i>
-                        <div th:text="${stats.partidosRecientesSinAsistencias} + ' sin asistencia'">0</div>
+                        <div th:text="${stats.partidosRecientesSinAsistencias} + ' Encuentros sin asistencia'">0</div>
                     </div>
                 </div>
             </div>

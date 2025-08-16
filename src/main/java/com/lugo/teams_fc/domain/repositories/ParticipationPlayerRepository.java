@@ -32,4 +32,11 @@
 
 
         void delete(ParticipationPlayer participacion);
+
+        Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdAndCanceladaFalse(Long jugadorId, Long encuentroId);
+
+        List<ParticipationPlayer> findByJugadorIdAndCanceladaFalse(Long id);
+
+        List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalse(Long encuentroId);
+
     }
