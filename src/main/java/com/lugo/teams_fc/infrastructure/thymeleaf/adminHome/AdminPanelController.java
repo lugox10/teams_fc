@@ -9,24 +9,19 @@ import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.application.service.TeamService;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
-import com.lugo.teams_fc.infrastructure.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
@@ -166,7 +161,7 @@ public class AdminPanelController {
         }
 
         Match actual = optional.get ();
-        MatchDTO dto = matchMapper .toDto (actual); // ✅ CORREGIDO
+        MatchDTO dto = matchMapper.toDTO (actual);// ✅ CORREGIDO
         model.addAttribute ("matchDTO", dto);
         return "admin/form-editar-encuentro";
     }

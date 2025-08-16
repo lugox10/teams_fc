@@ -14,7 +14,7 @@ import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
-import com.lugo.teams_fc.infrastructure.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

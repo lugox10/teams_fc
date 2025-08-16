@@ -24,7 +24,7 @@ public class Team {
     @Enumerated(EnumType.STRING)
     private ResultadoEquipo resultado;
 
-    private String observaciones;
+    private String observacionesTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "encuentro_id", nullable = false)

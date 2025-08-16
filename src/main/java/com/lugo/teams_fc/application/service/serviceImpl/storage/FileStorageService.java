@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.storage;
+package com.lugo.teams_fc.application.service.serviceImpl.storage;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

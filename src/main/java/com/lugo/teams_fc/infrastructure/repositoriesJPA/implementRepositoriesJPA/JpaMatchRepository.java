@@ -41,8 +41,25 @@ public class JpaMatchRepository implements MatchRepository {
 
     @Override
     public Optional<Match> findCurrentMatch() {
-        return springDataRepo.findByEstado(EstadoEncuentro.ACTUAL); // O usar CURRENT_DATE
+        Optional<Match> matchOpt = springDataRepo.findByEstado(EstadoEncuentro.ACTUAL);
+        if (matchOpt.isPresent()) {
+            return matchOpt;
+        }
+        // Si no hay ACTUAL, devolvemos un Match "dummy" en memoria (no persiste)
+        Match dummy = new Match();
+        dummy.setId(null);
+        dummy.setJornada("Sin jornada asignada");
+        dummy.setFecha(LocalDate.now());
+        dummy.setUbicacion("Pendiente de definir");
+        dummy.setDuracion(0);
+        dummy.setTipoDeCancha("Pendiente");
+        dummy.setFotoCancha("/images/default.jpg");
+        dummy.setObservaciones("No hay encuentro activo en este momento.");
+        dummy.setEquipoA(null);
+        dummy.setEquipoB(null);
+        return Optional.of(dummy);
     }
+
 
     @Override
     public List<Match> findAll() {

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,7 @@ public class MatchDetalleDTO {
     private EstadoEncuentro estado;
     private String golesEquipoA;
     private String golesEquipoB;
+    private LocalTime horaInicio;
 
 
     @Schema(description = "Estado actual del partido", example = "FINALIZADO")

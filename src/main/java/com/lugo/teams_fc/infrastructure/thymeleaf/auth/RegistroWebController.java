@@ -5,7 +5,7 @@ import com.lugo.teams_fc.application.dto.PersonalDataDTO;
 import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import com.lugo.teams_fc.domain.model.RoleType;
-import com.lugo.teams_fc.infrastructure.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import jakarta.validation.Valid;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
