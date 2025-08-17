@@ -8,27 +8,32 @@
 <section th:fragment="section">
     <div class="container my-5">
 
-        <!-- 🖼 Foto principal -->
-        <div class="text-center mb-4">
-            <img th:src="@{${fotoCanchapath}}" alt="Cancha"
-                 class="img-fluid rounded shadow">
+        <!-- ⚠️ Mensaje cuando no hay encuentro -->
+        <div th:if="${encuentro != null and encuentro.sinEncuentro}" class="text-center">
+            <div class="alert alert-warning">
+                <h3>⚠️ No hay encuentro activo</h3>
+                <img th:src="@{/images/cancha-default.jpg}"
+                     class="img-fluid rounded mt-3"
+                     style="max-height: 300px;"
+                     alt="Cancha por defecto"/>
+                <p class="mt-3">Organiza un nuevo encuentro o vuelve más tarde</p>
+                <a th:href="@{/}" class="btn btn-primary mt-2">
+                    <i class="bi bi-arrow-clockwise"></i> Recargar
+                </a>
+            </div>
         </div>
 
-        <!-- ⚠️ Si no hay encuentro -->
-        <div th:if="${encuentro.sinEncuentro}">
-            <p class="text-center text-muted fs-5">⚽ Aún no hay encuentro creado</p>
-        </div>
-
-        <!-- 🎉 Si hay encuentro -->
-        <div th:if="${!encuentro.sinEncuentro}"
+        <!-- 🎉 Contenido cuando hay encuentro -->
+        <div th:if="${encuentro != null and !encuentro.sinEncuentro}"
              class="card shadow-sm mb-5 position-relative rounded overflow-hidden">
 
-            <!-- 📸 Foto de la cancha -->
+            <!-- 📸 Foto de la cancha con fallback -->
             <img th:src="@{${fotoCanchapath}}"
+                 th:onerror="this.src=@{'/images/cancha-default.jpg'}"
                  class="img-fluid rounded-top"
                  alt="Cancha de juego" />
 
-            <!-- ℹ️ Info -->
+            <!-- ℹ️ Info del encuentro -->
             <div class="position-absolute top-0 start-0 w-100 h-100
                         bg-dark bg-opacity-50 text-white
                         d-flex flex-column justify-content-center align-items-center p-4">
@@ -49,7 +54,7 @@
             </div>
         </div>
 
-        <!-- 🙌 Bienvenida y accesos rápidos (como ya tenías) -->
+        <!-- 🙌 Bienvenida genérica -->
         <div class="text-center mt-5">
             <h2 class="fw-bold text-dark mb-3">¡Bienvenido a Teams FC!</h2>
             <p class="lead text-primary fs-5 mb-5">
@@ -57,7 +62,7 @@
             </p>
         </div>
 
-<!-- 🚀 Acceso rápido -->
+        <!-- 🚀 Acceso rápido -->
         <div class="container mt-5">
             <div class="row justify-content-center g-4">
 

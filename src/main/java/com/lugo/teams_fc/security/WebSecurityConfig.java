@@ -32,6 +32,7 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/web/public/**").permitAll()
                         .requestMatchers("/web/public/**").permitAll()
+                        .requestMatchers("/images/**", "/uploads/**").permitAll()
                         .requestMatchers(
                                 "/", "/web/**", "/web/auth/**", "/auth/**",
                                 "/css/**", "/js/**", "/images/**", "/web/public/**",
