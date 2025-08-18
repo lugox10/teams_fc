@@ -21,17 +21,14 @@ public class MatchResumenDTO {
     @Schema(description = "Jornada o número de fecha")
     private String jornada;
 
-    @Schema(description = "Ubicación o cancha")
-    private String ubicacion;
-
     @Schema(description = "Estado actual del partido")
     private EstadoEncuentro estado;
 
     @Schema(description = "Goles marcados por el Equipo A")
-    private int golesEquipoA;
+    private Integer golesEquipoA;
 
     @Schema(description = "Goles marcados por el Equipo B")
-    private int golesEquipoB;
+    private Integer golesEquipoB;
 
     @NotNull(message = "El equipo A no puede ser nulo")
     @Schema(description = "Datos del equipo A (nombre, resultado, observaciones)")

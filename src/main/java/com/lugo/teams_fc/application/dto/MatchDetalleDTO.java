@@ -3,13 +3,10 @@ package com.lugo.teams_fc.application.dto;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.Column;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-
 import java.time.LocalDate;
-import java.util.List;
+import java.time.LocalTime;
 import java.util.Map;
 
 @Data
@@ -24,35 +21,31 @@ public class MatchDetalleDTO {
     private int duracion;
     private String clima;
     private EstadoEncuentro estado;
-    private String golesEquipoA;
-    private String golesEquipoB;
-
+    private Integer golesEquipoA;
+    private Integer golesEquipoB;
+    private boolean sinEncuentro = false;
+    private LocalTime horaInicio;
 
     @Schema(description = "Estado actual del partido", example = "FINALIZADO")
-    private String resumenResultado;
+    private EstadoEncuentro estadoEncuentro; // ACTUAL, FINALIZADO, CANCELADO
 
     @NotNull(message = "El equipo A no puede ser nulo")
-    @Schema(description = "Datos del equipo A (nombre, resultado, observaciones)")
     private TeamDTO equipoA;
+
     @NotNull(message = "El equipo B no puede ser nulo")
-    @Schema(description = "Datos del equipo B (nombre, resultado, observaciones)")
     private TeamDTO equipoB;
 
-    @Schema(description = "Cantidad total de jugadores confirmados")
     private int jugadoresConfirmados;
 
     @Schema(description = "Observaciones generales del partido")
-    @Column(length = 1000)
     private String observaciones;
 
+    private String observacionesEquipoA;
+    private String observacionesEquipoB;
 
     @Schema(description = "Cantidad de jugadores por posición")
     private Map<PlayingPosition, Long> cantidadPorPosicion;
 
-    @Schema(description = "Listado de participaciones confirmadas")
-    private List<ParticipationPlayerDTO> jugadores;
-
-    @Schema(description = "Jugadores agrupados por equipo")
-    private Map<String, List<ParticipationPlayerDTO>> jugadoresPorEquipo;
 
 }
+

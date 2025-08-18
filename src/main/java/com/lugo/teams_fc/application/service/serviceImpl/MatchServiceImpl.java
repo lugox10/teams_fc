@@ -1,16 +1,15 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.*;
-import com.lugo.teams_fc.application.mapper.JugadorParaRegistroMapper;
-import com.lugo.teams_fc.application.mapper.MatchMapper;
-import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
-import com.lugo.teams_fc.application.mapper.TeamMapper;
+import com.lugo.teams_fc.application.mapper.*;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import com.lugo.teams_fc.domain.repositories.TeamRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,96 +38,39 @@ public class MatchServiceImpl implements MatchService {
         this.matchMapper = matchMapper;
     }
 
-    // Updated service implementation
+    private static final Logger logger = LoggerFactory.getLogger(MatchServiceImpl.class);
     @Override
     @Transactional(readOnly = true)
     public SeeCurrentMeetingDTO verEncuentroActual() {
-        Optional<Match> encuentroOpt = matchRepo.findByEstado(EstadoEncuentro.ACTUAL);
+        logger.debug("verEncuentroActual(): buscando encuentro con estado ACTUAL en BD");
+        Optional<Match> optMatch = matchRepo.findByEstado(EstadoEncuentro.ACTUAL);
 
-        if (encuentroOpt.isEmpty()) {
-            return crearDtoVacio(); // No hay encuentro
+        if (optMatch.isEmpty()) {
+            logger.debug("verEncuentroActual(): no hay encuentro ACTUAL");
+            return null; // <-- queremos devolver null para que la vista pública lo maneje
         }
 
-        try {
-            return mapearEncuentroADto(encuentroOpt.get());
-        } catch (Exception e) {
-            e.printStackTrace(); // Para depurar si algo falla
-            return crearDtoVacio();
-        }
-    }
+        Match match = optMatch.get();
 
-    private SeeCurrentMeetingDTO mapearEncuentroADto(Match match) {
-        // Obtener jugadores confirmados
+        // obtener confirmados (no cancelados y con asistencia confirmada)
         List<ParticipationPlayer> confirmados = participationRepo
                 .findByEncuentroIdAndCanceladaFalse(match.getId())
                 .stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .toList();
 
-        // Crear DTO básico
-        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
-        dto.setId(match.getId());
-        dto.setFecha(match.getFecha());
-        dto.setJornada(match.getJornada());
-        dto.setUbicacion(Optional.ofNullable(match.getUbicacion()).orElse(""));
-        dto.setTipoDeCancha(Optional.ofNullable(match.getTipoDeCancha()).orElse(""));
-        dto.setDuracion(Optional.ofNullable(match.getDuracion()).orElse(0));
-        dto.setHoraInicio(Optional.ofNullable(match.getHoraInicio()).orElse(LocalDate.now().atStartOfDay()));
-        dto.setFotoCancha(Optional.ofNullable(match.getFotoCancha()).orElse(""));
-        dto.setObservaciones(Optional.ofNullable(match.getObservaciones()).orElse(""));
-        dto.setSinEncuentro(false);
+        logger.debug("verEncuentroActual(): encuentro encontrado id={}, confirmados={}", match.getId(), confirmados.size());
 
-        // Mapear jugadores por equipo
-        if (!confirmados.isEmpty()) {
-            Map<String, List<SeeCurrentMeetingDTO.JugadorDTO>> jugadoresPorEquipo = confirmados.stream()
-                    .filter(p -> p.getEquipo() != null)
-                    .collect(Collectors.groupingBy(
-                            p -> Optional.ofNullable(p.getEquipo().getNombre()).orElse("Sin equipo"),
-                            Collectors.mapping(this::mapearJugadorADto, Collectors.toList())
-                    ));
-
-            // Crear lista de equipos con información de observaciones y goles
-            List<SeeCurrentMeetingDTO.EquipoDTO> equipos = jugadoresPorEquipo.entrySet().stream().map(e -> {
-                SeeCurrentMeetingDTO.EquipoDTO equipo = new SeeCurrentMeetingDTO.EquipoDTO();
-                equipo.setNombre(e.getKey());
-                equipo.setJugadores(e.getValue());
-
-                // Tomar observaciones y goles del equipo si existen
-                ParticipationPlayer any = confirmados.stream()
-                        .filter(p -> p.getEquipo() != null && e.getKey().equals(p.getEquipo().getNombre()))
-                        .findFirst()
-                        .orElse(null);
-
-                if (any != null && any.getEquipo() != null) {
-                    equipo.setObservacionesTeam(Optional.ofNullable(any.getEquipo().getObservacionesTeam()).orElse(""));
-                    equipo.setGolesMarcados(Optional.ofNullable(any.getEquipo().getGolesMarcados()).orElse(0));
-                }
-
-                return equipo;
-            }).toList();
-
-            dto.setEquipos(equipos);
+        // mapear a DTO usando el mapper que ya tenés
+        try {
+            return SeeCurrentMeetingMapper.toDTO(match, confirmados);
+        } catch (Exception e) {
+            logger.error("verEncuentroActual(): error mapeando a DTO", e);
+            // En caso de fallo inesperado en el mapping, devolvemos null para evitar 500/Whitelabel en la vista pública
+            return null;
         }
-
-        return dto;
     }
 
-    private SeeCurrentMeetingDTO.JugadorDTO mapearJugadorADto(ParticipationPlayer p) {
-        SeeCurrentMeetingDTO.JugadorDTO j = new SeeCurrentMeetingDTO.JugadorDTO();
-        j.setUsername(Optional.ofNullable(p.getJugador().getUserName()).orElse("Desconocido"));
-        j.setPosicion(p.getPosicionDeJuego() != null ? p.getPosicionDeJuego().name() : "Sin posición");
-        j.setGolesMarcados(Optional.ofNullable(p.getGolesMarcados()).orElse(0));
-        j.setAsistencias(Optional.ofNullable(p.getAsistencias()).orElse(0));
-        return j;
-    }
-
-    private SeeCurrentMeetingDTO crearDtoVacio() {
-        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
-        dto.setSinEncuentro(true);
-        dto.setObservaciones("No hay encuentro programado"); // Mensaje claro
-        dto.setEquipos(Collections.emptyList());
-        return dto;
-    }
 
 
     @Override
@@ -136,16 +78,18 @@ public class MatchServiceImpl implements MatchService {
         return matchRepo.findCurrentMatch();
     }
 
-    @Transactional
     @Override
+    @Transactional
     public List<JugadorParaRegistroDTO> listarConfirmadosDelEncuentroActual() {
-        // --- NUEVO: no lanzamos excepción, devolvemos lista vacía si no hay encuentro ACTUAL ---
         Optional<Match> opt = matchRepo.findByEstado(EstadoEncuentro.ACTUAL);
+
+        // Si no hay encuentro, devolvemos lista vacía
         if (opt.isEmpty()) return Collections.emptyList();
 
         Match match = opt.get();
 
-        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId()).stream()
+        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
+                .stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .toList();
 
@@ -154,6 +98,8 @@ public class MatchServiceImpl implements MatchService {
                 .toList();
     }
 
+
+    // 🔹 Crear un nuevo encuentro (solo si no hay uno ACTUAL)
     @Override
     @Transactional
     public Match crearEncuentro(MatchDTO dto) {
@@ -194,6 +140,7 @@ public class MatchServiceImpl implements MatchService {
         return team;
     }
 
+    // 🔹 Cerrar encuentro actual (lanzar excepción solo si se espera que exista)
     @Override
     @Transactional
     public MatchDetalleDTO cerrarEncuentroActual() {
@@ -217,6 +164,7 @@ public class MatchServiceImpl implements MatchService {
 
         return dto;
     }
+
 
     @Override
     @Transactional
@@ -323,17 +271,39 @@ public class MatchServiceImpl implements MatchService {
     @Override
     @Transactional(readOnly = true)
     public MatchDetalleDTO obtenerDetalleDelEncuentro(Long id) {
-        Match match = matchRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+        if (id == null) return crearDetalleDTOVacio();
 
-        List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId());
-
-        List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
-                .map(ParticipationPlayerMapper::toDTO)
-                .toList();
-
-        return matchMapper.toDetalleDTO(match, jugadoresDTO);
+        return matchRepo.findById(id)
+                .map(match -> {
+                    List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId());
+                    List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
+                            .map(ParticipationPlayerMapper::toDTO)
+                            .toList();
+                    MatchDetalleDTO detalle = matchMapper.toDetalleDTO(match, jugadoresDTO);
+                    Map<PlayingPosition, Long> conteo = jugadoresDTO.stream()
+                            .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
+                            .collect(Collectors.groupingBy(ParticipationPlayerDTO::getPosicionDeJuego, Collectors.counting()));
+                    detalle.setCantidadPorPosicion(conteo);
+                    return detalle;
+                })
+                .orElse(crearDetalleDTOVacio());
     }
+
+    private MatchDetalleDTO crearDetalleDTOVacio() {
+        MatchDetalleDTO dto = new MatchDetalleDTO();
+        dto.setJugadoresConfirmados(0); // 🔹 corregido: int
+        dto.setJornada("Sin encuentro");
+        dto.setUbicacion("N/A");
+        dto.setFecha(null);
+        dto.setHoraInicio(null);
+        dto.setDuracion(0);
+        dto.setTipoDeCancha("N/A");
+        dto.setSinEncuentro(true);
+        return dto;
+    }
+
+
+
 
     @Override
     @Transactional(readOnly = true)
@@ -344,7 +314,6 @@ public class MatchServiceImpl implements MatchService {
                     dto.setId(match.getId());
                     dto.setFecha(match.getFecha());
                     dto.setJornada(match.getJornada());
-                    dto.setUbicacion(match.getUbicacion());
                     dto.setEstado(match.getEstado());
                     dto.setJugadoresConfirmados(match.getCantidadJugadoresConfirmados());
                     dto.setGolesEquipoA(Optional.ofNullable(match.getGolesEquipoA()).orElse(0));

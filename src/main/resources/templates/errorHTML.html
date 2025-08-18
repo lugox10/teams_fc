@@ -1,11 +1,47 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Error 😬</title>
+    <meta charset="UTF-8">
+    <title>Error - Teams FC</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            text-align: center;
+            padding: 50px;
+        }
+        .error-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: inline-block;
+        }
+        h1 {
+            color: #e74c3c;
+        }
+        p {
+            margin: 15px 0;
+        }
+        a {
+            display: inline-block;
+            margin-top: 20px;
+            text-decoration: none;
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+        }
+        a:hover {
+            background: #2980b9;
+        }
+    </style>
 </head>
 <body>
-<h1>Uy, algo salió mal.</h1>
-<p th:text="${message}">Error inesperado</p>
-<a th:href="@{/web/adminHome/admin/panel}">Volver al panel</a>
+<div class="error-container">
+    <h1>⚽ ¡Ups, crack!</h1>
+    <p th:text="${message}">Ha ocurrido un error inesperado.</p>
+    <a href="/">Volver al inicio</a>
+</div>
 </body>
 </html>

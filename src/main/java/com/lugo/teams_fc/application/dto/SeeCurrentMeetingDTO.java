@@ -23,11 +23,7 @@
         private String tipoDeCancha;
         private List<EquipoDTO> equipos;
         private String fotoCancha;
-        @Builder.Default
-        private boolean sinEncuentro = false;
         private String observaciones;
-
-
 
 
         @Data

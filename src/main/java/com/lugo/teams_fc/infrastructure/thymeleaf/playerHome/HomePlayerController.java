@@ -45,51 +45,21 @@ public class HomePlayerController {
 
     @GetMapping("/home")
     public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
-        model.addAttribute("username", user.getUsername());
-        model.addAttribute("rol", "JUGADOR");
-        model.addAttribute("player", playerService.findByUsername(user.getUsername()));
+        PlayerDTO player = playerService.findByUsername(user.getUsername());
+        model.addAttribute("player", player);
 
-        // 🔹 Bloque nuevo: manejar caso sin encuentro
-        SeeCurrentMeetingDTO encuentroDTO;
         try {
-            encuentroDTO = matchService.verEncuentroActual(); // línea original
-        } catch (ResponseStatusException ex) {
-            // ✨ Si no hay encuentro, creamos un DTO vacío
-            encuentroDTO = new SeeCurrentMeetingDTO();
-            encuentroDTO.setSinEncuentro(true);
+            SeeCurrentMeetingDTO encuentro = matchService.verEncuentroActual();
+            model.addAttribute("encuentro", encuentro);
+        } catch (Exception e) {
+            model.addAttribute("encuentro", null);
         }
 
-        model.addAttribute("encuentro", encuentroDTO);
-
-        if (!encuentroDTO.isSinEncuentro()) {
-            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
-            model.addAttribute("posicionesDisponibles", participationService.obtenerPosicionesDisponiblesDelEncuentroActual());
-
-            int totalCupos = participationService.obtenerPosicionesDisponiblesDelEncuentroActual()
-                    .stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
-            int totalOcupados = participationService.obtenerPosicionesDisponiblesDelEncuentroActual()
-                    .stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
-
-            model.addAttribute("totalCupos", totalCupos);
-            model.addAttribute("totalOcupados", totalOcupados);
-
-            int porcentajeOcupados = totalCupos > 0 ? (int) ((totalOcupados * 100.0) / totalCupos) : 0;
-            String ocupacionNivel = porcentajeOcupados < 50 ? "success" :
-                    porcentajeOcupados < 80 ? "warning" : "danger";
-            model.addAttribute("ocupacionNivel", ocupacionNivel);
-
-            String fotoCanchapath = encuentroDTO.getFotoCancha() != null
-                    ? "/uploads/" + encuentroDTO.getFotoCancha()
-                    : null;
-            model.addAttribute("fotoCanchapath", fotoCanchapath);
-
-        } else {
-            model.addAttribute("jugadoresConfirmados", Collections.emptyList());
-            model.addAttribute("posicionesDisponibles", Collections.emptyList());
-            model.addAttribute("totalCupos", 0);
-            model.addAttribute("totalOcupados", 0);
-            model.addAttribute("ocupacionNivel", "secondary");
-            model.addAttribute("fotoCanchapath", null);
+        try {
+            PlayerStatsDTO statsDto = statsService.obtenerStatsPorUsername(user.getUsername());
+            model.addAttribute("stats", statsDto);
+        } catch (Exception e) {
+            model.addAttribute("stats", new PlayerStatsDTO());
         }
 
         return "player/home-player";

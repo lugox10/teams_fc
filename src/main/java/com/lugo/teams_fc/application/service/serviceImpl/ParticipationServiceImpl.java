@@ -70,26 +70,27 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     @Override
     public ParticipationStatusDTO obtenerEstadoDetalladoParticipacion(String userName) {
-        Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
+        Player jugador = playerRepo.findByUserNameIgnoreCase (userName).orElseThrow (() -> new ResponseStatusException (HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Match encuentro = validarEncuentroActivo();
+        Match encuentro = validarEncuentroActivo ();
 
-        Optional<ParticipationPlayer> op = participationRepo.findByJugadorIdAndEncuentroIdAndCanceladaFalse(jugador.getId(), encuentro.getId());
+        Optional<ParticipationPlayer> op = participationRepo.findByJugadorIdAndEncuentroIdAndCanceladaFalse (jugador.getId (), encuentro.getId ());
 
 
-        if (op.isPresent() && op.get().isAsistenciaConfirmada()) {
-            ParticipationPlayer p = op.get();
-            return new ParticipationStatusDTO(
-                    true,
-                    p.getEquipo() != null ? p.getEquipo().getNombre() : null,
-                    p.getPosicionDeJuego(),
-                    encuentro.getId()
-            );
+        if (op.isPresent () && op.get ().isAsistenciaConfirmada ()) {
+            ParticipationPlayer p = op.get ();
+            return new ParticipationStatusDTO (true, p.getEquipo () != null ? p.getEquipo ().getNombre () : "Sin equipo", p.getPosicionDeJuego (), encuentro.getId (), jugador.getId (), jugador);
         }
-
-        return new ParticipationStatusDTO(false, null, null, encuentro.getId());
+        else {
+            ParticipationStatusDTO status = new ParticipationStatusDTO ();
+            status.setConfirmado (false);
+            status.setEncuentroId (encuentro.getId ());
+            status.setJugadorId (jugador.getId ());
+            status.setUsername (jugador);
+            return status;
+        }
     }
+
 
     @Override
     public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual() {

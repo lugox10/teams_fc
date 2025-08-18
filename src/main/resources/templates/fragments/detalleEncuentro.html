@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es" th:fragment="detalleEncuentroActual">
+<head>
+    <title th:fragment="titulo">Detalle Encuentro Actual</title>
+</head>
+
+<body>
+<section th:fragment="section">
+    <div class="container my-5">
+
+        <!-- 1) ENCABEZADO DEL ENCUENTRO -->
+        <div th:if="${sinEncuentro}">
+            <h2 th:text="${mensaje}">⚠️ No hay encuentros activos en este momento</h2>
+            <div class="cancha-container">
+                <img th:src="@{${fotoCanchapath}}" alt="Cancha por defecto" class="cancha-img"/>
+            </div>
+        </div>
+
+        <div th:if="${!sinEncuentro}">
+            <!-- Información básica del encuentro -->
+            <h1>Encuentro: <span th:text="${encuentro.jornada}">Jornada X</span></h1>
+            <p><strong>Fecha:</strong> <span th:text="${encuentro.fecha}">2025-01-01</span></p>
+            <p><strong>Ubicación:</strong> <span th:text="${encuentro.ubicacion}">Estadio Central</span></p>
+            <p><strong>Duración:</strong> <span th:text="${encuentro.duracion}">90</span> min</p>
+            <p><strong>Tipo de cancha:</strong> <span th:text="${encuentro.tipoDeCancha}">Sintética</span></p>
+            <p><strong>Clima:</strong> <span th:text="${encuentro.clima}">Soleado</span></p>
+            <p><strong>Observaciones:</strong> <span th:text="${encuentro.observaciones}">Ninguna</span></p>
+
+            <!-- Foto de cancha -->
+            <div class="cancha-container">
+                <img th:src="@{${fotoCanchapath}}" alt="Foto de la cancha" class="cancha-img"/>
+            </div>
+
+            <!-- Resultados -->
+            <div class="resultado my-3 text-center">
+                <h2 th:text="${nombreEquipoA}">Equipo A</h2>
+                <span th:text="${golesEquipoA}">0</span>
+                <strong>vs</strong>
+                <span th:text="${golesEquipoB}">0</span>
+                <h2 th:text="${nombreEquipoB}">Equipo B</h2>
+            </div>
+
+            <!-- Estadísticas generales -->
+            <div class="estadisticas my-4">
+                <h3>📊 Estadísticas generales</h3>
+                <p><strong>Total goles:</strong> <span th:text="${totalGoles}">0</span></p>
+                <p><strong>Total asistencias:</strong> <span th:text="${totalAsistencias}">0</span></p>
+                <p>
+                    <strong>Máximo goleador:</strong>
+                    <span th:text="${maxGoleador != null ? maxGoleador.username : 'N/A'}">Jugador</span>
+                    (<span th:text="${maxGoleador != null ? maxGoleador.golesMarcados : 0}">0</span> goles)
+                </p>
+                <p>
+                    <strong>Máximo asistidor:</strong>
+                    <span th:text="${maxAsistidor != null ? maxAsistidor.username : 'N/A'}">Jugador</span>
+                    (<span th:text="${maxAsistidor != null ? maxAsistidor.asistencias : 0}">0</span> asistencias)
+                </p>
+            </div>
+
+            <!-- Jugadores por equipo -->
+            <div class="equipos my-4">
+                <div th:each="entry : ${jugadoresPorEquipo}">
+                    <h3 th:text="${entry.key}">Nombre del Equipo</h3>
+                    <table class="table table-striped">
+                        <thead>
+                        <tr>
+                            <th>Jugador</th>
+                            <th>Posición</th>
+                            <th>Goles</th>
+                            <th>Asistencias</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="jug : ${entry.value}">
+                            <td th:text="${jug.username}">Jugador</td>
+                            <td th:text="${jug.posicionDeJuego}">Posición</td>
+                            <td th:text="${jug.golesMarcados}">0</td>
+                            <td th:text="${jug.asistencias}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Detalle de posiciones -->
+            <div class="text-center my-3">
+                <button class="btn btn-outline-primary" type="button"
+                        onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
+                    <i class="bi bi-eye"></i> Ver posiciones disponibles
+                </button>
+            </div>
+            <div id="posicionesDetalle" class="mt-3 d-none">
+                <ul class="list-group" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
+                    <li class="list-group-item d-flex justify-content-between align-items-center"
+                        th:each="pos : ${posicionesDisponibles}">
+                        <span th:text="${pos.posicion}">DELANTERO</span>
+                        <span>
+                            <span class="badge bg-danger me-1">Ocupados: <span th:text="${pos.ocupados}">0</span></span>
+                            <span class="badge bg-success me-1">Disponibles: <span th:text="${pos.disponibles}">4</span></span>
+                            <span class="badge bg-info">Total: <span th:text="${pos.total}">4</span></span>
+                        </span>
+                    </li>
+                </ul>
+                <div class="mt-3 text-end">
+                    <p><strong>Total de ocupados:</strong> <span th:text="${totalOcupados}">0</span></p>
+                    <p><strong>Total de cupos:</strong> <span th:text="${totalCupos}">0</span></p>
+                </div>
+            </div>
+
+            <!-- Botones finales -->
+            <div class="text-center mt-5">
+                <a th:href="@{/}" class="btn btn-outline-secondary me-2">
+                    <i class="bi bi-arrow-left"></i> Volver al inicio
+                </a>
+                <a th:if="${isAdmin}" th:href="@{/web/admin/encuentros}" class="btn btn-primary">
+                    <i class="bi bi-gear-fill me-2"></i> Gestionar Encuentros
+                </a>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<script src="/js/detalleEncuentro.js"></script>
+</body>
+</html>

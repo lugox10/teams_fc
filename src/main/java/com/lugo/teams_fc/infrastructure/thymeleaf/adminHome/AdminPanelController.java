@@ -62,14 +62,7 @@ public class AdminPanelController {
         model.addAttribute("encuentroDTO", encuentroDTO);
 
         // Jugadores confirmados y foto de cancha solo si hay encuentro
-        if (!encuentroDTO.isSinEncuentro()) {
-            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
-            String fotoPath = encuentroDTO.getFotoCancha() != null ? "/uploads/" + encuentroDTO.getFotoCancha() : null;
-            model.addAttribute("fotoCanchapath", fotoPath);
-        } else {
-            model.addAttribute("jugadoresConfirmados", Collections.emptyList());
-            model.addAttribute("fotoCanchapath", null);
-        }
+
 
         // Todos los jugadores para el panel
         model.addAttribute("jugadores", playerService.findAll());
@@ -162,7 +155,7 @@ public class AdminPanelController {
         }
 
         Match actual = optional.get ();
-        MatchDTO dto = matchMapper .toDto (actual); // ✅ CORREGIDO
+        MatchDTO dto = matchMapper.toDTO (actual);
         model.addAttribute ("matchDTO", dto);
         return "admin/form-editar-encuentro";
     }
@@ -246,22 +239,12 @@ public class AdminPanelController {
     //  DETALLE HISTÓRICO DEL ENCUENTRO (PÚBLICO)
     @GetMapping("/public/encuentro/detalle/{id}")
     public String verDetalleHistorico(@PathVariable Long id, Model model) {
-        MatchDetalleDTO detalle = matchService.obtenerDetalleDelEncuentro(id);
-
-        model.addAttribute("detalle", detalle);
-        model.addAttribute("totalGoles", detalle.getJugadores().stream().mapToInt(ParticipationPlayerDTO::getGolesMarcados).sum());
-        model.addAttribute("totalAsistencias", detalle.getJugadores().stream().mapToInt(ParticipationPlayerDTO::getAsistencias).sum());
-
-        // 🏅 Determinar máximos
-        detalle.getJugadores().stream()
-                .max((a, b) -> Integer.compare(a.getGolesMarcados(), b.getGolesMarcados()))
-                .ifPresent(j -> model.addAttribute("maxGoleador", j));
-
-        detalle.getJugadores().stream()
-                .max((a, b) -> Integer.compare(a.getAsistencias(), b.getAsistencias()))
-                .ifPresent(j -> model.addAttribute("maxAsistidor", j));
-
-        return "public/encuentros/detalle-historico";
+        MatchDetalleDTO detalleDTO = matchService.obtenerDetalleDelEncuentro(id);
+        if (detalleDTO == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "❌ Encuentro no encontrado");
+        }
+        model.addAttribute("detalle", detalleDTO);
+        return "public/encuentros/detalle-encuentro";
     }
 
     @GetMapping ("/detalle/{id}")

@@ -2,54 +2,54 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
-    <title th:fragment="titulo">El Inicio del Crack</title>
+    <title th:fragment="titulo">Teams FC - Inicio</title>
 </head>
+
 <body>
 <section th:fragment="section">
     <div class="container my-5">
 
-        <!-- ⚠️ Mensaje cuando no hay encuentro -->
-        <div th:if="${encuentro != null and encuentro.sinEncuentro}" class="text-center">
-            <div class="alert alert-warning">
-                <h3>⚠️ No hay encuentro activo</h3>
-                <img th:src="@{/images/cancha-default.jpg}"
-                     class="img-fluid rounded mt-3"
-                     style="max-height: 300px;"
-                     alt="Cancha por defecto"/>
-                <p class="mt-3">Organiza un nuevo encuentro o vuelve más tarde</p>
-                <a th:href="@{/}" class="btn btn-primary mt-2">
-                    <i class="bi bi-arrow-clockwise"></i> Recargar
-                </a>
+        <!-- 🔹 Encuentro actual -->
+        <div th:if="${encuentro == null || encuentro.equipos == null || encuentro.equipos.isEmpty()}">
+            <h2 th:text="${mensaje != null ? mensaje : '⚠️ No hay encuentros activos en este momento'}"></h2>
+            <div class="cancha-container">
+                <img th:src="@{${fotoCanchapath}}" alt="Cancha por defecto" class="cancha-img"/>
             </div>
         </div>
 
-        <!-- 🎉 Contenido cuando hay encuentro -->
-        <div th:if="${encuentro != null and !encuentro.sinEncuentro}"
-             class="card shadow-sm mb-5 position-relative rounded overflow-hidden">
+        <div th:if="${encuentro != null && encuentro.equipos != null && !encuentro.equipos.isEmpty()}">
+            <h1>Encuentro: <span th:text="${encuentro.jornada}">Jornada X</span></h1>
+            <p><strong>Fecha:</strong> <span th:text="${encuentro.fecha}">2025-01-01</span></p>
+            <p><strong>Ubicación:</strong> <span th:text="${encuentro.ubicacion}">Estadio Central</span></p>
+            <p><strong>Duración:</strong> <span th:text="${encuentro.duracion}">90</span> min</p>
+            <p><strong>Tipo de cancha:</strong> <span th:text="${encuentro.tipoDeCancha}">Sintética</span></p>
+            <p><strong>Clima:</strong> <span th:text="${encuentro.clima}">Soleado</span></p>
+            <p><strong>Observaciones:</strong> <span th:text="${encuentro.observaciones}">Ninguna</span></p>
 
-            <!-- 📸 Foto de la cancha con fallback -->
-            <img th:src="@{${fotoCanchapath}}"
-                 th:onerror="this.src=@{'/images/cancha-default.jpg'}"
-                 class="img-fluid rounded-top"
-                 alt="Cancha de juego" />
+            <div class="cancha-container">
+                <img th:src="@{${fotoCanchapath}}" alt="Foto de la cancha" class="cancha-img"/>
+            </div>
 
-            <!-- ℹ️ Info del encuentro -->
-            <div class="position-absolute top-0 start-0 w-100 h-100
-                        bg-dark bg-opacity-50 text-white
-                        d-flex flex-column justify-content-center align-items-center p-4">
-                <h4 class="mb-3" th:text="'Encuentro actual: ' + ${encuentro.jornada}"></h4>
-                <p><i class="bi bi-geo-alt-fill text-danger me-2"></i>
-                    <span th:text="${encuentro.ubicacion}">Ubicación</span></p>
-                <p><i class="bi bi-calendar-event-fill text-primary me-2"></i>
-                    <span th:text="${#temporals.format(encuentro.fecha, 'dd/MM/yyyy')}">Fecha</span></p>
-                <p><i class="bi bi-clock-fill text-success me-2"></i>
-                    <span th:text="${#temporals.format(encuentro.horaInicio, 'HH:mm')}">Hora</span></p>
-                <p><i class="bi bi-stopwatch-fill text-warning me-2"></i>
-                    <span th:text="${encuentro.duracion + ' min'}">Duración</span></p>
-                <p><i class="bi bi-grid-1x2-fill text-info me-2"></i>
-                    <span th:text="${encuentro.tipoDeCancha}">Tipo de cancha</span></p>
-                <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
-                    <i class="bi bi-eye me-1"></i> Ver Detalles
+            <!-- 🔹 Equipos y jugadores -->
+            <div th:each="equipo : ${encuentro.equipos}">
+                <h3 th:text="${equipo.nombre}">Nombre del Equipo</h3>
+                <p th:text="${equipo.observacionesTeam}">Observaciones del equipo</p>
+                <p>Goles: <span th:text="${equipo.golesMarcados}">0</span>, Asistencias: <span th:text="${equipo.asistencias}">0</span></p>
+
+                <ul>
+                    <li th:each="jugador : ${equipo.jugadores}">
+                        <span th:text="${jugador.username}">Jugador</span> -
+                        <span th:text="${jugador.posicion}">Posición</span> -
+                        Goles: <span th:text="${jugador.golesMarcados}">0</span>,
+                        Asistencias: <span th:text="${jugador.asistencias}">0</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Botón detalle -->
+            <div class="text-center mt-3">
+                <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-primary">
+                    <i class="bi bi-eye"></i> Ver detalle del encuentro
                 </a>
             </div>
         </div>
@@ -65,8 +65,7 @@
         <!-- 🚀 Acceso rápido -->
         <div class="container mt-5">
             <div class="row justify-content-center g-4">
-
-                <!-- 🗓 Encuentros anteriores -->
+                <!-- Encuentros anteriores -->
                 <div class="col-md-6 col-lg-4">
                     <div class="card h-100 border-0 shadow-sm hover-shadow">
                         <div class="card-body text-center">
@@ -74,16 +73,13 @@
                             <h3 class="h5 mt-3">Encuentros anteriores</h3>
                             <p class="text-muted">Revisá los detalles de los encuentros anteriores</p>
                             <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
-                               class="btn btn-outline-primary stretched-link">
-                                Ver Encuentros
-                            </a>
+                               class="btn btn-outline-primary stretched-link">Ver Encuentros</a>
                         </div>
                     </div>
                 </div>
 
-                <!-- 👤 Registro/Login (si no está autenticado) -->
-                <div th:unless="${#authorization.expression('isAuthenticated()')}"
-                     class="col-md-6 col-lg-4">
+                <!-- Registro/Login -->
+                <div class="col-md-6 col-lg-4">
                     <div class="card h-100 border-0 shadow-sm hover-shadow">
                         <div class="card-body text-center">
                             <i class="bi bi-person-plus text-success" style="font-size: 3rem;"></i>
@@ -97,16 +93,14 @@
                     </div>
                 </div>
 
-                <!-- 📊 Ranking -->
+                <!-- Ranking -->
                 <div class="col-md-6 col-lg-4">
                     <div class="card h-100 border-0 shadow-sm hover-shadow">
                         <div class="card-body text-center">
                             <i class="bi bi-bar-chart-line text-warning" style="font-size: 3rem;"></i>
                             <h3 class="h5 mt-3">Ranking de Cracks</h3>
                             <p class="text-muted">Mirá quién lidera el escalafón esta semana ⚽🔥</p>
-                            <a th:href="@{/web/public/ranking}" class="btn btn-outline-warning stretched-link">
-                                Ver Ranking
-                            </a>
+                            <a th:href="@{/web/public/ranking}" class="btn btn-outline-warning stretched-link">Ver Ranking</a>
                         </div>
                     </div>
                 </div>
