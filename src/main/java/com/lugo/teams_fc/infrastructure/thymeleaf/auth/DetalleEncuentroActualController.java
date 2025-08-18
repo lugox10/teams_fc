@@ -22,10 +22,30 @@ import java.util.stream.Collectors;
 @RequestMapping("/web/public")
 public class DetalleEncuentroActualController {
 
+
     private static final Logger logger = LoggerFactory.getLogger(DetalleEncuentroActualController.class);
+
+    // Constantes de atributos y rutas
+    private static final String MODEL_SIN_ENCUENTRO = "sinEncuentro";
+    private static final String MODEL_ENCUENTRO = "encuentro";
+    private static final String MODEL_FOTO_CANCHA = "fotoCanchapath";
+    private static final String MODEL_JUGADORES_POR_EQUIPO = "jugadoresPorEquipo";
+    private static final String MODEL_NOMBRE_EQUIPO_A = "nombreEquipoA";
+    private static final String MODEL_NOMBRE_EQUIPO_B = "nombreEquipoB";
+    private static final String MODEL_GOLES_EQUIPO_A = "golesEquipoA";
+    private static final String MODEL_GOLES_EQUIPO_B = "golesEquipoB";
+    private static final String MODEL_TOTAL_GOLES = "totalGoles";
+    private static final String MODEL_TOTAL_ASISTENCIAS = "totalAsistencias";
+    private static final String MODEL_MAX_GOLEADOR = "maxGoleador";
+    private static final String MODEL_MAX_ASISTIDOR = "maxAsistidor";
+    private static final String MODEL_IS_ADMIN = "isAdmin";
+    private static final String MODEL_POSICIONES_DISPONIBLES = "posicionesDisponibles";
+    private static final String MODEL_TOTAL_CUPOS = "totalCupos";
+    private static final String MODEL_TOTAL_OCUPADOS = "totalOcupados";
+
+    private static final String MENSAJE_SIN_ENCUENTRO = "⚠️ No hay encuentros activos en este momento";
     private static final String RUTA_IMAGEN_DEFAULT = "/images/cancha-default.jpg";
     private static final String RUTA_UPLOADS = "/uploads/";
-    private static final String MENSAJE_SIN_ENCUENTRO = "⚠️ No hay encuentros activos en este momento";
 
     private final MatchService matchService;
     private final ParticipationService participationService;
@@ -37,124 +57,83 @@ public class DetalleEncuentroActualController {
     }
 
     @GetMapping("/encuentro/actual")
-    public String verDetalleDelEncuentroActual(@NonNull Model model) {
-        try {
-            SeeCurrentMeetingDTO encuentroDTO = obtenerEncuentroDTO();
+    public String verDetalleDelEncuentroActual(Model model) {
+        SeeCurrentMeetingDTO encuentroDTO = matchService.verEncuentroActual();
+        boolean sinEncuentro = encuentroDTO == null || encuentroDTO.isSinEncuentro();
 
-            if (noHayEncuentroActivo(encuentroDTO)) {
-                configurarVistaSinEncuentro(model);
-                return "public/verDetalleEncuentroActual";
-            }
+        model.addAttribute(MODEL_SIN_ENCUENTRO, sinEncuentro);
+        model.addAttribute(MODEL_FOTO_CANCHA, obtenerRutaFoto(encuentroDTO));
 
-            configurarVistaConEncuentro(model, encuentroDTO);
-            return "public/verDetalleEncuentroActual";
-
-        } catch (Exception e) {
-            logger.error("Error al cargar el encuentro actual", e);
-            model.addAttribute("error", "Ocurrió un error al cargar el encuentro");
-            return "error";
+        if (!sinEncuentro && encuentroDTO.getId() != null) {
+            cargarDatosEncuentro(model, encuentroDTO);
+        } else {
+            model.addAttribute("mensaje", MENSAJE_SIN_ENCUENTRO);
         }
-    }
 
-    private SeeCurrentMeetingDTO obtenerEncuentroDTO() {
-        try {
-            SeeCurrentMeetingDTO dto = matchService.verEncuentroActual();
-            return dto != null ? dto : crearDtoSinEncuentro();
-        } catch (ResponseStatusException ex) {
-            logger.info("No hay encuentro activo: {}", ex.getMessage());
-            return crearDtoSinEncuentro();
-        }
-    }
-
-    private SeeCurrentMeetingDTO crearDtoSinEncuentro() {
-        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
-        dto.setSinEncuentro(true);
-        return dto;
-    }
-
-    private boolean noHayEncuentroActivo(SeeCurrentMeetingDTO encuentroDTO) {
-        return encuentroDTO == null || encuentroDTO.isSinEncuentro();
-    }
-
-    private void configurarVistaSinEncuentro(Model model) {
-        model.addAttribute("sinEncuentro", true);
-        model.addAttribute("mensaje", MENSAJE_SIN_ENCUENTRO);
-        model.addAttribute("fotoCanchapath", RUTA_IMAGEN_DEFAULT);
         configurarRoles(model);
         configurarPosiciones(model);
+
+        return "public/verDetalleEncuentroActual";
     }
 
-    private void configurarVistaConEncuentro(Model model, SeeCurrentMeetingDTO encuentroDTO) {
-        if (encuentroDTO == null || encuentroDTO.getId() == null) {
-            configurarVistaSinEncuentro(model);
-            return;
+    // Devuelve la ruta de la foto, default si no hay encuentro o foto
+    private String obtenerRutaFoto(SeeCurrentMeetingDTO encuentroDTO) {
+        if (encuentroDTO == null || encuentroDTO.isSinEncuentro() || encuentroDTO.getFotoCancha() == null) {
+            return RUTA_IMAGEN_DEFAULT;
         }
+        return RUTA_UPLOADS + encuentroDTO.getFotoCancha();
+    }
 
-        MatchDetalleDTO encuentro = matchService.obtenerDetalleDelEncuentro(encuentroDTO.getId());
-        model.addAttribute("encuentro", encuentro);
-        model.addAttribute("fotoCanchapath", obtenerRutaFoto(encuentroDTO));
+    // Carga todos los atributos del encuentro en el modelo
+    private void cargarDatosEncuentro(Model model, SeeCurrentMeetingDTO encuentroDTO) {
+        MatchDetalleDTO detalle = matchService.obtenerDetalleDelEncuentro(encuentroDTO.getId());
+        model.addAttribute(MODEL_ENCUENTRO, detalle);
 
-        Map<String, List<ParticipationPlayerDTO>> jugadoresPorEquipo = mapearJugadoresPorEquipo(encuentro);
-        model.addAttribute("jugadoresPorEquipo", jugadoresPorEquipo);
+        Map<String, List<ParticipationPlayerDTO>> jugadoresPorEquipo = mapearJugadoresPorEquipo(detalle);
+        model.addAttribute(MODEL_JUGADORES_POR_EQUIPO, jugadoresPorEquipo);
 
         calcularEstadisticas(model, jugadoresPorEquipo);
-        configurarRoles(model);
-        configurarPosiciones(model);
     }
 
     private Map<String, List<ParticipationPlayerDTO>> mapearJugadoresPorEquipo(MatchDetalleDTO encuentro) {
         return Optional.ofNullable(encuentro.getJugadores())
                 .orElseGet(Collections::emptyList)
                 .stream()
-                .filter(Objects ::nonNull)
+                .filter(Objects::nonNull)
                 .collect(Collectors.groupingBy(
                         p -> Optional.ofNullable(p.getNombreEquipo()).orElse("Sin equipo"),
                         Collectors.toList()
                 ));
     }
 
-    private String obtenerRutaFoto(SeeCurrentMeetingDTO encuentroDTO) {
-        return (encuentroDTO.getFotoCancha() != null && !encuentroDTO.getFotoCancha().isEmpty())
-                ? RUTA_UPLOADS + encuentroDTO.getFotoCancha()
-                : RUTA_IMAGEN_DEFAULT;
-    }
-
     private void calcularEstadisticas(Model model, Map<String, List<ParticipationPlayerDTO>> jugadoresPorEquipo) {
         if (jugadoresPorEquipo.isEmpty()) return;
 
-        // Nombres de equipos
         String nombreEquipoA = jugadoresPorEquipo.keySet().stream().findFirst().orElse("Equipo A");
         String nombreEquipoB = jugadoresPorEquipo.keySet().stream().skip(1).findFirst().orElse("Equipo B");
-        model.addAttribute("nombreEquipoA", nombreEquipoA);
-        model.addAttribute("nombreEquipoB", nombreEquipoB);
+        model.addAttribute(MODEL_NOMBRE_EQUIPO_A, nombreEquipoA);
+        model.addAttribute(MODEL_NOMBRE_EQUIPO_B, nombreEquipoB);
 
-        // Goles por equipo
-        int golesEquipoA = jugadoresPorEquipo.getOrDefault(nombreEquipoA, List.of()).stream()
-                .filter(j -> j.getGolesMarcados() != null)
-                .mapToInt(ParticipationPlayerDTO::getGolesMarcados)
-                .sum();
-        int golesEquipoB = jugadoresPorEquipo.getOrDefault(nombreEquipoB, List.of()).stream()
-                .filter(j -> j.getGolesMarcados() != null)
-                .mapToInt(ParticipationPlayerDTO::getGolesMarcados)
-                .sum();
-        model.addAttribute("golesEquipoA", golesEquipoA);
-        model.addAttribute("golesEquipoB", golesEquipoB);
+        int golesEquipoA = jugadoresPorEquipo.getOrDefault(nombreEquipoA, List.of())
+                .stream().filter(j -> j.getGolesMarcados() != null)
+                .mapToInt(ParticipationPlayerDTO::getGolesMarcados).sum();
+        int golesEquipoB = jugadoresPorEquipo.getOrDefault(nombreEquipoB, List.of())
+                .stream().filter(j -> j.getGolesMarcados() != null)
+                .mapToInt(ParticipationPlayerDTO::getGolesMarcados).sum();
+        model.addAttribute(MODEL_GOLES_EQUIPO_A, golesEquipoA);
+        model.addAttribute(MODEL_GOLES_EQUIPO_B, golesEquipoB);
 
-        // Totales
         int totalGoles = jugadoresPorEquipo.values().stream()
                 .flatMap(List::stream)
                 .filter(j -> j.getGolesMarcados() != null)
-                .mapToInt(ParticipationPlayerDTO::getGolesMarcados)
-                .sum();
+                .mapToInt(ParticipationPlayerDTO::getGolesMarcados).sum();
         int totalAsistencias = jugadoresPorEquipo.values().stream()
                 .flatMap(List::stream)
                 .filter(j -> j.getAsistencias() != null)
-                .mapToInt(ParticipationPlayerDTO::getAsistencias)
-                .sum();
-        model.addAttribute("totalGoles", totalGoles);
-        model.addAttribute("totalAsistencias", totalAsistencias);
+                .mapToInt(ParticipationPlayerDTO::getAsistencias).sum();
+        model.addAttribute(MODEL_TOTAL_GOLES, totalGoles);
+        model.addAttribute(MODEL_TOTAL_ASISTENCIAS, totalAsistencias);
 
-        // Máximos
         ParticipationPlayerDTO maxGoleador = jugadoresPorEquipo.values().stream()
                 .flatMap(List::stream)
                 .filter(j -> j.getGolesMarcados() != null)
@@ -165,8 +144,8 @@ public class DetalleEncuentroActualController {
                 .filter(j -> j.getAsistencias() != null)
                 .max(Comparator.comparingInt(ParticipationPlayerDTO::getAsistencias))
                 .orElse(null);
-        model.addAttribute("maxGoleador", maxGoleador);
-        model.addAttribute("maxAsistidor", maxAsistidor);
+        model.addAttribute(MODEL_MAX_GOLEADOR, maxGoleador);
+        model.addAttribute(MODEL_MAX_ASISTIDOR, maxAsistidor);
     }
 
     private void configurarRoles(Model model) {
@@ -176,21 +155,17 @@ public class DetalleEncuentroActualController {
                 !auth.getPrincipal().equals("anonymousUser") &&
                 auth.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        model.addAttribute("isAdmin", isAdmin);
+        model.addAttribute(MODEL_IS_ADMIN, isAdmin);
     }
 
     private void configurarPosiciones(Model model) {
         List<PositionDisponibilidadDTO> posicionesDisponibles =
                 participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
-        model.addAttribute("posicionesDisponibles", posicionesDisponibles);
+        model.addAttribute(MODEL_POSICIONES_DISPONIBLES, posicionesDisponibles);
 
-        int totalCupos = posicionesDisponibles.stream()
-                .mapToInt(PositionDisponibilidadDTO::getTotal)
-                .sum();
-        int totalOcupados = posicionesDisponibles.stream()
-                .mapToInt(PositionDisponibilidadDTO::getOcupados)
-                .sum();
-        model.addAttribute("totalCupos", totalCupos);
-        model.addAttribute("totalOcupados", totalOcupados);
+        int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
+        int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
+        model.addAttribute(MODEL_TOTAL_CUPOS, totalCupos);
+        model.addAttribute(MODEL_TOTAL_OCUPADOS, totalOcupados);
     }
 }

@@ -24,9 +24,9 @@ public class ParticipationStatusDTO {
     @Schema(description = "ID del encuentro", example = "4")
     private Long encuentroId;
 
-   // @Schema(description = "ID del jugador", example = "123")
-   // private Long jugadorId;
-   //
-   // @Schema(description = "Nombre del jugador", example = "Juan Pérez")
-   // private Player username;
+    @Schema(description = "ID del jugador", example = "123")
+   private Long jugadorId;
+
+    @Schema(description = "Nombre del jugador", example = "Juan Pérez")
+    private Player username;
 }

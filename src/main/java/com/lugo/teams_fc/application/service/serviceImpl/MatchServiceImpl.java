@@ -1,10 +1,7 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.*;
-import com.lugo.teams_fc.application.mapper.JugadorParaRegistroMapper;
-import com.lugo.teams_fc.application.mapper.MatchMapper;
-import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
-import com.lugo.teams_fc.application.mapper.TeamMapper;
+import com.lugo.teams_fc.application.mapper.*;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
@@ -39,94 +36,27 @@ public class MatchServiceImpl implements MatchService {
         this.matchMapper = matchMapper;
     }
 
-    // Updated service implementation
+
     @Override
     @Transactional(readOnly = true)
     public SeeCurrentMeetingDTO verEncuentroActual() {
-        Optional<Match> encuentroOpt = matchRepo.findByEstado(EstadoEncuentro.ACTUAL);
+        Optional<Match> optMatch = matchRepo.findByEstado(EstadoEncuentro.ACTUAL);
+        Match encuentro = optMatch.orElse(null);
 
-        if (encuentroOpt.isEmpty()) {
-            return crearDtoVacio(); // No hay encuentro
-        }
-
-        try {
-            return mapearEncuentroADto(encuentroOpt.get());
-        } catch (Exception e) {
-            e.printStackTrace(); // Para depurar si algo falla
-            return crearDtoVacio();
-        }
-    }
-
-    private SeeCurrentMeetingDTO mapearEncuentroADto(Match match) {
-        // Obtener jugadores confirmados
-        List<ParticipationPlayer> confirmados = participationRepo
-                .findByEncuentroIdAndCanceladaFalse(match.getId())
+        List<ParticipationPlayer> confirmados = (encuentro != null)
+                ? participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId())
                 .stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .toList();
+                .toList()
+                : Collections.emptyList();
 
-        // Crear DTO básico
-        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
-        dto.setId(match.getId());
-        dto.setFecha(match.getFecha());
-        dto.setJornada(match.getJornada());
-        dto.setUbicacion(Optional.ofNullable(match.getUbicacion()).orElse(""));
-        dto.setTipoDeCancha(Optional.ofNullable(match.getTipoDeCancha()).orElse(""));
-        dto.setDuracion(Optional.ofNullable(match.getDuracion()).orElse(0));
-        dto.setHoraInicio(Optional.ofNullable(match.getHoraInicio()).orElse(LocalDate.now().atStartOfDay()));
-        dto.setFotoCancha(Optional.ofNullable(match.getFotoCancha()).orElse(""));
-        dto.setObservaciones(Optional.ofNullable(match.getObservaciones()).orElse(""));
-        dto.setSinEncuentro(false);
+        SeeCurrentMeetingDTO dto = SeeCurrentMeetingMapper.toDTO(encuentro, confirmados);
 
-        // Mapear jugadores por equipo
-        if (!confirmados.isEmpty()) {
-            Map<String, List<SeeCurrentMeetingDTO.JugadorDTO>> jugadoresPorEquipo = confirmados.stream()
-                    .filter(p -> p.getEquipo() != null)
-                    .collect(Collectors.groupingBy(
-                            p -> Optional.ofNullable(p.getEquipo().getNombre()).orElse("Sin equipo"),
-                            Collectors.mapping(this::mapearJugadorADto, Collectors.toList())
-                    ));
-
-            // Crear lista de equipos con información de observaciones y goles
-            List<SeeCurrentMeetingDTO.EquipoDTO> equipos = jugadoresPorEquipo.entrySet().stream().map(e -> {
-                SeeCurrentMeetingDTO.EquipoDTO equipo = new SeeCurrentMeetingDTO.EquipoDTO();
-                equipo.setNombre(e.getKey());
-                equipo.setJugadores(e.getValue());
-
-                // Tomar observaciones y goles del equipo si existen
-                ParticipationPlayer any = confirmados.stream()
-                        .filter(p -> p.getEquipo() != null && e.getKey().equals(p.getEquipo().getNombre()))
-                        .findFirst()
-                        .orElse(null);
-
-                if (any != null && any.getEquipo() != null) {
-                    equipo.setObservacionesTeam(Optional.ofNullable(any.getEquipo().getObservacionesTeam()).orElse(""));
-                    equipo.setGolesMarcados(Optional.ofNullable(any.getEquipo().getGolesMarcados()).orElse(0));
-                }
-
-                return equipo;
-            }).toList();
-
-            dto.setEquipos(equipos);
+        // 🔹 si no hay encuentro, marcamos el flag
+        if (encuentro == null) {
+            dto.setSinEncuentro(true);
         }
 
-        return dto;
-    }
-
-    private SeeCurrentMeetingDTO.JugadorDTO mapearJugadorADto(ParticipationPlayer p) {
-        SeeCurrentMeetingDTO.JugadorDTO j = new SeeCurrentMeetingDTO.JugadorDTO();
-        j.setUsername(Optional.ofNullable(p.getJugador().getUserName()).orElse("Desconocido"));
-        j.setPosicion(p.getPosicionDeJuego() != null ? p.getPosicionDeJuego().name() : "Sin posición");
-        j.setGolesMarcados(Optional.ofNullable(p.getGolesMarcados()).orElse(0));
-        j.setAsistencias(Optional.ofNullable(p.getAsistencias()).orElse(0));
-        return j;
-    }
-
-    private SeeCurrentMeetingDTO crearDtoVacio() {
-        SeeCurrentMeetingDTO dto = new SeeCurrentMeetingDTO();
-        dto.setSinEncuentro(true);
-        dto.setObservaciones("No hay encuentro programado"); // Mensaje claro
-        dto.setEquipos(Collections.emptyList());
         return dto;
     }
 
@@ -323,17 +253,34 @@ public class MatchServiceImpl implements MatchService {
     @Override
     @Transactional(readOnly = true)
     public MatchDetalleDTO obtenerDetalleDelEncuentro(Long id) {
-        Match match = matchRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+        if (id == null) return crearDetalleDTOVacio();
 
-        List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId());
-
-        List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
-                .map(ParticipationPlayerMapper::toDTO)
-                .toList();
-
-        return matchMapper.toDetalleDTO(match, jugadoresDTO);
+        return matchRepo.findById(id)
+                .map(match -> {
+                    List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId());
+                    List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
+                            .map(ParticipationPlayerMapper::toDTO)
+                            .toList();
+                    return matchMapper.toDetalleDTO(match, jugadoresDTO);
+                })
+                .orElse(crearDetalleDTOVacio());
     }
+
+    private MatchDetalleDTO crearDetalleDTOVacio() {
+        MatchDetalleDTO dto = new MatchDetalleDTO();
+        dto.setJugadores(Collections.emptyList());
+        dto.setJornada("Sin encuentro");
+        dto.setUbicacion("N/A");
+        dto.setFecha(null);
+        dto.setHoraInicio(null);
+        dto.setDuracion(0);
+        dto.setTipoDeCancha("N/A");
+        dto.setSinEncuentro(true); // 🔹 importante
+        return dto;
+    }
+
+
+
 
     @Override
     @Transactional(readOnly = true)

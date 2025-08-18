@@ -22,7 +22,7 @@ public class FileStorageService {
         String extension = Optional.ofNullable(file.getOriginalFilename())
                 .filter(f -> f.contains("."))
                 .map(f -> f.substring(f.lastIndexOf(".")))
-                .orElse(".jpg");
+                .orElse(".jpg"); // Asignar .jpg por defecto si no hay extensión
 
         String nombreFinal = nombreDeseado + extension;
 
