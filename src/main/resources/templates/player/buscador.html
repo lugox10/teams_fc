@@ -9,42 +9,76 @@
 
 <body>
 <section th:fragment="section">
-    <div class="container mt-5">
-        <h2 class="mb-4">🔎 Resultados para "<span th:text="${query}">consulta</span>"</h2>
-        <h4>Buscar jugador por nombre, apellido o nombre de usuario</h4>
+    <div class="container my-5">
 
-        <form th:action="@{/web/stats/buscar}" method="get">
-            <div class="position-relative">
-                <input id="buscarJugador" name="userName" class="form-control" type="text"
-                       placeholder="Escribe nombre, apellido o userName..." autocomplete="off" required
-                       th:value="${query}">
-                <div id="sugerencias" class="autocomplete-suggestions"></div>
+        <!-- Título de resultados -->
+        <h2 class="fw-bold mb-3 text-center">
+            🔎 Resultados para "<span th:text="${query}">consulta</span>"
+        </h2>
+        <p class="text-muted text-center">Buscar jugador por nombre, apellido o nombre de usuario</p>
+
+        <!-- Formulario de búsqueda -->
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-body">
+                <form th:action="@{/web/stats/buscar}" method="get" class="row g-3 justify-content-center">
+                    <div class="col-md-8">
+                        <input id="buscarJugador" name="userName"
+                               class="form-control" type="text"
+                               placeholder="Escribe nombre, apellido o userName..."
+                               autocomplete="off" required
+                               th:value="${query}">
+                        <div id="sugerencias" class="autocomplete-suggestions"></div>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-search me-1"></i> Buscar otra vez
+                        </button>
+                    </div>
+                </form>
             </div>
-            <button class="btn btn-primary mt-3" type="submit">Buscar otra vez</button>
-        </form>
-
-        <!-- Lista de resultados -->
-        <div class="mt-5" th:if="${resultados != null and #lists.isEmpty(resultados)}">
-            <div class="alert alert-warning text-center">No se encontraron jugadores.</div>
         </div>
 
-        <div class="mt-4" th:if="${!#lists.isEmpty(resultados)}">
-            <h5>Jugadores encontrados:</h5>
-            <ul class="list-group mt-3">
+        <!-- Mensaje si no hay resultados -->
+        <div class="mt-5" th:if="${resultados != null and #lists.isEmpty(resultados)}">
+            <div class="alert alert-warning text-center shadow-sm">
+                <i class="bi bi-exclamation-circle-fill me-2"></i>
+                No se encontraron jugadores.
+            </div>
+        </div>
+
+        <!-- Lista de resultados -->
+        <div class="mt-5" th:if="${!#lists.isEmpty(resultados)}">
+            <h5 class="fw-semibold">Jugadores encontrados:</h5>
+            <ul class="list-group mt-3 shadow-sm">
                 <li class="list-group-item d-flex justify-content-between align-items-center"
                     th:each="jugador : ${resultados}">
                     <span>
                         <strong th:text="${jugador.name + ' ' + jugador.lastName}">Nombre Apellido</strong>
                         (<span th:text="${jugador.userName}">@usuario</span>)
                     </span>
-                    <a th:href="@{'/web/stats/' + ${jugador.userName}}" class="btn btn-outline-primary btn-sm">
+                    <a th:href="@{'/web/stats/' + ${jugador.userName}}"
+                       class="btn btn-outline-primary btn-sm">
                         Ver estadísticas
                     </a>
                 </li>
             </ul>
         </div>
+
+        <!-- Botón volver -->
+        <div class="text-center mt-4">
+            <a th:if="${#authorization.expression('hasRole(''PLAYER'')')}"
+               th:href="@{/web/player/perfil}" class="btn btn-outline-dark">
+                ← Volver al perfil
+            </a>
+            <a th:if="${#authorization.expression('hasRole(''ADMIN'')')}"
+               th:href="@{/web/admin/panel}" class="btn btn-outline-dark">
+                ← Volver al panel
+            </a>
+        </div>
+
     </div>
 
+    <!-- Scripts -->
     <script th:inline="javascript">
         window.jugadores = /*[[${resultados}]]*/ [];
     </script>

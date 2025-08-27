@@ -2,9 +2,8 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
-    <title th:fragment="titulo">Editar</title>
+    <title th:fragment="titulo">Editar Encuentro</title>
 </head>
-
 <body>
 <section th:fragment="section">
     <div class="container">
@@ -21,18 +20,20 @@
               class="needs-validation"
               novalidate>
 
-            <!-- 🧾 Jornada, Fecha, Hora -->
-            <div class="row mb-3">
+            <!-- FILA 1: Jornada - Fecha - Hora -->
+            <div class="row g-3 mb-3">
                 <div class="col-md-4">
                     <label for="jornada" class="form-label">Jornada</label>
                     <input type="text" id="jornada" th:field="*{jornada}" class="form-control" required>
                     <div class="invalid-feedback" th:errors="*{jornada}"></div>
                 </div>
+
                 <div class="col-md-4">
                     <label for="fecha" class="form-label">Fecha</label>
                     <input type="date" id="fecha" th:field="*{fecha}" class="form-control" required>
                     <div class="invalid-feedback" th:errors="*{fecha}"></div>
                 </div>
+
                 <div class="col-md-4">
                     <label for="horaInicio" class="form-label">Hora de inicio</label>
                     <input type="time" id="horaInicio" th:field="*{horaInicio}" class="form-control" required>
@@ -40,30 +41,14 @@
                 </div>
             </div>
 
-            <!-- 🖼 Foto -->
-            <!-- 🖼 Vista previa de la imagen actual si existe -->
-            <div class="row mb-3">
-                <div class="col-md-6">
-                    <div th:if="${matchDTO.rutaFotoCancha != null}">
-                        <p class="form-label">📸 Foto actual de la cancha:</p>
-                        <img th:src="@{'/' + ${matchDTO.rutaFotoCancha}}" class="img-fluid rounded" alt="Foto de la cancha">
-
-
-                    </div>
-
-                    <label for="fotoCancha" class="form-label">📤 Subir nueva foto (opcional)</label>
-                    <input type="file" name="fotoCancha" id="fotoCancha" class="form-control">
-                </div>
-            </div>
-
-
-            <!-- 📍 Ubicación + Cancha -->
-            <div class="row mb-3">
+            <!-- FILA 2: Ubicación - Tipo de cancha -->
+            <div class="row g-3 mb-3">
                 <div class="col-md-6">
                     <label for="ubicacion" class="form-label">Ubicación</label>
                     <input type="text" id="ubicacion" th:field="*{ubicacion}" class="form-control" required>
                     <div class="invalid-feedback" th:errors="*{ubicacion}"></div>
                 </div>
+
                 <div class="col-md-6">
                     <label for="tipoDeCancha" class="form-label">Tipo de cancha</label>
                     <input type="text" id="tipoDeCancha" th:field="*{tipoDeCancha}" class="form-control" required>
@@ -71,42 +56,116 @@
                 </div>
             </div>
 
-            <!-- ⏱ Duración y clima -->
-            <div class="row mb-3">
-                <div class="col-md-6">
+            <!-- FILA 3: Duración - Clima - Estado -->
+            <div class="row g-3 mb-3 align-items-end">
+                <div class="col-md-3">
                     <label for="duracion" class="form-label">Duración (min)</label>
-                    <input type="number" id="duracion" th:field="*{duracion}" class="form-control" required min="30">
+                    <input type="number" id="duracion" th:field="*{duracion}" min="30" class="form-control" required>
                     <div class="invalid-feedback" th:errors="*{duracion}"></div>
                 </div>
-                <div class="col-md-6">
+
+                <div class="col-md-3">
                     <label for="clima" class="form-label">Clima</label>
                     <input type="text" id="clima" th:field="*{clima}" class="form-control" required>
                     <div class="invalid-feedback" th:errors="*{clima}"></div>
                 </div>
-            </div>
 
-            <!-- 🧑‍🤝‍🧑 Equipos -->
-            <div class="row mb-4">
                 <div class="col-md-6">
-                    <label for="nombreEquipoA" class="form-label">Equipo A</label>
-                    <input type="text" id="nombreEquipoA" th:field="*{nombreEquipoA}" class="form-control" required>
-                    <div class="invalid-feedback" th:errors="*{nombreEquipoA}"></div>
-                </div>
-                <div class="col-md-6">
-                    <label for="nombreEquipoB" class="form-label">Equipo B</label>
-                    <input type="text" id="nombreEquipoB" th:field="*{nombreEquipoB}" class="form-control" required>
-                    <div class="invalid-feedback" th:errors="*{nombreEquipoB}"></div>
+                    <label for="estado" class="form-label">Estado</label>
+                    <select id="estado" th:field="*{estado}" class="form-select">
+                        <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).ACTUAL}">ACTUAL</option>
+                        <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).FINALIZADO}">FINALIZADO</option>
+                        <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).CANCELADO}">CANCELADO</option>
+                    </select>
                 </div>
             </div>
 
-            <!-- 🎯 Botones -->
+            <!-- FILA 4: Foto (preview si hay rutaFotoCancha) + upload -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Foto de la cancha (actual)</label>
+
+                    <!-- preview: si matchDTO.rutaFotoCancha contiene el nombre/ ruta relativa -->
+                    <div th:if="${matchDTO.rutaFotoCancha != null}">
+                        <img th:src="@{/uploads/{r}(r=${matchDTO.rutaFotoCancha})}" class="img-fluid rounded mb-2" alt="Foto actual de la cancha">
+                    </div>
+
+                    <!-- fallback visual si no hay ruta -->
+                    <div th:if="${matchDTO.rutaFotoCancha == null}">
+                        <img th:src="@{/images/default.jpg}" class="img-fluid rounded mb-2" alt="Foto por defecto">
+                    </div>
+
+                    <label for="fotoCancha" class="form-label mt-2">Subir nueva foto (opcional)</label>
+                    <input type="file" id="fotoCancha" th:field="*{fotoCancha}" class="form-control">
+                    <!-- ruta interna editable/readonly si la necesitás para debug -->
+                    <input type="text" th:field="*{rutaFotoCancha}" class="form-control mt-2" readonly placeholder="Ruta interna (solo info)">
+                </div>
+
+                <!-- FILA 4 derecha: goles iniciales y observaciones (opcionales) -->
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="golesEquipoA" class="form-label">Goles Equipo A (inicio)</label>
+                        <input type="number" id="golesEquipoA" th:field="*{golesEquipoA}" min="0" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label for="golesEquipoB" class="form-label">Goles Equipo B (inicio)</label>
+                        <input type="number" id="golesEquipoB" th:field="*{golesEquipoB}" min="0" class="form-control">
+                    </div>
+                    <div>
+                        <label for="observaciones" class="form-label">Observaciones generales</label>
+                        <textarea id="observaciones" th:field="*{observaciones}" rows="5" class="form-control"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILA 5: Equipos anidados (equipoA, equipoB) -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">Equipo A</h5>
+                            <div class="mb-2">
+                                <label for="equipoA_nombre" class="form-label">Nombre</label>
+                                <input type="text" id="equipoA_nombre" th:field="*{equipoA.nombre}" class="form-control" required>
+                                <div class="invalid-feedback" th:errors="*{equipoA.nombre}"></div>
+                            </div>
+                            <div>
+                                <label for="equipoA_obs" class="form-label">Observaciones</label>
+                                <input type="text" id="equipoA_obs" th:field="*{equipoA.observacionesTeam}" class="form-control">
+                                <div class="invalid-feedback" th:errors="*{equipoA.observacionesTeam}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">Equipo B</h5>
+                            <div class="mb-2">
+                                <label for="equipoB_nombre" class="form-label">Nombre</label>
+                                <input type="text" id="equipoB_nombre" th:field="*{equipoB.nombre}" class="form-control" required>
+                                <div class="invalid-feedback" th:errors="*{equipoB.nombre}"></div>
+                            </div>
+                            <div>
+                                <label for="equipoB_obs" class="form-label">Observaciones</label>
+                                <input type="text" id="equipoB_obs" th:field="*{equipoB.observacionesTeam}" class="form-control">
+                                <div class="invalid-feedback" th:errors="*{equipoB.observacionesTeam}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOTONES -->
             <div class="text-center">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary me-2">
                     <i class="bi bi-save"></i> Guardar Cambios
                 </button>
-                <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
+                <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary">Cancelar</a>
             </div>
         </form>
     </div>
 </section>
+</body>
 </html>

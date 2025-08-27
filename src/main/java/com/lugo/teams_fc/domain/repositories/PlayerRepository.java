@@ -13,10 +13,10 @@ public interface PlayerRepository {
     void deleteById(Long id);
     Optional<Player> findByUserNameIgnoreCase(String username);
     boolean existsByUserNameIgnoreCase(String username);
-
     List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
             String username,
             String name,
             String lastName
     );
+
 }

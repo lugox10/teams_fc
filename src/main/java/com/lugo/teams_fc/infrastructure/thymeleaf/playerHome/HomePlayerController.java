@@ -105,7 +105,7 @@ public class HomePlayerController {
             RedirectAttributes redirectAttributes) {
 
         try {
-            playerServiceImpl.guardarFotoJugador(userDetails.getUsername(), archivo); // ✔️ método correcto
+            playerServiceImpl.guardarFotoJugador(userDetails.getUsername(), archivo);
             redirectAttributes.addFlashAttribute("success", "Foto actualizada correctamente");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error al subir la foto: " + e.getMessage());

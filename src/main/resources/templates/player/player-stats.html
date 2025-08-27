@@ -3,144 +3,169 @@
       th:replace="~{layout :: layout(~{'Estadísticas'}, ~{::section})}">
 <body>
 <section th:fragment="section">
-    <div class="container my-4">
+    <div class="container my-5">
 
-        <!-- Título -->
-        <h1 th:if="${stats != null and stats.userName != null}" class="mb-4 fw-bold text-center">
+        <!-- ===================== TÍTULO ===================== -->
+        <h1 th:if="${stats != null and stats.userName != null}"
+            class="mb-5 fw-bold text-center text-primary display-5">
             📊 Estadísticas de <span th:text="${stats.userName}">Jugador</span>
         </h1>
-        <h1 th:if="${stats == null or stats.userName == null}" class="mb-4 text-center text-danger fw-bold">
+        <h1 th:if="${stats == null or stats.userName == null}"
+            class="mb-5 text-center text-danger fw-bold display-6">
             Jugador sin estadísticas
         </h1>
 
-        <!-- Alerta si faltan datos personales -->
+        <!-- ===================== ALERTA DATOS PERSONALES ===================== -->
         <div th:if="${player != null and player.personalData != null and #strings.isEmpty(player.personalData.email)}"
-             class="alert alert-warning text-center">
-            Este jugador aún no ha completado sus datos personales.
+             class="alert alert-warning text-center shadow-sm fs-5">
+            ⚠️ Este jugador aún no ha completado sus datos personales.
         </div>
 
-        <!-- Datos personales -->
-        <div class="row mb-4" th:if="${player != null}">
-            <!-- Email -->
-            <div class="col-sm-5 fw-semibold text-muted">Email:</div>
-            <div class="col-sm-7"
-                 th:text="${player != null and player.personalData != null and player.personalData.email != null ? player.personalData.email : 'No registrado'}">-</div>
+        <!-- ===================== DASHBOARD PRINCIPAL ===================== -->
+        <div class="row g-4">
 
-            <!-- Teléfono -->
-            <div class="col-sm-5 fw-semibold text-muted">Teléfono:</div>
-            <div class="col-sm-7"
-                 th:text="${player != null and player.personalData != null and player.personalData.telefono != null ? player.personalData.telefono : 'No registrado'}">-</div>
-
-            <!-- Edad -->
-            <div class="col-sm-5 fw-semibold text-muted">Edad:</div>
-            <div class="col-sm-7"
-                 th:text="${player != null and player.personalData != null and player.personalData.edad != null ? player.personalData.edad : '0'}">-</div>
-
-            <!-- EPS -->
-            <div class="col-sm-5 fw-semibold text-muted">EPS:</div>
-            <div class="col-sm-7"
-                 th:text="${player != null and player.personalData != null and player.personalData.eps != null ? player.personalData.eps : 'No registrado'}">-</div>
-
-            <!-- Contacto de emergencia -->
-            <div class="col-sm-5 fw-semibold text-muted">Contacto de emergencia:</div>
-            <div class="col-sm-7"
-                 th:text="${player != null and player.personalData != null and player.personalData.telefonoEmergencia != null ? player.personalData.telefonoEmergencia : 'No registrado'}">-</div>
-        </div>
-
-        <!-- Foto del jugador -->
-        <div class="text-center mb-4">
-            <img th:if="${stats != null and stats.photo != null and !#strings.isEmpty(stats.photo)}"
-                 th:src="@{${stats.photo}}"
-                 class="rounded-circle shadow-sm border"
-                 style="width: 120px; height: 120px;"
-                 alt="Foto de perfil">
-            <img th:if="${stats == null or stats.photo == null or #strings.isEmpty(stats.photo)}"
-                 th:src="@{/images/uploadsteams/imagesteamsfc/ARIAS_foto.jpg}"
-                 class="rounded-circle shadow-sm border"
-                 style="width: 120px; height: 120px;"
-                 alt="Foto por defecto">
-        </div>
-
-        <!-- Estadísticas -->
-        <div class="row g-4" th:if="${stats != null}">
-            <!-- Resumen General -->
-            <div class="col-md-6">
+            <!-- Panel Izquierdo: Foto y Datos Personales -->
+            <div class="col-lg-4">
                 <div class="card shadow-sm border-0">
-                    <div class="card-header bg-light text-dark fw-bold">Resumen General</div>
-                    <div class="card-body">
-                        <ul class="list-group list-group-flush">
-                            <li class="list-group-item">Goles: <strong th:text="${stats.totalGoles}">0</strong></li>
-                            <li class="list-group-item">Asistencias: <strong th:text="${stats.totalAsistencias}">0</strong></li>
-                            <li class="list-group-item">Participaciones: <strong th:text="${stats.totalParticipaciones}">0</strong></li>
-                            <li class="list-group-item">Cancelaciones: <strong th:text="${stats.totalCancelaciones}">0</strong></li>
-                            <!-- Aquí agregamos cancelaciones -->
+                    <div class="card-body text-center">
+                        <img th:if="${stats?.photo != null and !#strings.isEmpty(stats.photo)}"
+                             th:src="@{${player.photo}}"
+                             class="rounded-circle shadow-sm border border-light mb-3"
+                             style="width: 150px; height: 150px;"
+                             alt="Foto de perfil">
+                        <img th:if="${stats?.photo == null or #strings.isEmpty(stats.photo)}"
+                             th:src="@{/images/ARIAS_foto.jpg}"
+                             class="rounded-circle shadow-sm border border-light mb-3"
+                             style="width: 150px; height: 150px;"
+                             alt="Foto por defecto">
+
+                        <h5 class="fw-bold mb-3">Información Personal</h5>
+                        <ul class="list-group list-group-flush text-start">
+                            <li class="list-group-item"><strong>Email:</strong> <span th:text="${player.personalData?.email ?: 'No registrado'}"></span></li>
+                            <li class="list-group-item"><strong>Teléfono:</strong> <span th:text="${player.personalData?.telefono ?: 'No registrado'}"></span></li>
+                            <li class="list-group-item"><strong>Edad:</strong> <span th:text="${player.personalData?.edad ?: '0'}"></span></li>
+                            <li class="list-group-item"><strong>EPS:</strong> <span th:text="${player.personalData?.eps ?: 'No registrado'}"></span></li>
+                            <li class="list-group-item"><strong>Contacto emergencia:</strong> <span th:text="${player.personalData?.telefonoEmergencia ?: 'No registrado'}"></span></li>
                         </ul>
-                        <div class="mt-4">
-                            <span class="fw-semibold">Posición más frecuente:</span>
-                            <div class="progress mt-1" style="height: 22px;">
-                                <div class="progress-bar bg-dark-subtle text-dark text-start px-2"
-                                     th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%' "
-                                     th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
+                    </div>
+                </div>
+
+                <!-- ===================== ADMIN: Confirmar / Cancelar ===================== -->
+                <div th:if="${#authorization.expression('hasRole(''ADMIN'')')}" class="mt-4 text-center">
+                    <!-- Confirmar participación -->
+                    <form th:if="${!estadoParticipacion.confirmado}" th:action="@{/web/admin/participacion/confirmar}" method="post" class="mb-2">
+                        <input type="hidden" name="userName" th:value="${player.userName}">
+                        <select name="posicion" class="form-select d-inline w-auto">
+                            <option th:each="pos : ${posicionesDisponibles}"
+                                    th:value="${pos.posicion}"
+                                    th:text="${pos.posicion + ' (' + (pos.total - pos.ocupados) + ' libres)'}"
+                                    th:disabled="${pos.ocupados >= pos.total}">
+                            </option>
+                        </select>
+                        <button type="submit" class="btn btn-success ms-2 fw-bold">✅ Confirmar</button>
+                    </form>
+                    <!-- Cancelar participación -->
+                    <form th:if="${estadoParticipacion.confirmado}" th:action="@{/web/admin/participacion/cancelar}" method="post">
+                        <input type="hidden" name="userName" th:value="${player.userName}">
+                        <button type="submit" class="btn btn-danger fw-bold">❌ Cancelar</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Panel Derecho: Estadísticas y Retroalimentación -->
+            <div class="col-lg-8">
+                <div class="row g-4">
+
+                    <!-- Resumen General -->
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-header bg-primary text-white fw-bold">Resumen General</div>
+                            <div class="card-body">
+                                <ul class="list-group list-group-flush mb-3">
+                                    <li class="list-group-item"><i class="bi bi-ball-futbol-fill text-danger me-2"></i>Goles: <strong th:text="${stats.totalGoles}">0</strong></li>
+                                    <li class="list-group-item"><i class="bi bi-hand-thumbs-up-fill text-success me-2"></i>Asistencias: <strong th:text="${stats.totalAsistencias}">0</strong></li>
+                                    <li class="list-group-item"><i class="bi bi-people-fill text-primary me-2"></i>Participaciones: <strong th:text="${stats.totalParticipaciones}">0</strong></li>
+                                    <li class="list-group-item"><i class="bi bi-x-circle-fill text-secondary me-2"></i>Cancelaciones: <strong th:text="${stats.totalCancelaciones}">0</strong></li>
+                                </ul>
+                                <div class="mt-2">
+                                    <span class="fw-semibold">Posición más frecuente:</span>
+                                    <div class="progress mt-1" style="height: 24px;">
+                                        <div class="progress-bar bg-primary text-white text-start px-2"
+                                             th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%' "
+                                             th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Promedios Globales -->
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-header bg-success text-white fw-bold">Promedios Globales</div>
+                            <div class="card-body">
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item"><strong>Goles/pj:</strong> <span th:text="${stats.promedioGlobalGoles}">0.0</span></li>
+                                    <li class="list-group-item"><strong>Asistencias/pj:</strong> <span th:text="${stats.promedioGlobalAsistencias}">0.0</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Últimos 5 Encuentros -->
+                    <div class="col-12">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-info text-white fw-bold">Últimos 5 Encuentros</div>
+                            <div class="card-body text-center">
+                                <div class="row text-center">
+                                    <div class="col">
+                                        <i class="bi bi-emoji-smile-fill fs-2 text-success"></i>
+                                        <div th:text="${stats.partidosRecientesConGol} + ' con gol'">0</div>
+                                    </div>
+                                    <div class="col">
+                                        <i class="bi bi-emoji-frown-fill fs-2 text-danger"></i>
+                                        <div th:text="${stats.partidosRecientesSinGoles} + ' sin gol'">0</div>
+                                    </div>
+                                    <div class="col">
+                                        <i class="bi bi-hand-thumbs-up-fill fs-2 text-primary"></i>
+                                        <div th:text="${stats.partidosRecientesConAsistencia} + ' con asistencia'">0</div>
+                                    </div>
+                                    <div class="col">
+                                        <i class="bi bi-hand-thumbs-down-fill fs-2 text-secondary"></i>
+                                        <div th:text="${stats.partidosRecientesSinAsistencias} + ' sin asistencia'">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Retroalimentación -->
+                    <div class="col-12">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-warning text-dark fw-bold">Retroalimentación</div>
+                            <div class="card-body">
+                                <p><strong>🔁 Racha de goles:</strong> <span th:text="${stats.mensajeRachaGoles}">Sin datos</span></p>
+                                <p><strong>🎩 Racha de asistencias:</strong> <span th:text="${stats.mensajeRachaAsistencias}">Sin datos</span></p>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
-            <!-- Promedios Globales -->
-            <div class="col-md-6">
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-light text-dark fw-bold">Promedios Globales</div>
-                    <div class="card-body">
-                        <ul class="list-group list-group-flush">
-                            <li class="list-group-item">Goles/pj: <strong th:text="${stats.promedioGlobalGoles}">0.0</strong></li>
-                            <li class="list-group-item">Asistencias/pj: <strong th:text="${stats.promedioGlobalAsistencias}">0.0</strong></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
         </div>
 
-
-        <!-- Últimos 5 Partidos -->
-        <div class="card shadow-sm mt-4 border-0" th:if="${stats != null}">
-            <div class="card-header bg-light text-dark fw-bold">Últimos 5 Encuentros</div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col">
-                        <i class="bi bi-emoji-smile-fill fs-2 text-success"></i>
-                        <div th:text="${stats.partidosRecientesConGol} + ' Encuentros con gol'">0</div>
-                    </div>
-                    <div class="col">
-                        <i class="bi bi-emoji-frown-fill fs-2 text-danger"></i>
-                        <div th:text="${stats.partidosRecientesSinGoles} + ' Encuentros sin gol'">0</div>
-                    </div>
-                    <div class="col">
-                        <i class="bi bi-hand-thumbs-up-fill fs-2 text-info"></i>
-                        <div th:text="${stats.partidosRecientesConAsistencia} + ' Encuentros con asistencia'">0</div>
-                    </div>
-                    <div class="col">
-                        <i class="bi bi-hand-thumbs-down-fill fs-2 text-secondary"></i>
-                        <div th:text="${stats.partidosRecientesSinAsistencias} + ' Encuentros sin asistencia'">0</div>
-                    </div>
-                </div>
-            </div>
+        <!-- ===================== BOTONES VOLVER ===================== -->
+        <div class="d-flex justify-content-between mt-5">
+            <a th:if="${#authorization.expression('hasRole(''PLAYER'')')}"
+               th:href="@{/web/player/perfil}"
+               class="btn btn-outline-primary fw-bold">← Volver al panel</a>
+            <a th:if="${#authorization.expression('hasRole(''ADMIN'')')}"
+               th:href="@{/web/admin/panel}"
+               class="btn btn-outline-secondary fw-bold">← Volver al panel</a>
         </div>
 
-        <!-- Retroalimentación -->
-        <div class="card shadow-sm mt-4 border-0" th:if="${stats != null}">
-            <div class="card-header bg-light text-dark fw-bold">Retroalimentación</div>
-            <div class="card-body">
-                <p><strong>🔁 Racha de goles:</strong> <span th:text="${stats.mensajeRachaGoles}">Sin datos</span></p>
-                <p><strong>🎩 Racha de asistencias:</strong> <span th:text="${stats.mensajeRachaAsistencias}">Sin datos</span></p>
-            </div>
-        </div>
-
-        <!-- Botón volver -->
-        <div class="text-end mt-3">
-            <a th:href="@{/web/player/perfil}" class="btn btn-outline-dark">← Volver al panel</a>
-        </div>
     </div>
 </section>
 </body>

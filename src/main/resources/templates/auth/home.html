@@ -7,8 +7,10 @@
 </head>
 
 <body>
+
 <section th:fragment="section">
     <div class="container my-5">
+
 
         <!-- ⚠️ No hay encuentro activo desde el controlador -->
         <div th:if="${param.sinEncuentro}"
@@ -22,15 +24,15 @@
             🧘‍♂️ Calma mostro, que pronto habrá recocha ⚽🔥
         </div>
 
-        <!-- 🎉 Encuentro actual -->
+
         <div th:if="${encuentro != null}" class="card shadow-sm mb-5 position-relative rounded overflow-hidden">
 
-            <!-- 📸 Foto de la cancha -->
+
             <img th:src="${encuentro.fotoCancha != null} ? @{${encuentro.fotoCancha}} : @{/images/default.jpg}"
                  class="img-fluid rounded-top"
                  alt="Foto de la cancha o por defecto" />
 
-            <!-- ℹ️ Info del encuentro superpuesta -->
+
             <div class="position-absolute top-0 start-0 w-100 h-100
                         bg-dark bg-opacity-50 text-white
                         d-flex flex-column justify-content-center align-items-center p-4">

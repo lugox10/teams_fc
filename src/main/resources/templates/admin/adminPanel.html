@@ -11,38 +11,42 @@
     <div class="container my-5">
 
         <h1 class="text-center mb-4 text-danger">⚙ Panel de Administración</h1>
-        <!-- 🎯 ENCUENTRO ACTIVO -->
-        <div th:if="${match != null}">
-            <div class="card shadow-sm mb-4 position-relative rounded overflow-hidden">
 
-                <!-- 🎯 ENCUENTRO ACTIVO -->
+        <!-- HERO CON TARJETA ENCIMA - MISMO PATRÓN QUE PLAYER HOME -->
+        <div class="position-relative rounded overflow-hidden shadow mb-5">
+            <p>Default test (debería verse la imagen debajo):</p>
+            <img class="img-fluid w-100"
+                 style="filter: brightness(85%); max-height: 500px; object-fit: cover;"
+                 th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
+                 alt="Foto de la cancha" loading="lazy">
+
+
+            <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
+                 style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
                 <div th:if="${match != null}">
-                    <div class="position-relative rounded overflow-hidden shadow mb-5">
-                        <!-- Foto de fondo -->
-                        <img th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
-                             class="img-fluid w-100"
-                             style="filter: brightness(65%); max-height: 500px; object-fit: cover;"
-                             alt="Foto de la cancha" />
-
-                        <!-- Info encima de la imagen -->
-                        <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
-                             style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
-                            <h3 class="fw-bold mb-3">⚙ Jornada Admin: <span th:text="${match.jornada}">J.</span></h3>
-                            <p>📅 <span th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">–</span></p>
-                            <p>📍 <span th:text="${match.ubicacion}">–</span></p>
-                            <p>⏰ <span th:text="${match.duracion}">–</span> min</p>
-                            <p>🌤️ <span th:text="${match.clima}">–</span></p>
-                            <p>👥 Confirmados: <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span></p>
-                            <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
-                                <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
-                            </a>
-                        </div>
-                    </div>
+                    <h3 class="fw-bold mb-3">⚙ Jornada Admin: <span th:text="${match.jornada}">J.</span></h3>
+                    <p>📅 <span th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">–</span></p>
+                    <p>📍 <span th:text="${match.ubicacion}">–</span></p>
+                    <p>⏰ <span th:text="${match.duracion}">–</span> min</p>
+                    <p>🌤️ <span th:text="${match.clima}">–</span></p>
+                    <p>👥 Confirmados: <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span></p>
+                    <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
+                        <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
+                    </a>
                 </div>
+                <div th:if="${match == null}">
+                    <h3 class="fw-bold mb-3">⚙ No hay encuentro activo</h3>
+                    <p>📅 No hay fecha programada</p>
+                    <p>📍 No hay ubicación definida</p>
+                    <a th:href="@{/web/adminHome/admin/crear-encuentro}" class="btn btn-outline-light mt-3">
+                        <i class="bi bi-plus-circle me-1"></i> Crear Nuevo Encuentro
+                    </a>
+                </div>
+            </div>
+        </div>
 
-                <!-- 🧾 Si NO hay foto, mostrar info en el body -->
-        <!-- ❌ SIN ENCUENTRO -->
-        <div th:if="${match == null}" class="alert alert-info text-center">
+        <!-- Sin encuentro (mensaje adicional) -->
+        <div th:if="${match == null}" class="alert alert-info text-center my-5">
             No hay encuentro activo actualmente.
         </div>
 
@@ -66,6 +70,20 @@
                th:href="@{/web/adminHome/admin/editar-encuentro}"
                class="btn btn-outline-secondary">✏️ Editar Encuentro</a>
         </div>
+        <!-- 🔍 BUSCADOR DE JUGADORES -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-search me-2"></i> Buscar jugador</h5>
+                <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2">
+                    <input type="text" name="userName" class="form-control"
+                           placeholder="Ingresa username o nombre..." required>
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> Buscar
+                    </button>
+                </form>
+            </div>
+        </div>
+
 
         <!-- 🧑‍💼 PARTICIPANTES -->
         <div class="card mt-4">

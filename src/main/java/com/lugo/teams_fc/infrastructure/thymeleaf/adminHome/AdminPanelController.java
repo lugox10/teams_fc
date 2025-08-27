@@ -49,37 +49,38 @@ public class AdminPanelController {
 
 
     @GetMapping("/panel")
-    public String adminDashboard(Model model,
-                                 @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public String adminDashboard(Model model, @AuthenticationPrincipal UserDetailsImpl userDetails) {
         Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
+        String fotoPath = null;
 
         if (optionalMatch.isPresent()) {
             Match match = optionalMatch.get();
             model.addAttribute("match", match);
 
-            String fotoPath = null;
-            if (match.getFotoCancha() != null && !match.getFotoCancha().isBlank()) {
+            if (match.getFotoCancha() != null
+                    && !match.getFotoCancha().isBlank()
+                    && !"null".equalsIgnoreCase(match.getFotoCancha())) {
                 fotoPath = "/uploads/" + match.getFotoCancha();
             }
-            model.addAttribute("fotoCanchapath", fotoPath);
 
-            List<JugadorParaRegistroDTO> jugadoresConfirmados =
-                    matchService.listarConfirmadosDelEncuentroActual();
-            model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
-
+            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
         } else {
             model.addAttribute("match", null);
-            model.addAttribute("fotoCanchapath", null);
             model.addAttribute("jugadoresConfirmados", Collections.emptyList());
         }
 
-        model.addAttribute("jugadores", playerService.findAll());
+        // <-- LA CLAVE: siempre agregar fotoCanchapath aunque sea null
+        model.addAttribute("fotoCanchapath", fotoPath);
 
-        PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
-        model.addAttribute("usuarioActual", admin);
+        model.addAttribute("jugadores", playerService.findAll());
+        model.addAttribute("usuarioActual", playerService.findByUsername(userDetails.getUsername()));
 
         return "admin/adminPanel";
     }
+
+
+
+
 
     @GetMapping ("/encuentros")
     public String listarEncuentros (@RequestParam (required = false) String desde, @RequestParam (required = false) String hasta, Model model) {

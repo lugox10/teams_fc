@@ -1,11 +1,11 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
-import com.lugo.teams_fc.application.dto.PersonalDataDTO;
-import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.dto.PlayerStatsDTO;
+import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.application.service.PlayerStatsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -19,11 +19,11 @@ public class PlayerStatsWebController {
 
     private final PlayerStatsService statsService;
     private final PlayerService playerService;
+    private final ParticipationService participationService;
 
-
+    // ===================== BÚSQUEDA =====================
     @GetMapping("/buscar")
     public String buscarStats(@RequestParam(name = "userName") String username, Model model) {
-        // Evitar errores con nulos o strings vacíos
         if (username == null || username.trim().isEmpty()) {
             model.addAttribute("resultados", List.of());
             model.addAttribute("query", "");
@@ -34,7 +34,6 @@ public class PlayerStatsWebController {
         try {
             resultados = playerService.searchByUsernameOrNameOrLastName(username.trim());
         } catch (Exception e) {
-            // Si algo falla en la búsqueda, devolvemos lista vacía
             resultados = List.of();
         }
 
@@ -48,61 +47,63 @@ public class PlayerStatsWebController {
         return "player/busqueda";
     }
 
-
-
     @GetMapping("/busqueda")
     public String mostrarBuscador(Model model) {
-        List<PlayerDTO> jugadores = playerService.findAll(); // asumiendo que esto trae username, name, lastName
+        List<PlayerDTO> jugadores = playerService.findAll();
         model.addAttribute("jugadores", jugadores);
         return "player/buscador";
     }
 
-
+    // ===================== RANKINGS =====================
     @GetMapping("/ranking/goleadores")
     public String rankingGoleadores(Model model) {
         model.addAttribute("ranking", statsService.obtenerRankingPorGoles());
-        return "player/ranking-goleadores"; // -> src/main/resources/templates/stats/ranking-goleadores.html
+        return "player/ranking-goleadores";
     }
 
     @GetMapping("/ranking/asistencias")
     public String rankingAsistencias(Model model) {
         model.addAttribute("ranking", statsService.obtenerRankingPorAsistencias());
-        return "player/ranking-asistencias"; // -> src/main/resources/templates/stats/ranking-asistencias.html
+        return "player/ranking-asistencias";
     }
 
+    // ===================== ESTADÍSTICAS DE JUGADOR =====================
     @GetMapping("/{username}")
-    public String verEstadisticasJugador(@PathVariable String username, Model model) {
-
-        // 1) Buscar jugador primero
-        PlayerDTO player;
-        try {
-            player = playerService.findByUsername(username);
-        } catch (Exception e) {
-            model.addAttribute("error", "No se encontró ningún jugador con el username: " + username);
-            return "player/player-stats"; // mostramos vista con mensaje pero sin stats
+    public String verEstadisticasJugador(@PathVariable String username,
+                                         Authentication auth,
+                                         Model model) {
+        // 1. Buscar jugador
+        PlayerDTO player = playerService.findByUsername(username);
+        if (player == null) {
+            // Si el jugador no existe, redirigimos a la búsqueda
+            model.addAttribute("error", "Jugador no encontrado: " + username);
+            return "player/busqueda";
         }
-
-        // 🔐 Evitar nullPointer en vista
         if (player.getPersonalData() == null) {
             player.setPersonalData(new PersonalDataDTO());
         }
 
-        // 2) Intentar cargar stats
+        // 2. Buscar estadísticas con control de error
         PlayerStatsDTO stats;
         try {
             stats = statsService.obtenerStatsPorUsername(username);
         } catch (Exception e) {
+            // Si el servicio lanza error, devolvemos un DTO vacío
             stats = new PlayerStatsDTO();
-            model.addAttribute("warning", "El jugador “" + username + "” aún no tiene estadísticas registradas.");
         }
 
-        // 3) Cargar en modelo
+        // 3. Estado de participación
+        ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(username);
+        List<PositionDisponibilidadDTO> posicionesDisponibles =
+                participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
+
+        // 4. Agregar al modelo
         model.addAttribute("player", player);
         model.addAttribute("stats", stats);
+        model.addAttribute("estadoParticipacion", estado);
+        model.addAttribute("posicionesDisponibles", posicionesDisponibles);
 
         return "player/player-stats";
     }
-
-
 
 }

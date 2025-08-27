@@ -8,9 +8,9 @@ import java.util.Optional;
 
 public interface DataPlayerRepository extends JpaRepository<Player, Long> {
 
-    Optional<Player> findByUserName(String userName);
+    Optional<Player> findByUserNameIgnoreCase(String userName);
 
-    boolean existsByUserName(String userName);
+    boolean existsByUserNameIgnoreCase(String userName);
 
     List<Player> findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
             String userName,
