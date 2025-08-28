@@ -1,3 +1,4 @@
+/* ================= Hero y QR ================= */
 .hero-container {
     position: relative;
     width: 100%;
@@ -26,4 +27,48 @@
     z-index: 10;
     max-width: 90%;
     width: 500px;
+}
+
+.admin-hero-qr img {
+    width: 150px;
+    height: auto;
+    border-radius: 0.4rem;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.admin-hero-qr img.qr-hover:hover {
+    transform: scale(1.5);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+}
+
+/* ================= Botones top ================= */
+.btn-glow {
+    position: relative;
+    transition: all 0.3s ease;
+    border: none;
+    font-weight: bold;
+}
+
+.btn-glow.btn-glow-active {
+    box-shadow: 0 0 15px rgba(255, 193, 7, 0.8), 0 0 30px rgba(255, 193, 7, 0.6);
+    transform: scale(1.05);
+}
+
+/* Rebote para iconos */
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-8px); }
+    60% { transform: translateY(-4px); }
+}
+
+.animate-bounce {
+    animation: bounce 0.6s;
+}
+
+/* Glass card para modals y bloques */
+.glass-card {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(8px);
+    border-radius: 0.8rem;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
 }

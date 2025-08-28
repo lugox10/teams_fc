@@ -1,0 +1,139 @@
+/* ===================== HERO ADMIN ===================== */
+/* (tu bloque existente — puedes dejarlo tal cual; lo copio por conveniencia) */
+.admin-hero {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+.admin-hero img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(75%);
+}
+.admin-hero-info {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  color: #fff;
+  text-align: center;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1rem;
+  width: min(92%, 820px);
+  min-width: 240px;
+  max-width: 880px;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+}
+.admin-hero-info h3 { margin: 0 0 .5rem 0; font-weight: 700; font-size: 1.4rem; }
+.admin-hero-info p { margin: .3rem 0; font-size: 0.95rem; }
+
+/* Mantengo tu .admin-hero-qr existente para compatibilidad */
+.admin-hero-qr { display: inline-block; margin-top: .8rem; }
+.admin-hero-qr img { max-width: 120px; max-height: 120px; border-radius: .4rem; display: block; }
+.qr-hover {
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.qr-hover:hover {
+    transform: scale(1.4);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+
+/* ===================== QR ADMIN (compacto / responsive) ===================== */
+/* Añadir al final para que tenga prioridad sobre reglas anteriores */
+.admin-qr-block {
+  background-color: rgba(0,0,0,0.05);
+  min-width: 180px;        /* compacto en desktop */
+  padding: 1rem;
+  border-radius: .5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* Imagen QR compacta (usa esta clase en el <img>) */
+.admin-qr-img {
+  width: 140px;            /* tamaño base más pequeño */
+  max-width: 100%;
+  height: auto;
+  border-radius: .4rem;
+  transition: transform .25s ease, box-shadow .25s ease;
+  display: block;
+  margin: 0 auto .5rem;
+}
+.admin-qr-img:hover {
+  transform: scale(1.25);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.15);
+}
+
+/* Título más discreto */
+.admin-qr-block .qr-title {
+  display: inline-block;
+  padding: .2rem .6rem;
+  border-radius: .5rem;
+  background-color: rgba(0,0,0,0.45);
+  margin-bottom: .25rem;
+  font-size: .95rem;
+  color: #fff;
+}
+
+/* Form upload compacto */
+.admin-qr-block .qr-upload-form {
+  display: flex;
+  justify-content: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: .25rem;
+  width: 100%;
+}
+
+/* Ajustes: inputs más pequeños dentro del form */
+.admin-qr-block .qr-upload-form .form-control {
+  width: auto;
+  min-width: 90px;
+  max-width: 160px;
+  height: calc(1.5em + .5rem + 2px);
+}
+
+/* ===================== Extras: badges / botones (opcional) ===================== */
+.btn-glow {
+  position: relative;
+  transition: all .25s ease;
+  font-weight: 700;
+}
+.btn-glow.btn-glow-active {
+  box-shadow: 0 0 12px rgba(255,193,7,.85);
+  transform: translateY(-2px);
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 992px) {
+  .admin-qr-block { min-width: 160px; padding: .75rem; }
+  .admin-qr-img { width: 130px; }
+}
+@media (max-width: 768px) {
+  .admin-hero { height: 60vh; }
+  .admin-qr-block { min-width: 140px; padding: .6rem; }
+  .admin-qr-img { width: 120px; }
+  .admin-hero-info { width: 92%; padding: 1rem; }
+}
+@media (max-width: 420px) {
+  .admin-hero { height: 50vh; }
+  .admin-hero-info { padding: .8rem; border-radius: .75rem; }
+  .admin-hero-info h3 { font-size: 1rem; }
+  .admin-qr-img { width: 100px; }
+}

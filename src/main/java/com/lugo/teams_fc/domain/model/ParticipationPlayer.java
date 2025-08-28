@@ -44,5 +44,16 @@ public class ParticipationPlayer {
     @JoinColumn(name = "equipo_id", nullable = false)
     @JsonBackReference
     private Team equipo;
+
+    // ParticipationPlayer.java
+    @Column(name = "pago_inmediato")
+    private boolean pagoInmediato;
+
+    @Column(name = "pagara_despues")
+    private boolean pagaraDespues;
+
+    @Column(name = "pago_confirmado")
+    private boolean confirmadoPorAdmin;
+
 }
 

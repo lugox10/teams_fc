@@ -24,7 +24,7 @@ public class MatchWebController {
     }
 
     @GetMapping("/rango")
-    public String listarPorRango(@RequestParam String inicio, @RequestParam String fin, Model model) {
+    public String listarMatchPorRangoFecha(@RequestParam String inicio, @RequestParam String fin, Model model) {
         model.addAttribute("lista", matchService.obtenerEncuentrosEntreFechas(LocalDate.parse(inicio), LocalDate.parse(fin)));
         return "player/lista";
     }

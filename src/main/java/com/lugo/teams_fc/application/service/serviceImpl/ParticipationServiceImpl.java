@@ -92,6 +92,11 @@ public class ParticipationServiceImpl implements ParticipationService {
     }
 
     @Override
+    public boolean hayEncuentroActivo () {
+        return false;
+    }
+
+    @Override
     public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual() {
         Match encuentro = validarEncuentroActivo();
 

@@ -28,27 +28,66 @@
             <div class="col-lg-4">
                 <div class="card shadow-sm border-0">
                     <div class="card-body text-center">
-                        <img th:if="${stats?.photo != null and !#strings.isEmpty(stats.photo)}"
+                        <img th:if="${stats != null and stats.photo != null and !#strings.isEmpty(stats.photo)}"
                              th:src="@{${player.photo}}"
                              class="rounded-circle shadow-sm border border-light mb-3"
                              style="width: 150px; height: 150px;"
                              alt="Foto de perfil">
-                        <img th:if="${stats?.photo == null or #strings.isEmpty(stats.photo)}"
+
+                        <img th:if="${stats == null or stats.photo == null or #strings.isEmpty(stats.photo)}"
                              th:src="@{/images/ARIAS_foto.jpg}"
                              class="rounded-circle shadow-sm border border-light mb-3"
                              style="width: 150px; height: 150px;"
                              alt="Foto por defecto">
 
+
                         <h5 class="fw-bold mb-3">Información Personal</h5>
                         <ul class="list-group list-group-flush text-start">
-                            <li class="list-group-item"><strong>Email:</strong> <span th:text="${player.personalData?.email ?: 'No registrado'}"></span></li>
-                            <li class="list-group-item"><strong>Teléfono:</strong> <span th:text="${player.personalData?.telefono ?: 'No registrado'}"></span></li>
-                            <li class="list-group-item"><strong>Edad:</strong> <span th:text="${player.personalData?.edad ?: '0'}"></span></li>
-                            <li class="list-group-item"><strong>EPS:</strong> <span th:text="${player.personalData?.eps ?: 'No registrado'}"></span></li>
-                            <li class="list-group-item"><strong>Contacto emergencia:</strong> <span th:text="${player.personalData?.telefonoEmergencia ?: 'No registrado'}"></span></li>
+                            <li class="list-group-item">
+                                <strong>Email:</strong>
+                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.email)
+                        ? player.personalData.email
+                        : 'No registrado'}"></span>
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Teléfono:</strong>
+                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.telefono)
+                        ? player.personalData.telefono
+                        : 'No registrado'}"></span>
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Edad:</strong>
+                                <span th:text="${player != null and player.personalData != null and player.personalData.edad != null
+                        ? player.personalData.edad
+                        : 0}"></span>
+                            </li>
+                            <li class="list-group-item">
+                                <strong>EPS:</strong>
+                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.eps)
+                        ? player.personalData.eps
+                        : 'No registrado'}"></span>
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Contacto emergencia:</strong>
+                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.telefonoEmergencia)
+                        ? player.personalData.telefonoEmergencia
+                        : 'No registrado'}"></span>
+                            </li>
                         </ul>
+
                     </div>
+
+                    <!-- Bloque QR -->
+                    <div id="qrContainer" class="admin-hero-qr d-none mt-3 text-center">
+                        <img th:src="@{/images/qr.jpeg}" alt="Código QR"
+                             style="width: 150px; height: auto; border-radius: 0.4rem; transition: transform 0.3s;"
+                             class="qr-hover" />
+                    </div>
+                    <button id="toggleQrBtn" class="btn btn-sm btn-secondary mt-2">
+                        Mostrar QR
+                    </button>
                 </div>
+
 
                 <!-- ===================== ADMIN: Confirmar / Cancelar ===================== -->
                 <div th:if="${#authorization.expression('hasRole(''ADMIN'')')}" class="mt-4 text-center">
@@ -71,6 +110,8 @@
                     </form>
                 </div>
             </div>
+
+
 
             <!-- Panel Derecho: Estadísticas y Retroalimentación -->
             <div class="col-lg-8">

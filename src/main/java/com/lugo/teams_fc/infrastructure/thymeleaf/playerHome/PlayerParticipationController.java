@@ -29,20 +29,30 @@ public class PlayerParticipationController {
     private final ParticipationService participationService;
 
     /**
-     * Muestra el estado actual de la participación
+     * Verifica si hay un encuentro activo; si no, redirige a home con mensaje
      */
-    @GetMapping("/estado")
-    public String estadoParticipation(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
-        ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(user.getUsername());
-        model.addAttribute("estado", estado);
-        return "player/estado-participacion"; // Renombrar vista para que sea más explícita
+    private String redirectIfNoMatch(RedirectAttributes redirectAttributes) {
+        if (!participationService.hayEncuentroActivo()) {
+            redirectAttributes.addFlashAttribute("info", "No hay encuentro activo actualmente.");
+            return "redirect:/web/player/home";
+        }
+        return null;
     }
 
-    /**
-     * Muestra formulario de confirmación con posiciones disponibles
-     */
+    @GetMapping("/estado")
+    public String estadoParticipation(@AuthenticationPrincipal UserDetailsImpl user, Model model,
+                                      RedirectAttributes redirectAttributes) {
+        if (redirectIfNoMatch(redirectAttributes) != null) return redirectIfNoMatch(redirectAttributes);
+
+        var estado = participationService.obtenerEstadoDetalladoParticipacion(user.getUsername());
+        model.addAttribute("estado", estado);
+        return "player/estado-participacion";
+    }
+
     @GetMapping("/confirmar")
-    public String confirmarForm(Model model) {
+    public String confirmarForm(Model model, RedirectAttributes redirectAttributes) {
+        if (redirectIfNoMatch(redirectAttributes) != null) return redirectIfNoMatch(redirectAttributes);
+
         List<PositionDisponibilidadDTO> posicionesDisponibles =
                 participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
 
@@ -52,9 +62,6 @@ public class PlayerParticipationController {
         return "player/confirmar-participacion";
     }
 
-
-
-
     @PostMapping("/confirmar")
     public String procesarConfirmacion(
             @Valid @ModelAttribute("participacion") ParticipationConfirmationDTO participacionDto,
@@ -63,8 +70,12 @@ public class PlayerParticipationController {
             RedirectAttributes redirectAttributes,
             Model model) {
 
+        if (!participationService.hayEncuentroActivo()) {
+            redirectAttributes.addFlashAttribute("info", "No hay encuentro activo actualmente.");
+            return "redirect:/web/player/home";
+        }
+
         if (bindingResult.hasErrors()) {
-            // Si hay error, recargamos posiciones y volvemos a la vista para mostrar errores
             model.addAttribute("posicionesDisponibles", participationService.obtenerPosicionesDisponiblesDelEncuentroActual());
             model.addAttribute("usuario", user.getUsername());
             return "player/confirmar-participacion";
@@ -78,13 +89,18 @@ public class PlayerParticipationController {
             return "redirect:/web/player/participacion/confirmar";
         }
 
-        return "redirect:/web/player/home"; // o donde quieras llevar al usuario tras confirmar
+        return "redirect:/web/player/home";
     }
-
 
     @PostMapping("/cancelar")
     public String cancelarParticipacion(@AuthenticationPrincipal UserDetailsImpl user,
                                         RedirectAttributes redirectAttributes) {
+
+        if (!participationService.hayEncuentroActivo ()) {
+            redirectAttributes.addFlashAttribute("info", "No hay encuentro activo actualmente.");
+            return "redirect:/web/player/home";
+        }
+
         try {
             participationService.cancelarParticipacion(user.getUsername());
             redirectAttributes.addFlashAttribute("success", "Tu participación ha sido cancelada.");
@@ -93,8 +109,5 @@ public class PlayerParticipationController {
         }
         return "redirect:/web/player/home";
     }
-
-
-
-
 }
+

@@ -29,4 +29,5 @@ public interface MatchRepository {
     @Query ("SELECT m FROM Match m WHERE m.fecha = CURRENT_DATE")
     Optional<Match> findCurrentMatch ();
 
+    boolean existsById (Long matchId);
 }

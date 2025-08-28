@@ -51,13 +51,16 @@ public class JpaMatchRepository implements MatchRepository {
         dummy.setJornada("Sin jornada asignada");
         dummy.setFecha(LocalDate.now());
         dummy.setUbicacion("Pendiente de definir");
-        dummy.setDuracion(0);
-        dummy.setTipoDeCancha("Pendiente");
         dummy.setFotoCancha("/images/default.jpg");
         dummy.setObservaciones("No hay encuentro activo en este momento.");
         dummy.setEquipoA(null);
         dummy.setEquipoB(null);
         return Optional.of(dummy);
+    }
+
+    @Override
+    public boolean existsById (Long matchId) {
+        return false;
     }
 
 

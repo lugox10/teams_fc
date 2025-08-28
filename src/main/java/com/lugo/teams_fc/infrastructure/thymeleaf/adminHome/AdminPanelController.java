@@ -56,14 +56,23 @@ public class AdminPanelController {
         if (optionalMatch.isPresent()) {
             Match match = optionalMatch.get();
             model.addAttribute("match", match);
+            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
 
+            // === Aquí va la lógica robusta para construir fotoCanchapath ===
             if (match.getFotoCancha() != null
                     && !match.getFotoCancha().isBlank()
                     && !"null".equalsIgnoreCase(match.getFotoCancha())) {
-                fotoPath = "/uploads/" + match.getFotoCancha();
-            }
 
-            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
+                String raw = match.getFotoCancha().trim();
+
+                // Si ya es URL absoluta o empieza con slash, úsalo tal cual
+                if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/")) {
+                    fotoPath = raw;
+                } else {
+                    fotoPath = "/uploads/" + raw;
+                }
+            }
+            // =================================================================
         } else {
             model.addAttribute("match", null);
             model.addAttribute("jugadoresConfirmados", Collections.emptyList());
@@ -77,6 +86,7 @@ public class AdminPanelController {
 
         return "admin/adminPanel";
     }
+
 
 
 

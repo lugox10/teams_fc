@@ -26,5 +26,7 @@ public interface ParticipationService {
 
     // Estado detallado de participación
     ParticipationStatusDTO obtenerEstadoDetalladoParticipacion(String userName);
+
+    boolean hayEncuentroActivo ();
 }
 
