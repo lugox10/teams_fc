@@ -60,6 +60,8 @@ public class Match {
     private Integer golesEquipoA;
     private Integer golesEquipoB;
 
+    @Column(name = "qr_path")
+    private String qrPath; // ruta de la imagen QR
 
 
     @Transient

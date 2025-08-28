@@ -33,6 +33,18 @@
                     <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
                         <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
                     </a>
+
+                    <div th:if="${match != null}" class="mt-3 p-2 bg-dark bg-opacity-50 rounded">
+                        <h5 class="text-white">📲 Subir / Actualizar QR de Pago</h5>
+                        <img th:if="${match.qrPath != null}" th:src="@{${match.qrPath}}"
+                             alt="QR del pago" style="max-width: 150px; max-height: 150px; display:block; margin-bottom: 10px;"/>
+                        <form th:action="@{'/api/payments/' + ${match.id} + '/qr'}"
+                              method="post" enctype="multipart/form-data">
+                            <input type="file" name="file" accept="image/*" required/>
+                            <button type="submit" class="btn btn-warning btn-sm mt-1">Subir / Actualizar</button>
+                        </form>
+                    </div>
+
                 </div>
                 <div th:if="${match == null}">
                     <h3 class="fw-bold mb-3">⚙ No hay encuentro activo</h3>
@@ -84,7 +96,6 @@
             </div>
         </div>
 
-
         <!-- 🧑‍💼 PARTICIPANTES -->
         <div class="card mt-4">
             <div class="card-header bg-secondary text-white">Participantes del Encuentro</div>
@@ -98,21 +109,56 @@
                     </li>
                 </ul>
                 <div class="tab-content mt-3">
+                    <!-- Pestaña Confirmados con pagos y confirmaciones -->
                     <div class="tab-pane fade show active" id="confirmados">
-                        <table class="table table-striped">
-                            <thead><tr><th>UserName</th><th>Nombre</th><th>Posición</th></tr></thead>
+                        <table class="table table-striped align-middle">
+                            <thead>
+                            <tr>
+                                <th>UserName</th>
+                                <th>Nombre</th>
+                                <th>Posición</th>
+                                <th>Equipo</th>
+                                <th>Pago inmediato</th>
+                                <th>Pago después</th>
+                                <th>Confirmación Admin</th>
+                            </tr>
+                            </thead>
                             <tbody>
                             <tr th:each="j : ${jugadoresConfirmados}">
                                 <td th:text="${j.userName}">user</td>
                                 <td th:text="${j.nombreCompleto}">nombre</td>
                                 <td th:text="${j.posicionDeJuego}">posición</td>
+                                <td th:text="${j.equipo}">equipo</td>
+                                <!-- Pago inmediato -->
+                                <td>
+                                    <span th:if="${j.pagadoJugador}" class="badge bg-success">✅</span>
+                                    <span th:if="${!j.pagadoJugador && j.pagaraDespuesJugador}" class="badge bg-warning text-dark">⚠️</span>
+                                    <span th:if="${!j.pagadoJugador && !j.pagaraDespuesJugador}" class="badge bg-danger">❌</span>
+                                </td>
+                                <!-- Pago después -->
+                                <td>
+                                    <span th:if="${j.pagaraDespuesJugador}" class="badge bg-warning text-dark">⚠️</span>
+                                    <span th:if="${!j.pagaraDespuesJugador}" class="badge bg-danger">❌</span>
+                                </td>
+                                <!-- Confirmación Admin -->
+                                <td>
+                                    <span th:if="${j.confirmadoPorAdmin}" class="text-success fw-bold">✔️</span>
+                                    <span th:if="${!j.confirmadoPorAdmin}" class="text-muted fw-bold">❌</span>
+                                </td>
                             </tr>
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Pestaña Todos los Registrados (sin cambios) -->
                     <div class="tab-pane fade" id="todos">
                         <table class="table table-hover">
-                            <thead><tr><th>UserName</th><th>Nombre</th></tr></thead>
+                            <thead>
+                            <tr>
+                                <th>UserName</th>
+                                <th>Nombre</th>
+                            </tr>
+                            </thead>
                             <tbody>
                             <tr th:each="p : ${jugadores}">
                                 <td th:text="${p.userName}">user</td>
@@ -124,6 +170,7 @@
                 </div>
             </div>
         </div>
+
 
         <!-- 📝 MODAL: Registrar Estadísticas -->
         <div th:if="${match != null}" class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
