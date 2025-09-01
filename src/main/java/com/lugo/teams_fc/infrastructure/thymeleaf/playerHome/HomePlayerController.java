@@ -6,9 +6,12 @@ import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.application.service.PlayerStatsService;
 import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
+import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -26,19 +29,27 @@ import java.util.Optional;
 @RequestMapping("/web/player")
 public class HomePlayerController {
 
+    private static final long NO_MATCH_ID = -1L;
+    private static final Logger logger = LoggerFactory.getLogger(HomePlayerController.class);
     private final PlayerServiceImpl playerServiceImpl;
     private final PlayerService playerService;
     private final PlayerStatsService statsService;
     private final MatchService matchService;
     private final ParticipationService participationService;
+    private final PaymentService paymentService; // <- nueva dependencia
 
-    public HomePlayerController(PlayerServiceImpl playerServiceImpl, PlayerService playerService, PlayerStatsService statsService,
-                                MatchService matchService, ParticipationService participationService) {
+    public HomePlayerController(PlayerServiceImpl playerServiceImpl,
+                                PlayerService playerService,
+                                PlayerStatsService statsService,
+                                MatchService matchService,
+                                ParticipationService participationService,
+                                PaymentService paymentService) { // inyectar
         this.playerServiceImpl = playerServiceImpl;
         this.playerService = playerService;
         this.statsService = statsService;
         this.matchService = matchService;
         this.participationService = participationService;
+        this.paymentService = paymentService;
     }
 
 
@@ -58,43 +69,80 @@ public class HomePlayerController {
             List<JugadorParaRegistroDTO> jugadoresConfirmados = matchService.listarConfirmadosDelEncuentroActual();
             model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
 
-            // Posiciones disponibles (✅ REUTILIZADO)
+            // Posiciones disponibles
             List<PositionDisponibilidadDTO> posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
             model.addAttribute("posicionesDisponibles", posicionesDisponibles);
 
-            // Totales pre-cálculo
+            // Totales
             int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
             int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
-
             model.addAttribute("totalCupos", totalCupos);
             model.addAttribute("totalOcupados", totalOcupados);
 
-            // 👇 Acá viene tu bloque mágico del "semáforo"
+            // Semáforo
             int porcentajeOcupados = totalCupos > 0 ? (int) ((totalOcupados * 100.0) / totalCupos) : 0;
-
-            String ocupacionNivel;
-            if (porcentajeOcupados < 50) {
-                ocupacionNivel = "success"; // 🟢
-            } else if (porcentajeOcupados < 80) {
-                ocupacionNivel = "warning"; // 🟡
-            } else {
-                ocupacionNivel = "danger"; // 🔴
-            }
-
+            String ocupacionNivel = porcentajeOcupados < 50 ? "success" : porcentajeOcupados < 80 ? "warning" : "danger";
             model.addAttribute("ocupacionNivel", ocupacionNivel);
 
+            // --- PROTECCIÓN: solo llamar al paymentService si match.getId() != null
+            MatchPaymentDTO matchPayment = null;
+            if (match.getId() != null) {
+                try {
+                    matchPayment = paymentService.getPaymentStatus(match.getId());
+                } catch (Exception e) {
+                    // loguear y crear uno vacío para no romper la UI
+                    logger.warn("No se pudo obtener MatchPaymentDTO para matchId {}: {}", match.getId(), e.getMessage());
+                    matchPayment = new MatchPaymentDTO();
+                    matchPayment.setMatchId(match.getId());
+                    matchPayment.setJugadores(Collections.emptyList());
+                }
+            } else {
+                // match existe pero no tiene id persistido
+                logger.warn("Match obtenido sin id (match no persistido). Se omite llamada a paymentService.");
+                matchPayment = new MatchPaymentDTO();
+                matchPayment.setMatchId(NO_MATCH_ID);
+                matchPayment.setJugadores(Collections.emptyList());
+            }
+            model.addAttribute("matchPayment", matchPayment);
+
+            // --- Buscar el estado de pago del usuario logueado (miPago)
+            MatchPaymentDTO.PlayerPaymentDTO miPago = null;
+            if (matchPayment.getJugadores() != null) {
+                for (MatchPaymentDTO.PlayerPaymentDTO p : matchPayment.getJugadores()) {
+                    if (p.getUsername() != null && p.getUsername().equalsIgnoreCase(user.getUsername())) {
+                        miPago = p;
+                        break;
+                    }
+                }
+            }
+            model.addAttribute("miPago", miPago);
+
         } else {
+            // No hay encuentro: valores por defecto seguros
             model.addAttribute("match", null);
             model.addAttribute("jugadoresConfirmados", Collections.emptyList());
             model.addAttribute("posicionesDisponibles", Collections.emptyList());
             model.addAttribute("totalCupos", 0);
             model.addAttribute("totalOcupados", 0);
-            model.addAttribute("ocupacionNivel", "secondary"); // ⚫ por si no hay match
+            model.addAttribute("ocupacionNivel", "secondary");
+
+            // agregar matchPayment vacío con id señal -1 para que Thymeleaf no rompa
+            MatchPaymentDTO matchPayment = new MatchPaymentDTO();
+            matchPayment.setMatchId(NO_MATCH_ID);
+            matchPayment.setJugadores(Collections.emptyList());
+            model.addAttribute("matchPayment", matchPayment);
+
+            model.addAttribute("miPago", null);
+        }
+
+        try {
+            model.addAttribute("stats", statsService.obtenerStatsPorUsername(user.getUsername()));
+        } catch (Exception e) {
+            model.addAttribute("stats", new PlayerStatsDTO());
         }
 
         return "player/home-player";
     }
-
 
 
 

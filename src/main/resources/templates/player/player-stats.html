@@ -24,21 +24,23 @@
         <!-- ===================== DASHBOARD PRINCIPAL ===================== -->
         <div class="row g-4">
 
-            <!-- Panel Izquierdo: Foto y Datos Personales -->
             <div class="col-lg-4">
                 <div class="card shadow-sm border-0">
                     <div class="card-body text-center">
+
                         <img th:if="${stats != null and stats.photo != null and !#strings.isEmpty(stats.photo)}"
-                             th:src="@{${player.photo}}"
+                             th:src="@{${stats.photo}}"
                              class="rounded-circle shadow-sm border border-light mb-3"
                              style="width: 150px; height: 150px;"
                              alt="Foto de perfil">
 
-                        <img th:if="${stats == null or stats.photo == null or #strings.isEmpty(stats.photo)}"
+
+                        <img th:if="${stats == null or stats.jugador == null or stats.jugador.photo == null or #strings.isEmpty(stats.jugador.photo)}"
                              th:src="@{/images/ARIAS_foto.jpg}"
                              class="rounded-circle shadow-sm border border-light mb-3"
                              style="width: 150px; height: 150px;"
                              alt="Foto por defecto">
+
 
 
                         <h5 class="fw-bold mb-3">Información Personal</h5>
@@ -81,7 +83,7 @@
                     <div id="qrContainer" class="admin-hero-qr d-none mt-3 text-center">
                         <img th:src="@{/images/qr.jpeg}" alt="Código QR"
                              style="width: 150px; height: auto; border-radius: 0.4rem; transition: transform 0.3s;"
-                             class="qr-hover" />
+                             class="qr-hover"/>
                     </div>
                     <button id="toggleQrBtn" class="btn btn-sm btn-secondary mt-2">
                         Mostrar QR
@@ -92,8 +94,9 @@
                 <!-- ===================== ADMIN: Confirmar / Cancelar ===================== -->
                 <div th:if="${#authorization.expression('hasRole(''ADMIN'')')}" class="mt-4 text-center">
                     <!-- Confirmar participación -->
-                    <form th:if="${!estadoParticipacion.confirmado}" th:action="@{/web/admin/participacion/confirmar}" method="post" class="mb-2">
-                        <input type="hidden" name="userName" th:value="${player.userName}">
+                    <form th:if="${estadoParticipacion != null and !estadoParticipacion.confirmado}"
+                          th:action="@{/web/admin/participacion/confirmar}" method="post" class="mb-2">
+                        <input type="hidden" name="userName" th:value="${player != null ? player.userName : ''}">
                         <select name="posicion" class="form-select d-inline w-auto">
                             <option th:each="pos : ${posicionesDisponibles}"
                                     th:value="${pos.posicion}"
@@ -104,13 +107,15 @@
                         <button type="submit" class="btn btn-success ms-2 fw-bold">✅ Confirmar</button>
                     </form>
                     <!-- Cancelar participación -->
-                    <form th:if="${estadoParticipacion.confirmado}" th:action="@{/web/admin/participacion/cancelar}" method="post">
-                        <input type="hidden" name="userName" th:value="${player.userName}">
+                    <form th:if="${estadoParticipacion != null and estadoParticipacion.confirmado}"
+                          th:action="@{/web/admin/participacion/cancelar}" method="post">
+
+                        <input type="hidden" name="userName" th:value="${player != null ? player.userName : ''}">
+
                         <button type="submit" class="btn btn-danger fw-bold">❌ Cancelar</button>
                     </form>
                 </div>
             </div>
-
 
 
             <!-- Panel Derecho: Estadísticas y Retroalimentación -->
@@ -123,10 +128,15 @@
                             <div class="card-header bg-primary text-white fw-bold">Resumen General</div>
                             <div class="card-body">
                                 <ul class="list-group list-group-flush mb-3">
-                                    <li class="list-group-item"><i class="bi bi-ball-futbol-fill text-danger me-2"></i>Goles: <strong th:text="${stats.totalGoles}">0</strong></li>
-                                    <li class="list-group-item"><i class="bi bi-hand-thumbs-up-fill text-success me-2"></i>Asistencias: <strong th:text="${stats.totalAsistencias}">0</strong></li>
-                                    <li class="list-group-item"><i class="bi bi-people-fill text-primary me-2"></i>Participaciones: <strong th:text="${stats.totalParticipaciones}">0</strong></li>
-                                    <li class="list-group-item"><i class="bi bi-x-circle-fill text-secondary me-2"></i>Cancelaciones: <strong th:text="${stats.totalCancelaciones}">0</strong></li>
+                                    <li class="list-group-item"><i class="bi bi-ball-futbol-fill text-danger me-2"></i>Goles:
+                                        <strong th:text="${stats.totalGoles}">0</strong></li>
+                                    <li class="list-group-item"><i
+                                            class="bi bi-hand-thumbs-up-fill text-success me-2"></i>Asistencias: <strong
+                                            th:text="${stats.totalAsistencias}">0</strong></li>
+                                    <li class="list-group-item"><i class="bi bi-people-fill text-primary me-2"></i>Participaciones:
+                                        <strong th:text="${stats.totalParticipaciones}">0</strong></li>
+                                    <li class="list-group-item"><i class="bi bi-x-circle-fill text-secondary me-2"></i>Cancelaciones:
+                                        <strong th:text="${stats.totalCancelaciones}">0</strong></li>
                                 </ul>
                                 <div class="mt-2">
                                     <span class="fw-semibold">Posición más frecuente:</span>
@@ -147,8 +157,10 @@
                             <div class="card-header bg-success text-white fw-bold">Promedios Globales</div>
                             <div class="card-body">
                                 <ul class="list-group list-group-flush">
-                                    <li class="list-group-item"><strong>Goles/pj:</strong> <span th:text="${stats.promedioGlobalGoles}">0.0</span></li>
-                                    <li class="list-group-item"><strong>Asistencias/pj:</strong> <span th:text="${stats.promedioGlobalAsistencias}">0.0</span></li>
+                                    <li class="list-group-item"><strong>Goles/pj:</strong> <span
+                                            th:text="${stats.promedioGlobalGoles}">0.0</span></li>
+                                    <li class="list-group-item"><strong>Asistencias/pj:</strong> <span
+                                            th:text="${stats.promedioGlobalAsistencias}">0.0</span></li>
                                 </ul>
                             </div>
                         </div>
@@ -170,11 +182,13 @@
                                     </div>
                                     <div class="col">
                                         <i class="bi bi-hand-thumbs-up-fill fs-2 text-primary"></i>
-                                        <div th:text="${stats.partidosRecientesConAsistencia} + ' con asistencia'">0</div>
+                                        <div th:text="${stats.partidosRecientesConAsistencia} + ' con asistencia'">0
+                                        </div>
                                     </div>
                                     <div class="col">
                                         <i class="bi bi-hand-thumbs-down-fill fs-2 text-secondary"></i>
-                                        <div th:text="${stats.partidosRecientesSinAsistencias} + ' sin asistencia'">0</div>
+                                        <div th:text="${stats.partidosRecientesSinAsistencias} + ' sin asistencia'">0
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -186,8 +200,10 @@
                         <div class="card shadow-sm border-0">
                             <div class="card-header bg-warning text-dark fw-bold">Retroalimentación</div>
                             <div class="card-body">
-                                <p><strong>🔁 Racha de goles:</strong> <span th:text="${stats.mensajeRachaGoles}">Sin datos</span></p>
-                                <p><strong>🎩 Racha de asistencias:</strong> <span th:text="${stats.mensajeRachaAsistencias}">Sin datos</span></p>
+                                <p><strong>🔁 Racha de goles:</strong> <span th:text="${stats.mensajeRachaGoles}">Sin datos</span>
+                                </p>
+                                <p><strong>🎩 Racha de asistencias:</strong> <span
+                                        th:text="${stats.mensajeRachaAsistencias}">Sin datos</span></p>
                             </div>
                         </div>
                     </div>

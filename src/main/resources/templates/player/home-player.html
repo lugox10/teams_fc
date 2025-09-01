@@ -19,11 +19,14 @@
              style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
             <h1 class="display-6 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">5</span></h1>
             <p><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${match.ubicacion}">UPB</span></p>
-            <p><i class="bi bi-calendar-event-fill me-1"></i> <span th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">20/08/2025</span></p>
-            <p><i class="bi bi-clock-fill me-1"></i> <span th:text="${#temporals.format(match.fecha, 'HH:mm')}">19:51</span></p>
+            <p><i class="bi bi-calendar-event-fill me-1"></i> <span
+                    th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">20/08/2025</span></p>
+            <p><i class="bi bi-clock-fill me-1"></i> <span
+                    th:text="${#temporals.format(match.fecha, 'HH:mm')}">19:51</span></p>
             <p><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}">60</span> min</p>
             <p><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">Sintética</span></p>
-            <p><i class="bi bi-check-circle-fill text-success me-1"></i> <strong th:text="${match.estado}">ACTIVO</strong></p>
+            <p><i class="bi bi-check-circle-fill text-success me-1"></i> <strong
+                    th:text="${match.estado}">ACTIVO</strong></p>
             <p>👥 Confirmados:
                 <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span>
             </p>
@@ -44,62 +47,80 @@
              style="background-color: rgba(0,0,0,0.05);">
 
             <!-- QR + Botones: 40% -->
+            <!-- ===================== PAGO DEL PARTIDO (HERO) ===================== -->
             <div class="text-center d-flex flex-column align-items-center gap-3 flex-shrink-0" style="flex: 0 0 40%;">
                 <p class="mb-3 fw-bold text-black">📲 Pago del partido:</p>
 
-                <!-- Imagen QR (30% más grande) -->
-                <img th:src="${match.qrPath != null} ? @{${match.qrPath}} : @{/images/qr.jpeg}"
-                     alt="QR de pago"
-                     class="rounded border shadow-sm"
-                     style="width: 100%; max-width: 200px; height: auto; transition: transform 0.3s;"
-                     onmouseover="this.style.transform='scale(2)'"
-                     onmouseout="this.style.transform='scale(1)'" />
+                <!-- Si no hay matchPayment o no hay match, evitamos mostrar formularios -->
+                <div th:if="${matchPayment != null and matchPayment.matchId != -1}">
 
-                <div th:if="${match != null}" class="d-flex flex-column gap-2 w-100">
+                    <!-- Si existe info de pago del usuario (miPago) mostramos su estado -->
+                    <div th:if="${miPago != null}">
+                        <!-- Ya pagó -->
+                        <span th:if="${miPago.pagoInmediato}"
+                              class="badge bg-success fs-6 px-3 py-2">💳 Ya pagaste</span>
 
-                    <!-- Botón de pago inmediato -->
-                    <a th:if="${participacion.pagoInmediato}"
-                       class="btn btn-success btn-lg fw-bold disabled">
-                        💳 Ya pagaste
-                    </a>
-                    <a th:if="${!participacion.pagoInmediato}"
-                       th:href="@{/web/player/pago/{id}(id=${match.id})}"
-                       class="btn btn-primary btn-lg fw-bold">
-                        💳 Ya pagué
-                    </a>
+                        <!-- Eligió pagar después -->
+                        <span th:if="${miPago.pagaraDespues and !miPago.pagoInmediato}"
+                              class="badge bg-warning text-dark fs-6 px-3 py-2">
+                ⏳ Has decidido pagar después
+            </span>
 
-                    <!-- Botón Pagar después -->
-                    <form th:if="${!participacion.pagoInmediato}"
-                          th:action="@{/web/player/participacion/confirmar}"
-                          th:object="${participacion}"
-                          method="post">
-                        <input type="hidden" th:field="*{posicion}" />
-                        <button type="submit" class="btn btn-outline-warning btn-lg">
-                            ⏳ Pagar Después
-                        </button>
-                    </form>
+                        <!-- Si no pagó ni decidió, le dejamos las opciones -->
+                        <div th:if="${!miPago.pagoInmediato and !miPago.pagaraDespues}"
+                             class="d-flex flex-column gap-2">
+                            <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                                  method="post" class="w-100 d-grid">
+                                <input type="hidden" name="pagoInmediato" value="true"/>
+                                <input type="hidden" name="pagaraDespues" value="false"/>
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="btn btn-primary btn-lg fw-bold">💳 Ya pagué</button>
+                            </form>
 
-                    <!-- Mensaje si ya eligió pagar después -->
-                    <span th:if="${participacion.pagaraDespues}" class="badge bg-warning text-dark">
-        ⏳ Has decidido pagar después
-    </span>
+                            <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                                  method="post" class="w-100 d-grid">
+                                <input type="hidden" name="pagoInmediato" value="false"/>
+                                <input type="hidden" name="pagaraDespues" value="true"/>
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagar Después</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Si no hay registro de pago (miPago == null), mostramos opciones para marcar pago -->
+                    <div th:unless="${miPago != null}" class="d-flex flex-column gap-2 w-100">
+                        <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                              method="post" class="w-100 d-grid">
+                            <input type="hidden" name="pagoInmediato" value="true"/>
+                            <input type="hidden" name="pagaraDespues" value="false"/>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold">💳 Ya pagué</button>
+                        </form>
+
+                        <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                              method="post" class="w-100 d-grid">
+                            <input type="hidden" name="pagoInmediato" value="false"/>
+                            <input type="hidden" name="pagaraDespues" value="true"/>
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagar Después</button>
+                        </form>
+                    </div>
+
                 </div>
 
-
-                <div th:if="${match == null}" class="alert alert-warning text-center">
-                    No hay encuentro activo. Los pagos y confirmaciones están deshabilitados.
+                <!-- Si no hay matchPayment (ej: ambiente sin datos) mostramos mensaje suave -->
+                <div th:unless="${matchPayment != null and matchPayment.matchId != -1}" class="alert alert-info w-100">
+                    No hay información de pago disponible por ahora.
                 </div>
-
             </div>
+
 
             <!-- Columna derecha: 60% (Buscador + Disponibilidad) -->
             <div class="d-flex flex-column gap-3 flex-grow-1" style="flex: 0 0 60%;">
-
-                <!-- Buscador de jugadores -->
                 <div class="card shadow-sm mb-3">
                     <div class="card-body d-flex flex-column">
                         <h5 class="card-title"><i class="bi bi-search me-2"></i> Buscar jugador</h5>
-                        <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2 flex-grow-1">
+                        <form th:action="@{/web/stats/busqueda}" method="get" class="d-flex gap-2 flex-grow-1">
                             <input type="text" name="userName" class="form-control"
                                    placeholder="Ingresa username o nombre..." required>
                             <button type="submit" class="btn btn-outline-primary">
@@ -127,96 +148,109 @@
     </div>
 
 
-
-
     <!-- CONFIRMAR PARTICIPACIÓN -->
-        <div class="row justify-content-center mt-4">
-            <div class="col-md-8">
-                <div class="card glass-card text-center p-4 border-success shadow-sm">
-                    <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
-                    <div class="d-grid gap-3">
-                        <!-- Botón que abre modal -->
-                        <button type="button" class="btn btn-success btn-lg fw-bold py-3 btn-glow" data-bs-toggle="modal" data-bs-target="#confirmarModal">
-                            <i class="bi bi-check-circle-fill me-2"></i> Confirmar Mi Participación
-                        </button>
+    <div class="row justify-content-center mt-4">
+        <div class="col-md-8">
+            <div class="card glass-card text-center p-4 border-success shadow-sm">
+                <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
+                <div class="d-grid gap-3">
+                    <!-- Botón que abre modal -->
+                    <button type="button" class="btn btn-success btn-lg fw-bold py-3 btn-glow" data-bs-toggle="modal"
+                            data-bs-target="#confirmarModal">
+                        <i class="bi bi-check-circle-fill me-2"></i> Confirmar Mi Participación
+                    </button>
 
-                        <!-- Modal -->
-                        <div class="modal fade" id="confirmarModal" tabindex="-1" aria-labelledby="confirmarModalLabel" aria-hidden="true">
-                            <div class="modal-dialog">
-                                <div class="modal-content glass-card p-4">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title" id="confirmarModalLabel">Confirmar Participación</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <!-- Modal -->
+                    <div class="modal fade" id="confirmarModal" tabindex="-1" aria-labelledby="confirmarModalLabel"
+                         aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content glass-card p-4">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="confirmarModalLabel">Confirmar Participación</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                            aria-label="Cerrar"></button>
+                                </div>
+                                <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}"
+                                      th:object="${participacion}" method="post">
+                                    <div class="modal-body">
+                                        <label for="posicionSelect" class="form-label">Elegí tu posición:</label>
+                                        <select id="posicionSelect" class="form-select" th:field="*{posicion}" required>
+                                            <option value="" disabled selected>-- Seleccioná una posición --</option>
+                                            <option th:each="pos : ${posicionesDisponibles}" th:value="${pos.posicion}"
+                                                    th:text="${pos.posicion}"></option>
+                                        </select>
+
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('posicion')}"
+                                             th:errors="*{posicion}"></div>
+
+                                        <!-- Mensajes de validación locales -->
+                                        <div class="invalid-feedback">
+                                            Por favor elegí una posición.
+                                        </div>
+
+                                        <div id="formMessage" class="mt-3"></div>
                                     </div>
-                                    <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}" th:object="${participacion}" method="post">
-                                        <div class="modal-body">
-                                            <label for="posicionSelect" class="form-label">Elegí tu posición:</label>
-                                            <select id="posicionSelect" class="form-select" th:field="*{posicion}" required>
-                                                <option value="" disabled selected>-- Seleccioná una posición --</option>
-                                                <option th:each="pos : ${posicionesDisponibles}" th:value="${pos.posicion}" th:text="${pos.posicion}"></option>
-                                            </select>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar
+                                        </button>
+                                        <button type="submit" class="btn btn-success">Confirmar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
 
-                                            <div class="invalid-feedback" th:if="${#fields.hasErrors('posicion')}" th:errors="*{posicion}"></div>
+                    <!-- Cancelar participación -->
+                    <button type="button" class="btn btn-danger btn-lg fw-bold py-3" data-bs-toggle="modal"
+                            data-bs-target="#cancelarModal">
+                        <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
+                    </button>
 
-                                            <!-- Mensajes de validación locales -->
-                                            <div class="invalid-feedback">
-                                                Por favor elegí una posición.
-                                            </div>
-
-                                            <div id="formMessage" class="mt-3"></div>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                                            <button type="submit" class="btn btn-success">Confirmar</button>
-                                        </div>
+                    <!-- Modal Cancelar -->
+                    <div class="modal fade" id="cancelarModal" tabindex="-1" aria-labelledby="cancelarModalLabel"
+                         aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content glass-card">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="cancelarModalLabel">Cancelar participación</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                            aria-label="Cerrar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>⚠️Mostro... pero de cara ¿Seguro que quieres cancelar tu participación?</p>
+                                    <p class="text-danger">pilas ps que igual te toca pagar la cancha, o consigue
+                                        reemplazo</p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar
+                                    </button>
+                                    <form th:action="@{/web/player/participacion/cancelar}" method="post"
+                                          id="formCancelarParticipacionSimple">
+                                        <button type="submit" class="btn btn-danger">Cancelar Participación Simple
+                                        </button>
                                     </form>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Cancelar participación -->
-                        <button type="button" class="btn btn-danger btn-lg fw-bold py-3" data-bs-toggle="modal" data-bs-target="#cancelarModal">
-                            <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
-                        </button>
-
-                        <!-- Modal Cancelar -->
-                        <div class="modal fade" id="cancelarModal" tabindex="-1" aria-labelledby="cancelarModalLabel" aria-hidden="true">
-                            <div class="modal-dialog">
-                                <div class="modal-content glass-card">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title" id="cancelarModalLabel">Cancelar participación</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <p>⚠️Mostro... pero de cara ¿Seguro que quieres cancelar tu participación?</p>
-                                        <p class="text-danger">pilas ps que igual te toca pagar la cancha, o consigue reemplazo</p>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                                        <form th:action="@{/web/player/participacion/cancelar}" method="post" id="formCancelarParticipacionSimple">
-                                            <button type="submit" class="btn btn-danger">Cancelar Participación Simple</button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Posiciones detalle toggle -->
-                        <button class="btn btn-outline-warning btn-lg"
-                                type="button"
-                                onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
-                            <i class="bi bi-list-ul me-1"></i> Ver posiciones disponibles
-                        </button>
                     </div>
+
+                    <!-- Posiciones detalle toggle -->
+                    <button class="btn btn-outline-warning btn-lg"
+                            type="button"
+                            onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
+                        <i class="bi bi-list-ul me-1"></i> Ver posiciones disponibles
+                    </button>
                 </div>
             </div>
         </div>
+    </div>
     </div>
 
     <!-- POSICIONES DETALLE -->
     <div id="posicionesDetalle" class="mt-3 d-none container">
         <ul class="list-group glass-card p-3" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
-            <li class="list-group-item d-flex justify-content-between align-items-center" th:each="pos : ${posicionesDisponibles}">
+            <li class="list-group-item d-flex justify-content-between align-items-center"
+                th:each="pos : ${posicionesDisponibles}">
                 <span th:text="${pos.posicion}">DELANTERO</span>
                 <span>
                     <span class="badge bg-danger me-1">Ocupados: <span th:text="${pos.ocupados}">0</span></span>
@@ -242,7 +276,8 @@
                             <a th:href="@{/web/player/stats}" class="btn btn-outline-warning btn-lg">
                                 <i class="bi bi-graph-up-arrow me-1"></i> Mis Estadísticas
                             </a>
-                            <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}" class="btn btn-outline-secondary btn-lg">
+                            <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
+                               class="btn btn-outline-secondary btn-lg">
                                 <i class="bi bi-calendar3 me-1"></i> Historial de Partidos
                             </a>
                         </div>

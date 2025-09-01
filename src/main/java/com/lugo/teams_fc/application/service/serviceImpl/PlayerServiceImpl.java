@@ -143,13 +143,9 @@ public class PlayerServiceImpl implements PlayerService {
                 throw new RuntimeException("Error al guardar la nueva foto", e);
             }
         }
-
         // 6) Guardo todos los cambios restantes
         playerRepository.save(player);
     }
-
-
-
 
     public List<PlayerDTO> findAll() {
         return playerRepository.findAll().stream()
@@ -177,15 +173,27 @@ public class PlayerServiceImpl implements PlayerService {
 
     @Override
     public List<PlayerDTO> searchByUsernameOrNameOrLastName(String query) {
-        List<Player> players = playerRepository.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
-                query, query, query
-        );
+        if (query == null || query.isBlank()) {
+            return List.of(); // evita NPE por query nulo o vacío
+        }
 
+        List<Player> players;
+        try {
+            players = playerRepository.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                    query, query, query
+            );
+        } catch (Exception e) {
+            // loguealo si querés
+            return List.of();
+        }
+
+        if (players == null || players.isEmpty()) return List.of();
 
         return players.stream()
-                .map(PlayerMapper::toDTO)
+                .map(PlayerMapper::toDTO) // o playerMapper::toDTO si usás instancia
                 .collect(Collectors.toList());
     }
+
 
 
 
