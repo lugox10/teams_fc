@@ -1,8 +1,10 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
+import com.lugo.teams_fc.application.dto.ParticipationStatusDTO;
 import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.application.dto.PlayerStatsDTO;
 import com.lugo.teams_fc.application.mapper.PlayerStatsMapper;
+import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerStatsService;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.PlayerStats;
@@ -11,6 +13,7 @@ import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -23,6 +26,7 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
     private final PlayerRepository playerRepo;
     private final ParticipationPlayerRepository participationRepo;
     private final PlayerStatsMapper mapper;
+    private final ParticipationService participationService; // <-- nueva dependencia
 
     @Override
     public PlayerStatsDTO obtenerStatsPorUsername(String username) {
@@ -43,7 +47,6 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
 
         // Formateo a dos decimales para mejor UX
         dto.setPorcentajeAsistencia(Math.round(porcentajeAsistencia * 100.0) / 100.0);
-
 
         // Promedios globales
         dto.setPromedioGlobalGoles(obtenerPromedioGolesGlobal());
@@ -80,8 +83,23 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
                 .findFirst()
                 .orElse("Sin racha destacada de asistencias."));
 
+        // ----------------------------
+        // -> Nuevo: poblar participationStatus dentro del DTO
+        // ----------------------------
+        try {
+            ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(username);
+            dto.setParticipationStatus(estado);
+        } catch (ResponseStatusException rse) {
+            // Cuando participationService lanza NOT_FOUND (no hay encuentro) u otros estados controlados
+            dto.setParticipationStatus(new ParticipationStatusDTO(false, null, null, null));
+        } catch (Exception ex) {
+            // Cualquier otro error no debe romper la respuesta
+            dto.setParticipationStatus(new ParticipationStatusDTO(false, null, null, null));
+        }
+
         return dto;
     }
+
 
 
     @Override
@@ -150,7 +168,4 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
 
         return frases;
     }
-
-
-
 }

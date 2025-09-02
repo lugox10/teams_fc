@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout(~{'Estadísticas'}, ~{::section})}">
+<head>
+    <link rel="stylesheet" th:href="@{/css/player-home.css}">
+    <link rel="stylesheet" th:href="@{/css/panel-admin.css}">
+</head>
+
+
 <body>
 <section th:fragment="section">
     <div class="container my-5">
@@ -28,19 +34,18 @@
                 <div class="card shadow-sm border-0">
                     <div class="card-body text-center">
 
-                        <img th:if="${stats != null and stats.photo != null and !#strings.isEmpty(stats.photo)}"
-                             th:src="@{${stats.photo}}"
+                        <img th:if="${player != null and player.photo != null and !#strings.isEmpty(player.photo)}"
+                             th:src="@{${player.photo}}"
                              class="rounded-circle shadow-sm border border-light mb-3"
                              style="width: 150px; height: 150px;"
                              alt="Foto de perfil">
 
 
-                        <img th:if="${stats == null or stats.jugador == null or stats.jugador.photo == null or #strings.isEmpty(stats.jugador.photo)}"
+                        <img th:if="${player == null or player.photo == null or #strings.isEmpty(player.photo)}"
                              th:src="@{/images/ARIAS_foto.jpg}"
                              class="rounded-circle shadow-sm border border-light mb-3"
                              style="width: 150px; height: 150px;"
                              alt="Foto por defecto">
-
 
 
                         <h5 class="fw-bold mb-3">Información Personal</h5>
@@ -114,6 +119,56 @@
 
                         <button type="submit" class="btn btn-danger fw-bold">❌ Cancelar</button>
                     </form>
+                </div>
+
+                <!-- === Bloque: Estado de participación=== -->
+                <div class="card mt-3 shadow-sm" th:if="${stats != null}">
+                    <div class="card-body">
+                        <h6 class="card-title mb-2">🔔 Estado en el encuentro actual</h6>
+
+                        <!-- Cuando el DTO existe -->
+                        <div th:if="${stats.participationStatus != null}">
+                            <div class="mb-2">
+                                   <span th:if="${stats.participationStatus.confirmado}"
+                                         class="badge bg-success me-2">
+                                         ✅ Confirmado
+                                   </span>
+                                <span th:unless="${stats.participationStatus.confirmado}"
+                                      class="badge bg-secondary me-2">
+                                                ⛔ No confirmado
+                                      </span>
+
+                                <!-- Encuentro ID  -->
+                                <small class="text-muted" th:if="${stats.participationStatus.encuentroId != null}">
+                                    Encuentro #<span th:text="${stats.participationStatus.encuentroId}">0</span>
+                                </small>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-sm-6 mb-1">
+                                    <strong>Equipo:</strong>
+                                    <span th:text="${stats.participationStatus.equipo ?: '—'}">—</span>
+                                </div>
+                                <div class="col-sm-6 mb-1">
+                                    <strong>Posición:</strong>
+                                    <span th:text="${stats.participationStatus.posicion != null ? stats.participationStatus.posicion : '—'}">—</span>
+                                </div>
+                            </div>
+
+                            <!-- Link al encuentro: ajustá la URL si tu ruta es distinta -->
+                            <div class="mt-2" th:if="${stats.participationStatus.encuentroId != null}">
+                                <a th:href="@{/web/admin/encuentro/{id}(id=${stats.participationStatus.encuentroId})}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Ver encuentro
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Cuando no hay info de participationStatus -->
+                        <div th:unless="${stats.participationStatus != null}">
+                            <small class="text-muted">No hay información de participación para este jugador.</small>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -208,22 +263,15 @@
                         </div>
                     </div>
 
+
                 </div>
             </div>
 
         </div>
 
         <!-- ===================== BOTONES VOLVER ===================== -->
-        <div class="d-flex justify-content-between mt-5">
-            <a th:if="${#authorization.expression('hasRole(''PLAYER'')')}"
-               th:href="@{/web/player/perfil}"
-               class="btn btn-outline-primary fw-bold">← Volver al panel</a>
-            <a th:if="${#authorization.expression('hasRole(''ADMIN'')')}"
-               th:href="@{/web/admin/panel}"
-               class="btn btn-outline-secondary fw-bold">← Volver al panel</a>
-        </div>
-
     </div>
+    <script th:src="@{/js/panel-admin.js}"></script>
 </section>
 </body>
 </html>

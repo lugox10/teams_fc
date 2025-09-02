@@ -4,6 +4,7 @@ import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+@Schema(description = "Estado actual de participación del jugador")
 @Getter
 @Setter
 @NoArgsConstructor

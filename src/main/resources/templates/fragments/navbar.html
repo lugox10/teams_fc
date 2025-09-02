@@ -22,7 +22,19 @@
             <div class="collapse navbar-collapse" id="mainNavbar">
                 <ul class="navbar-nav ms-auto align-items-center">
 
-                    <!-- 🔙 Botón Volver -->
+                    <!-- 🔙 Botón Atrás -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="javascript:history.back()">
+                            <i class="bi bi-arrow-left-circle me-1"></i> Atrás
+                        </a>
+                    </li>
+
+                    <!-- 🔍 Botón Buscar -->
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/web/stats/busqueda}">
+                            <i class="bi bi-search me-1"></i> Buscar
+                        </a>
+                    </li>
 
                     <!-- Invitado -->
                     <li class="nav-item" sec:authorize="!isAuthenticated()">
@@ -59,14 +71,13 @@
                             <span th:text="${#authentication.name}">Admin</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarAdmin">
-
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/editar-encuentro}">⚙ Editar encuentro</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}">📂 Historial de Cotejos</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/crear-encuentro}">➕ Crear Encuentro</a></li>
                         </ul>
                     </li>
 
-                    <!-- Logout con redirección condicional -->
+                    <!-- Logout -->
                     <li class="nav-item ms-2" sec:authorize="isAuthenticated()">
                         <form th:action="@{/logout}" method="post" class="d-inline">
                             <button class="btn btn-outline-light btn-sm" type="submit">
@@ -74,10 +85,8 @@
                             </button>
                         </form>
                     </li>
-
                 </ul>
             </div>
         </div>
     </nav>
 </div>
-

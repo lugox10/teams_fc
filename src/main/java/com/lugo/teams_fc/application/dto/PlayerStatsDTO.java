@@ -59,5 +59,5 @@ public class PlayerStatsDTO {
 
     @Schema(description = "Cantidad de cancelaciones de asistencia")
     private int totalCancelaciones;
-
+    private ParticipationStatusDTO participationStatus;
 }
