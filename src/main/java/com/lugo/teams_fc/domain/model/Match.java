@@ -4,16 +4,14 @@ package com.lugo.teams_fc.domain.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Entity
-@Table (name = "encuentros")
+@Table(name = "encuentros")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,60 +19,72 @@ import java.util.stream.Collectors;
 public class Match {
 
     @Id
-    @GeneratedValue (strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column (name = "fecha", nullable = false)
+    @Column(name = "fecha", nullable = false)
     private LocalDate fecha;
-    //falta la hpta hora del match  ahh....
-    @Column (name = "horaInicio", nullable = false)
-    private LocalTime horaInicio;//ok funciona
+
+    // mapeo a la columna real hora_inicio
+    @Column(name = "hora_inicio", nullable = false)
+    private LocalTime horaInicio;
 
     private String jornada;
     private String ubicacion;
+
+    @Column(name = "tipo_de_cancha")
     private String tipoDeCancha;
-    // la duracio ES en MINUTOS SI SO SI
+
+    @Column(name = "duracion", nullable = false)
     private int duracion;
+
     private String clima;
-    @Column (name = "foto_cancha")
-    private String fotoCancha; //
+
+    @Column(name = "foto_cancha")
+    private String fotoCancha;
 
     @Column(length = 1000)
-    private String observaciones; // Observaciones generales del match
+    private String observaciones;
 
-
-    @Enumerated (EnumType.STRING)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false)
     private EstadoEncuentro estado;
 
-    @OneToMany (mappedBy = "encuentro", cascade = CascadeType.ALL, orphanRemoval = true)
+
+    @OneToMany(mappedBy = "encuentro", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ParticipationPlayer> participaciones;
 
-    @ManyToOne (optional = true, cascade = CascadeType.ALL)//si algun dia quiero que se guarde un equipo por aparte debo quitar la cascada , esto solo si quiero ver historial  o estadisticasdel equipo
-    @JoinColumn (name = "equipo_a_id", nullable = true)
+    // Quité cascade = CascadeType.ALL — no queremos que borrar/guardar el Match persista o borre equipos automáticamente
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "equipo_a_id", nullable = true)
     private Team equipoA;
 
-    @ManyToOne (optional = true, cascade = CascadeType.ALL)
-    @JoinColumn (name = "equipo_b_id", nullable = true)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "equipo_b_id", nullable = true)
     private Team equipoB;
 
+    @Column(name = "goles_equipoa")
     private Integer golesEquipoA;
+
+    @Column(name = "goles_equipob")
     private Integer golesEquipoB;
 
     @Column(name = "qr_path")
-    private String qrPath; // ruta de la imagen QR
-
+    private String qrPath;
 
     @Transient
     @JsonIgnore
-    public List<Player> getJugadoresConfirmados () {
-        if (participaciones == null) return List.of ();
-        return participaciones.stream ().filter (ParticipationPlayer :: isAsistenciaConfirmada).map (ParticipationPlayer :: getJugador).collect (Collectors.toList ());
+    public List<Player> getJugadoresConfirmados() {
+        if (participaciones == null) return List.of();
+        return participaciones.stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .map(ParticipationPlayer::getJugador)
+                .collect(Collectors.toList());
     }
 
     @Transient
     @JsonIgnore
-    public int getCantidadJugadoresConfirmados () {
-        return getJugadoresConfirmados ().size ();
+    public int getCantidadJugadoresConfirmados() {
+        return getJugadoresConfirmados().size();
     }
-
 }

@@ -21,7 +21,7 @@ public class TeamDTO {
     // private String fotoEquipo; //para el futuro, si se quiere agregar una foto del equipo
 
     @Schema(description = "Cantidad de goles marcados por el equipo")
-    private int golesMarcados;
+    private int totalGoles;
 
     @Schema(description = "Cantidad de asistencias realizadas por el equipo")
     private int asistencias;

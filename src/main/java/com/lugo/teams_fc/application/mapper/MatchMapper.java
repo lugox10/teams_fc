@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.mapper;
 
 import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import com.lugo.teams_fc.domain.model.Team;
@@ -34,9 +35,10 @@ public class MatchMapper {
         match.setClima(dto.getClima());
         match.setFotoCancha(dto.getRutaFotoCancha());
         match.setObservaciones(dto.getObservaciones());
-        match.setEstado(dto.getEstado());
-        match.setGolesEquipoA(dto.getGolesEquipoA());
-        match.setGolesEquipoB(dto.getGolesEquipoB());
+        match.setEstado(dto.getEstado() != null ? dto.getEstado() : EstadoEncuentro.ACTUAL);
+        match.setGolesEquipoA(Optional.ofNullable(dto.getGolesEquipoA()).orElse(0));
+        match.setGolesEquipoB(Optional.ofNullable(dto.getGolesEquipoB()).orElse(0));
+
 
         // Mapear equipos usando TeamMapper
         if (dto.getEquipoA() != null) {
@@ -98,6 +100,7 @@ public class MatchMapper {
     // =======================
     // Lectura: Entity → DTO Detallado
     // =======================
+    // dentro de MatchMapper
     public MatchDetalleDTO toDetalleDTO(Match match, List<ParticipationPlayerDTO> jugadoresDTO) {
         if (match == null) return null;
 
@@ -116,17 +119,21 @@ public class MatchMapper {
         dto.setEquipoA(match.getEquipoA() != null ? teamMapper.toDTO(match.getEquipoA()) : null);
         dto.setEquipoB(match.getEquipoB() != null ? teamMapper.toDTO(match.getEquipoB()) : null);
 
-        dto.setGolesEquipoA(String.valueOf (Optional.ofNullable(match.getGolesEquipoA()).orElse(0)));
-        dto.setGolesEquipoB(String.valueOf (Optional.ofNullable(match.getGolesEquipoB()).orElse(0)));
+        dto.setGolesEquipoA(String.valueOf(Optional.ofNullable(match.getGolesEquipoA()).orElse(0)));
+        dto.setGolesEquipoB(String.valueOf(Optional.ofNullable(match.getGolesEquipoB()).orElse(0)));
 
-        // Jugadores confirmados
-        int confirmados = (int) jugadoresDTO.stream()
+        // ✔ Garantizar lista no-nula en el DTO
+        List<ParticipationPlayerDTO> jugadoresNoNulos = jugadoresDTO == null ? List.of() : jugadoresDTO;
+        dto.setJugadores(jugadoresNoNulos);
+
+        // Jugadores confirmados (usar lista ya saneada)
+        int confirmados = (int) jugadoresNoNulos.stream()
                 .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
                 .count();
         dto.setJugadoresConfirmados(confirmados);
 
         // Conteo por posición
-        Map<PlayingPosition, Long> conteo = jugadoresDTO.stream()
+        Map<PlayingPosition, Long> conteo = jugadoresNoNulos.stream()
                 .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
                 .collect(Collectors.groupingBy(
                         ParticipationPlayerDTO::getPosicionDeJuego,

@@ -28,9 +28,16 @@
         <div th:if="${encuentro != null}" class="card shadow-sm mb-5 position-relative rounded overflow-hidden">
 
 
-            <img th:src="${encuentro.fotoCancha != null} ? @{${encuentro.fotoCancha}} : @{/images/default.jpg}"
+            <img th:if="${fotoCanchapath != null}"
+                 th:src="@{${fotoCanchapath}}"
                  class="img-fluid rounded-top"
-                 alt="Foto de la cancha o por defecto" />
+                 alt="Foto de la cancha" />
+
+            <img th:if="${fotoCanchapath == null}"
+                 th:src="@{/images/default.jpg}"
+                 class="img-fluid rounded-top"
+                 alt="Foto por defecto" />
+
 
 
             <div class="position-absolute top-0 start-0 w-100 h-100
@@ -38,17 +45,17 @@
                         d-flex flex-column justify-content-center align-items-center p-4">
                 <h4 class="mb-3" th:text="'Encuentro actual: ' + ${encuentro.jornada}">Encuentro actual</h4>
                 <p><i class="bi bi-geo-alt-fill text-danger me-2"></i>
-                    <span th:text="${encuentro.ubicacion}">Ubicación</span></p>
+                    <span th:text="'Ubicación: ' + ${encuentro.ubicacion}">Ubicación</span></p>
                 <p><i class="bi bi-calendar-event-fill text-primary me-2"></i>
                     <span th:text="${#temporals.format(encuentro.fecha, 'dd/MM/yyyy')}">Fecha</span></p>
                 <p><i class="bi bi-clock-fill text-success me-2"></i>
-                    <span th:text="${#temporals.format(encuentro.horaInicio, 'HH:mm')}">Hora</span></p>
+                    <span th:text="'hora del encuentro: ' + ${#temporals.format(encuentro.horaInicio, 'HH:mm')}">Hora</span></p>
                 <p><i class="bi bi-stopwatch-fill text-warning me-2"></i>
                     <span th:text="${encuentro.duracion + ' min'}">Duración</span></p>
                 <p><i class="bi bi-grid-1x2-fill text-info me-2"></i>
-                    <span th:text="${encuentro.tipoDeCancha}">Tipo de cancha</span></p>
+                    <span th:text="'tipo de cancha: ' + ${encuentro.tipoDeCancha}">Tipo de cancha</span></p>
                 <p th:if="${encuentro.observaciones != null}" class="mt-2 fst-italic"
-                   th:text="'Obs: ' + ${encuentro.observaciones}"></p>
+                   th:text="'observaciones: ' + ${encuentro.observaciones}"></p>
                 <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
                     <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
                 </a>

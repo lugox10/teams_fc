@@ -26,11 +26,13 @@ public class SeeCurrentMeetingDTO {
     private String observaciones;
 
 
+
+
     @Data
     public static class EquipoDTO {
         private String nombre;
         private List<JugadorDTO> jugadores;
-        private int golesMarcados;
+        private int totalGoles;
         private int asistencias;
         private String observacionesTeam;
     }

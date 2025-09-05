@@ -37,7 +37,7 @@ public class MatchDTO {
     @Min(value = 30, message = "La duración mínima debe ser 30 minutos")
     private int duracion;
 
-    @NotBlank(message = "El clima no puede estar vacío")
+
     private String clima;
     private EstadoEncuentro estado;
 

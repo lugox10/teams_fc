@@ -21,6 +21,7 @@
               class="needs-validation"
               novalidate>
 
+            <!-- Jornada / Fecha / Hora -->
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label for="jornada" class="form-label">Jornada</label>
@@ -41,7 +42,7 @@
                 </div>
             </div>
 
-            <!-- Ubicación / Tipo / Duración / Clima -->
+            <!-- Ubicación / Tipo / Duración -->
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label for="ubicacion" class="form-label">Ubicación</label>
@@ -55,16 +56,10 @@
                     <div class="invalid-feedback" th:errors="*{tipoDeCancha}"></div>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-md-4">
                     <label for="duracion" class="form-label">Duración (min)</label>
                     <input type="number" id="duracion" th:field="*{duracion}" class="form-control" required min="30">
                     <div class="invalid-feedback" th:errors="*{duracion}"></div>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="clima" class="form-label">Clima</label>
-                    <input type="text" id="clima" th:field="*{clima}" class="form-control" required>
-                    <div class="invalid-feedback" th:errors="*{clima}"></div>
                 </div>
             </div>
 
@@ -75,16 +70,9 @@
                     <input type="file" id="fotoCancha" th:field="*{fotoCancha}" class="form-control">
                     <div class="form-text">Si subís una foto, reemplazará la imagen por defecto en el panel.</div>
                 </div>
-
-                <!-- Ruta guardada (solo por si querés mostrarla o debuggear) -->
-                <div class="col-md-6">
-                    <label for="rutaFotoCancha" class="form-label">Ruta foto (interna)</label>
-                    <input type="text" id="rutaFotoCancha" th:field="*{rutaFotoCancha}" class="form-control" readonly>
-                    <div class="form-text">Se rellenará al guardar (campo para información administrativa).</div>
-                </div>
             </div>
 
-            <!-- Equipos (estructura anidada: equipoA.nombre, equipoA.observacionesTeam, ...) -->
+            <!-- Equipos -->
             <div class="row mb-3">
                 <div class="col-md-6">
                     <div class="card mb-2">
@@ -123,7 +111,7 @@
                 </div>
             </div>
 
-            <!-- Observaciones generales y goles iniciales (opcionales) -->
+            <!-- Observaciones generales -->
             <div class="row mb-4">
                 <div class="col-md-12">
                     <label for="observaciones" class="form-label">Observaciones generales</label>
@@ -132,26 +120,7 @@
                 </div>
             </div>
 
-            <div class="row mb-4">
-                <div class="col-md-3">
-                    <label for="golesA" class="form-label">Goles Equipo A (inicio)</label>
-                    <input type="number" id="golesA" th:field="*{golesEquipoA}" class="form-control" min="0" value="0">
-                </div>
-                <div class="col-md-3">
-                    <label for="golesB" class="form-label">Goles Equipo B (inicio)</label>
-                    <input type="number" id="golesB" th:field="*{golesEquipoB}" class="form-control" min="0" value="0">
-                </div>
 
-                <!-- opcional: permitir al admin elegir estado (si querés) -->
-                <div class="col-md-6">
-                    <label for="estado" class="form-label">Estado del encuentro</label>
-                    <select id="estado" th:field="*{estado}" class="form-select">
-                        <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).ACTUAL}">ACTUAL</option>
-                        <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).FINALIZADO}">FINALIZADO</option>
-                        <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).CANCELADO}">CANCELADO</option>
-                    </select>
-                </div>
-            </div>
 
             <div class="text-center">
                 <button type="submit" class="btn btn-success">
