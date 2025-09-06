@@ -29,7 +29,7 @@ public class MatchPaymentDTO {
     public static class PlayerPaymentDTO {
 
         @Schema(description = "Username del jugador", example = "juan123")
-        private String username;
+        private String userName;
 
         @Schema(description = "Nombre completo del jugador", example = "Juan Pérez")
         private String nombreCompleto;

@@ -76,16 +76,16 @@
         }
 
         // ===================== ESTADÍSTICAS DE JUGADOR =====================
-        @GetMapping("/{username}")
-        public String verEstadisticasJugador(@PathVariable String username,
+        @GetMapping("/{usernName}")
+        public String verEstadisticasJugador(@PathVariable String userName,
                                              Authentication auth,
                                              Model model) {
             // 1. Buscar jugador
-            PlayerDTO player = playerService.findByUsername(username);
+            PlayerDTO player = playerService.findByUsername(userName);
             if (player == null) {
-                model.addAttribute("error", "Jugador no encontrado: " + username);
+                model.addAttribute("error", "Jugador no encontrado: " + userName);
                 model.addAttribute("resultados", List.of());
-                model.addAttribute("query", username);
+                model.addAttribute("query", userName);
                 return "player/busqueda";
             }
             if (player.getPersonalData() == null) {
@@ -95,7 +95,7 @@
             // 2. Buscar estadísticas con control de error
             PlayerStatsDTO stats;
             try {
-                stats = statsService.obtenerStatsPorUsername(username);
+                stats = statsService.obtenerStatsPorUsername(userName);
                 if (stats == null) stats = new PlayerStatsDTO();
             } catch (Exception e) {
                 // loguear si tenés logger
@@ -105,7 +105,7 @@
             // 3. Estado de participación (protegido)
             ParticipationStatusDTO estado = new ParticipationStatusDTO();
             try {
-                ParticipationStatusDTO tmp = participationService.obtenerEstadoDetalladoParticipacion(username);
+                ParticipationStatusDTO tmp = participationService.obtenerEstadoDetalladoParticipacion(userName);
                 if (tmp != null) estado = tmp;
             } catch (Exception e) {
                 // log.warn("No se pudo obtener estadoParticipacion para {}: {}", username, e.getMessage());

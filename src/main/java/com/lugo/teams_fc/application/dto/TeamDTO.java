@@ -5,8 +5,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
 import java.util.List;
+@Data
 
-@Builder
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,7 +21,7 @@ public class TeamDTO {
     // private String fotoEquipo; //para el futuro, si se quiere agregar una foto del equipo
 
     @Schema(description = "Cantidad de goles marcados por el equipo")
-    private int totalGoles;
+    private int totalGolesMarcados;
 
     @Schema(description = "Cantidad de asistencias realizadas por el equipo")
     private int asistencias;

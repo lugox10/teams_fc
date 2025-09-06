@@ -7,11 +7,14 @@ import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.application.service.TeamService;
+import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -21,6 +24,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
+import com.lugo.teams_fc.application.dto.MatchPaymentDTO.PlayerPaymentDTO;
+import java.lang.reflect.Method;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -33,20 +44,23 @@ import java.util.Optional;
 @RequestMapping ("web/adminHome/admin")
 public class AdminPanelController {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminPanelController.class);
     private final MatchService matchService;
     private final FileStorageService fileStorageService;
     private final PlayerService playerService;
     private final ParticipationService participationService;
     private final TeamService teamService;
     private final MatchMapper matchMapper;
+    private final PaymentService paymentService;
 
-    public AdminPanelController (MatchService matchService, FileStorageService fileStorageService, PlayerService playerService, ParticipationService participationService, TeamService teamService, MatchMapper matchMapper) {
+    public AdminPanelController (MatchService matchService, FileStorageService fileStorageService, PlayerService playerService, ParticipationService participationService, TeamService teamService, MatchMapper matchMapper, PaymentService paymentService) {
         this.matchService = matchService;
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
         this.participationService = participationService;
         this.teamService = teamService;
         this.matchMapper = matchMapper;
+        this.paymentService = paymentService;
     }
 
 
@@ -55,38 +69,146 @@ public class AdminPanelController {
         Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
         String fotoPath = null;
 
+        // Lista "view" que vamos a pasar al Thymeleaf
+        List<Map<String, Object>> jugadoresConfirmadosView = new ArrayList<>();
+
+        long countTotalConfirmados = 0;
+        long countPagadoInmediato = 0;
+        long countPagaraDespues = 0;
+        long countPendienteConfirmacion = 0;
+
         if (optionalMatch.isPresent()) {
             Match match = optionalMatch.get();
             model.addAttribute("match", match);
-            model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
 
-            // === Aquí va la lógica robusta para construir fotoCanchapath ===
+            // Construir fotoCanchapath (robusto)
             if (match.getFotoCancha() != null
                     && !match.getFotoCancha().isBlank()
                     && !"null".equalsIgnoreCase(match.getFotoCancha())) {
-
                 String raw = match.getFotoCancha().trim();
-
-                // Si ya es URL absoluta o empieza con slash, úsalo tal cual
                 if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/")) {
                     fotoPath = raw;
                 } else {
                     fotoPath = "/uploads/" + raw;
                 }
             }
-            // =================================================================
+
+            // 1) obtener lista de confirmados (puede ser DTO propio con posicion/equipo)
+            List<?> rawConfirmados = matchService.listarConfirmadosDelEncuentroActual();
+            if (rawConfirmados == null) rawConfirmados = Collections.emptyList();
+
+            // 2) obtener estado de pagos desde PaymentService (dto simple)
+            MatchPaymentDTO paymentDto = null;
+            try {
+                paymentDto = paymentService.getPaymentStatus(match.getId());
+            } catch (Exception e) {
+                paymentDto = null;
+                log.warn("No se pudo obtener MatchPaymentDTO para match {} : {}", match.getId(), e.getMessage());
+            }
+
+            Map<String, MatchPaymentDTO.PlayerPaymentDTO> paymentByUser = new HashMap<>();
+            if (paymentDto != null && paymentDto.getJugadores() != null) {
+                paymentByUser = paymentDto.getJugadores().stream()
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toMap(p -> Optional.ofNullable(p.getUserName()).orElse("").toLowerCase(),
+                                Function.identity(),
+                                (a, b) -> a));
+            }
+
+            // 3) fusionar: por cada elemento de rawConfirmados extraigo username, nombre, posicion, equipo
+            for (Object r : rawConfirmados) {
+                if (r == null) continue;
+                String username = extractString(r, "getUserName", "getUsername", "getUser");
+                String nombreCompleto = extractString(r, "getNombreCompleto", "getNombre", "getName");
+                String posicion = extractString(r, "getPosicionDeJuego", "getPosicion", "getPosition");
+                String equipo = extractString(r, "getEquipo", "getTeam", "getEquipoNombre");
+
+                if (username == null) username = ""; // evitar NPEs
+                String key = username.toLowerCase();
+
+                MatchPaymentDTO.PlayerPaymentDTO pay = paymentByUser.getOrDefault(key,
+                        MatchPaymentDTO.PlayerPaymentDTO.builder()
+                                .userName(username)
+                                .nombreCompleto(nombreCompleto)
+                                .pagoInmediato(false)
+                                .pagaraDespues(false)
+                                .confirmadoPorAdmin(false)
+                                .build());
+
+                Map<String, Object> row = new HashMap<>();
+                row.put("username", username);
+                row.put("nombreCompleto", nombreCompleto);
+                row.put("posicionDeJuego", posicion);
+                row.put("equipo", equipo);
+                row.put("pagoInmediato", pay.isPagoInmediato());
+                row.put("pagaraDespues", pay.isPagaraDespues());
+                row.put("confirmadoPorAdmin", pay.isConfirmadoPorAdmin());
+
+                jugadoresConfirmadosView.add(row);
+            }
+
+            // LIMITAR A 18 (si es necesario)
+            if (jugadoresConfirmadosView.size() > 18) {
+                jugadoresConfirmadosView = new ArrayList<>(jugadoresConfirmadosView.subList(0, 18));
+            }
+
+            // 4) conteos seguros a partir del paymentDto (si no existe, contamos desde la view)
+            if (paymentDto != null && paymentDto.getJugadores() != null) {
+                countTotalConfirmados = paymentDto.getJugadores().size();
+                countPagadoInmediato = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato).count();
+                countPagaraDespues = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues).count();
+                countPendienteConfirmacion = paymentDto.getJugadores().stream().filter(p -> !p.isConfirmadoPorAdmin()).count();
+            } else {
+                countTotalConfirmados = jugadoresConfirmadosView.size();
+                countPagadoInmediato = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagoInmediato"))).count();
+                countPagaraDespues = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagaraDespues"))).count();
+                countPendienteConfirmacion = jugadoresConfirmadosView.stream().filter(m -> !Boolean.TRUE.equals(m.get("confirmadoPorAdmin"))).count();
+            }
+
         } else {
             model.addAttribute("match", null);
-            model.addAttribute("jugadoresConfirmados", Collections.emptyList());
+            // lista vacía y counts quedarán en 0
         }
 
-        // <-- LA CLAVE: siempre agregar fotoCanchapath aunque sea null
+        // PASAR AL MODEL (todo en nombres fáciles para Thymeleaf)
+        // ... todo tu código de arriba
+
+// PASAR AL MODEL
+        model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
+        model.addAttribute("countTotalConfirmados", countTotalConfirmados);
+        model.addAttribute("countPagadoInmediato", countPagadoInmediato);
+        model.addAttribute("countPagaraDespues", countPagaraDespues);
+        model.addAttribute("countPendienteConfirmacion", countPendienteConfirmacion);
+
         model.addAttribute("fotoCanchapath", fotoPath);
+        model.addAttribute("cierreDTO", new EncuentroCierreDTO());
+        model.addAttribute("jugadoresParaRegistro", matchService.listarConfirmadosDelEncuentroActual());
 
         model.addAttribute("jugadores", playerService.findAll());
-        model.addAttribute("usuarioActual", playerService.findByUsername(userDetails.getUsername()));
+        PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
+        model.addAttribute("usuarioActual", admin);
 
         return "admin/adminPanel";
+    }
+
+        /**
+         * Helper reflection: intenta invocar varios getters y devuelve el valor como String (primer no-nulo).
+         */
+    private String extractString(Object obj, String... getters) {
+        if (obj == null) return null;
+        for (String g : getters) {
+            try {
+                Method m = obj.getClass().getMethod(g);
+                Object val = m.invoke(obj);
+                if (val != null) return String.valueOf(val);
+            } catch (NoSuchMethodException ignored) {
+                // siguiente getter candidato
+            } catch (Exception e) {
+                // no fallamos: intentamos siguiente getter
+                log.debug("extractString: fallo invocando {} en {}: {}", g, obj.getClass().getSimpleName(), e.getMessage());
+            }
+        }
+        return null;
     }
 
 

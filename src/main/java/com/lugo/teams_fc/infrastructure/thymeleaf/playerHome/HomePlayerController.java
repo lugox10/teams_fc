@@ -1,235 +1,242 @@
-package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
+    package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
-import com.lugo.teams_fc.application.dto.*;
-import com.lugo.teams_fc.application.service.MatchService;
-import com.lugo.teams_fc.application.service.ParticipationService;
-import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.application.service.PlayerStatsService;
-import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
-import com.lugo.teams_fc.domain.model.Match;
-import com.lugo.teams_fc.security.UserDetailsImpl;
-import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+    import com.lugo.teams_fc.application.dto.*;
+    import com.lugo.teams_fc.application.service.MatchService;
+    import com.lugo.teams_fc.application.service.ParticipationService;
+    import com.lugo.teams_fc.application.service.PlayerService;
+    import com.lugo.teams_fc.application.service.PlayerStatsService;
+    import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
+    import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
+    import com.lugo.teams_fc.domain.model.Match;
+    import com.lugo.teams_fc.security.UserDetailsImpl;
+    import jakarta.validation.Valid;
+    import org.slf4j.Logger;
+    import org.slf4j.LoggerFactory;
+    import org.springframework.security.core.annotation.AuthenticationPrincipal;
+    import org.springframework.security.core.userdetails.UserDetails;
+    import org.springframework.stereotype.Controller;
+    import org.springframework.ui.Model;
+    import org.springframework.validation.BindingResult;
+    import org.springframework.web.bind.annotation.*;
+    import org.springframework.web.multipart.MultipartFile;
+    import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+    import java.util.Collections;
+    import java.util.List;
+    import java.util.Optional;
 
-@Controller
-@RequestMapping("/web/player")
-public class HomePlayerController {
+    @Controller
+    @RequestMapping("/web/player")
+    public class HomePlayerController {
 
-    private static final long NO_MATCH_ID = -1L;
-    private static final Logger logger = LoggerFactory.getLogger(HomePlayerController.class);
-    private final PlayerServiceImpl playerServiceImpl;
-    private final PlayerService playerService;
-    private final PlayerStatsService statsService;
-    private final MatchService matchService;
-    private final ParticipationService participationService;
-    private final PaymentService paymentService; // <- nueva dependencia
+        private static final long NO_MATCH_ID = -1L;
+        private static final Logger logger = LoggerFactory.getLogger(HomePlayerController.class);
+        private final PlayerServiceImpl playerServiceImpl;
+        private final PlayerService playerService;
+        private final PlayerStatsService statsService;
+        private final MatchService matchService;
+        private final ParticipationService participationService;
+        private final PaymentService paymentService; // <- nueva dependencia
 
-    public HomePlayerController(PlayerServiceImpl playerServiceImpl,
-                                PlayerService playerService,
-                                PlayerStatsService statsService,
-                                MatchService matchService,
-                                ParticipationService participationService,
-                                PaymentService paymentService) { // inyectar
-        this.playerServiceImpl = playerServiceImpl;
-        this.playerService = playerService;
-        this.statsService = statsService;
-        this.matchService = matchService;
-        this.participationService = participationService;
-        this.paymentService = paymentService;
-    }
+        public HomePlayerController(PlayerServiceImpl playerServiceImpl,
+                                    PlayerService playerService,
+                                    PlayerStatsService statsService,
+                                    MatchService matchService,
+                                    ParticipationService participationService,
+                                    PaymentService paymentService) { // inyectar
+            this.playerServiceImpl = playerServiceImpl;
+            this.playerService = playerService;
+            this.statsService = statsService;
+            this.matchService = matchService;
+            this.participationService = participationService;
+            this.paymentService = paymentService;
+        }
 
 
-    @GetMapping("/home")
-    public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
-        model.addAttribute("username", user.getUsername());
-        model.addAttribute("rol", "JUGADOR");
-        model.addAttribute("player", playerService.findByUsername(user.getUsername()));
+        @GetMapping("/home")
+        public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
+            model.addAttribute("userName", user.getUsername());
+            model.addAttribute("rol", "JUGADOR");
+            model.addAttribute("player", playerService.findByUsername(user.getUsername()));
 
-        Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
+            Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
 
-        if (optionalMatch.isPresent()) {
-            Match match = optionalMatch.get();
-            model.addAttribute("match", match);
+            if (optionalMatch.isPresent()) {
+                Match match = optionalMatch.get();
+                model.addAttribute("match", match);
 
-            // Jugadores confirmados
-            List<JugadorParaRegistroDTO> jugadoresConfirmados = matchService.listarConfirmadosDelEncuentroActual();
-            model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
+                // Jugadores confirmados
+                List<JugadorParaRegistroDTO> jugadoresConfirmados = matchService.listarConfirmadosDelEncuentroActual();
+                model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
 
-            // Posiciones disponibles
-            List<PositionDisponibilidadDTO> posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
-            model.addAttribute("posicionesDisponibles", posicionesDisponibles);
+                // Posiciones disponibles
+                List<PositionDisponibilidadDTO> posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
+                model.addAttribute("posicionesDisponibles", posicionesDisponibles);
 
-            // Totales
-            int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
-            int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
-            model.addAttribute("totalCupos", totalCupos);
-            model.addAttribute("totalOcupados", totalOcupados);
+                // Totales
+                int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
+                int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
+                model.addAttribute("totalCupos", totalCupos);
+                model.addAttribute("totalOcupados", totalOcupados);
 
-            // Semáforo
-            int porcentajeOcupados = totalCupos > 0 ? (int) ((totalOcupados * 100.0) / totalCupos) : 0;
-            String ocupacionNivel = porcentajeOcupados < 50 ? "success" : porcentajeOcupados < 80 ? "warning" : "danger";
-            model.addAttribute("ocupacionNivel", ocupacionNivel);
+                // Semáforo
+                int porcentajeOcupados = totalCupos > 0 ? (int) ((totalOcupados * 100.0) / totalCupos) : 0;
+                String ocupacionNivel = porcentajeOcupados < 50 ? "success" : porcentajeOcupados < 80 ? "warning" : "danger";
+                model.addAttribute("ocupacionNivel", ocupacionNivel);
 
-            // --- PROTECCIÓN: solo llamar al paymentService si match.getId() != null
-            MatchPaymentDTO matchPayment = null;
-            if (match.getId() != null) {
-                try {
-                    matchPayment = paymentService.getPaymentStatus(match.getId());
-                } catch (Exception e) {
-                    // loguear y crear uno vacío para no romper la UI
-                    logger.warn("No se pudo obtener MatchPaymentDTO para matchId {}: {}", match.getId(), e.getMessage());
+                // --- PROTECCIÓN: solo llamar al paymentService si match.getId() != null
+                MatchPaymentDTO matchPayment = null;
+                if (match.getId() != null) {
+                    try {
+                        matchPayment = paymentService.getPaymentStatus(match.getId());
+                    } catch (Exception e) {
+                        // loguear y crear uno vacío para no romper la UI
+                        logger.warn("No se pudo obtener MatchPaymentDTO para matchId {}: {}", match.getId(), e.getMessage());
+                        matchPayment = new MatchPaymentDTO();
+                        matchPayment.setMatchId(match.getId());
+                        matchPayment.setJugadores(Collections.emptyList());
+                    }
+                } else {
+                    // match existe pero no tiene id persistido
+                    logger.warn("Match obtenido sin id (match no persistido). Se omite llamada a paymentService.");
                     matchPayment = new MatchPaymentDTO();
-                    matchPayment.setMatchId(match.getId());
+                    matchPayment.setMatchId(NO_MATCH_ID);
                     matchPayment.setJugadores(Collections.emptyList());
                 }
-            } else {
-                // match existe pero no tiene id persistido
-                logger.warn("Match obtenido sin id (match no persistido). Se omite llamada a paymentService.");
-                matchPayment = new MatchPaymentDTO();
-                matchPayment.setMatchId(NO_MATCH_ID);
-                matchPayment.setJugadores(Collections.emptyList());
-            }
-            model.addAttribute("matchPayment", matchPayment);
+                model.addAttribute("matchPayment", matchPayment);
 
-            // --- Buscar el estado de pago del usuario logueado (miPago)
-            MatchPaymentDTO.PlayerPaymentDTO miPago = null;
-            if (matchPayment.getJugadores() != null) {
-                for (MatchPaymentDTO.PlayerPaymentDTO p : matchPayment.getJugadores()) {
-                    if (p.getUsername() != null && p.getUsername().equalsIgnoreCase(user.getUsername())) {
-                        miPago = p;
-                        break;
+                // --- Buscar el estado de pago del usuario logueado (miPago)
+                MatchPaymentDTO.PlayerPaymentDTO miPago = null;
+                if (matchPayment.getJugadores() != null) {
+                    for (MatchPaymentDTO.PlayerPaymentDTO p : matchPayment.getJugadores()) {
+                        if (p.getUserName() != null && p.getUserName().equalsIgnoreCase(user.getUsername())) {
+                            miPago = p;
+                            break;
+                        }
                     }
                 }
+                model.addAttribute("miPago", miPago);
+
+            } else {
+                // No hay encuentro: valores por defecto seguros
+                model.addAttribute("match", null);
+                model.addAttribute("jugadoresConfirmados", Collections.emptyList());
+                model.addAttribute("posicionesDisponibles", Collections.emptyList());
+                model.addAttribute("totalCupos", 0);
+                model.addAttribute("totalOcupados", 0);
+                model.addAttribute("ocupacionNivel", "secondary");
+
+                // agregar matchPayment vacío con id señal -1 para que Thymeleaf no rompa
+                MatchPaymentDTO matchPayment = new MatchPaymentDTO();
+                matchPayment.setMatchId(NO_MATCH_ID);
+                matchPayment.setJugadores(Collections.emptyList());
+                model.addAttribute("matchPayment", matchPayment);
+
+                model.addAttribute("miPago", null);
             }
-            model.addAttribute("miPago", miPago);
 
-        } else {
-            // No hay encuentro: valores por defecto seguros
-            model.addAttribute("match", null);
-            model.addAttribute("jugadoresConfirmados", Collections.emptyList());
-            model.addAttribute("posicionesDisponibles", Collections.emptyList());
-            model.addAttribute("totalCupos", 0);
-            model.addAttribute("totalOcupados", 0);
-            model.addAttribute("ocupacionNivel", "secondary");
+            try {
+                PlayerStatsDTO stats = statsService.obtenerStatsPorUsername(user.getUsername());
 
-            // agregar matchPayment vacío con id señal -1 para que Thymeleaf no rompa
-            MatchPaymentDTO matchPayment = new MatchPaymentDTO();
-            matchPayment.setMatchId(NO_MATCH_ID);
-            matchPayment.setJugadores(Collections.emptyList());
-            model.addAttribute("matchPayment", matchPayment);
+                // 🟢 Aquí obtenemos el estado de participación del jugador
+                ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(user.getUsername());
+                stats.setParticipationStatus(estado);
 
-            model.addAttribute("miPago", null);
+                model.addAttribute("stats", stats);
+            } catch (Exception e) {
+                model.addAttribute("stats", new PlayerStatsDTO());
+            }
+
+
+            return "player/home-player";
         }
 
-        try {
-            model.addAttribute("stats", statsService.obtenerStatsPorUsername(user.getUsername()));
-        } catch (Exception e) {
-            model.addAttribute("stats", new PlayerStatsDTO());
+
+
+        @PostMapping("/actualizarFoto")
+        public String actualizarFotoWeb(
+                @RequestParam("file") MultipartFile archivo,
+                @AuthenticationPrincipal UserDetails userDetails,
+                RedirectAttributes redirectAttributes) {
+
+            try {
+                playerServiceImpl.guardarFotoJugador(userDetails.getUsername(), archivo);
+                redirectAttributes.addFlashAttribute("success", "Foto actualizada correctamente");
+            } catch (Exception e) {
+                redirectAttributes.addFlashAttribute("error", "Error al subir la foto: " + e.getMessage());
+            }
+
+            return "redirect:/web/player/perfil";
         }
 
-        return "player/home-player";
+
+        @GetMapping("/perfil")
+        public String perfilPlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
+            PlayerDTO player = playerService.findByUsername(user.getUsername());
+
+            // 🔒 Evita NullPointer en la vista Thymeleaf si no hay datos personales aún
+            if (player.getPersonalData() == null) {
+                player.setPersonalData(new PersonalDataDTO());
+            }
+
+            model.addAttribute("player", player);
+
+            try {
+                model.addAttribute("stats", statsService.obtenerStatsPorUsername(user.getUsername()));
+            } catch (Exception e) {
+                model.addAttribute("stats", new PlayerStatsDTO());
+            }
+
+            return "player/perfil";
+        }
+
+
+
+        @PostMapping("/actualizar")
+        public String actualizarPerfilDesdeWeb(
+                @ModelAttribute("jugador") @Valid PlayerEditProfileDTO dto,
+                BindingResult result,
+                @RequestParam("nuevaFoto") MultipartFile nuevaFoto,
+                Model model,
+                @AuthenticationPrincipal UserDetails userDetails,
+                RedirectAttributes redirectAttributes) {
+
+            if (result.hasErrors()) {
+                model.addAttribute("error", "Revisa los campos del formulario");
+                return "player/editarPerfil";
+            }
+
+            try {
+                playerServiceImpl.actualizarPerfilCompleto(userDetails.getUsername(), dto, nuevaFoto);
+                redirectAttributes.addFlashAttribute("success", "Perfil actualizado correctamente");
+            } catch (Exception e) {
+                model.addAttribute("error", "Ocurrió un error: " + e.getMessage());
+                return "player/editarPerfil";
+            }
+
+            return "redirect:/web/player/perfil";
+        }
+
+
+        @GetMapping("/perfil/editar")
+        public String mostrarFormularioEdicion(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
+            PlayerDTO player = playerService.findByUsername(user.getUsername());
+            PlayerEditProfileDTO dto = playerServiceImpl.mapearAEditProfile(player);
+            model.addAttribute("jugador", dto);
+            return "/player/editarPerfil"; // asegúrate de tener esta vista HTML en templates/web/player/
+        }
+
+        @GetMapping("/stats")
+        public String statsPlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
+            PlayerStatsDTO statsDto;
+            try {
+                statsDto = statsService.obtenerStatsPorUsername(user.getUsername());
+            } catch (IllegalStateException e) {
+                statsDto = new PlayerStatsDTO();
+                statsDto.setUserName(user.getUsername());
+            }
+            model.addAttribute("stats", statsDto);
+            return "player/player-stats";
+        }
+
     }
-
-
-
-    @PostMapping("/actualizarFoto")
-    public String actualizarFotoWeb(
-            @RequestParam("file") MultipartFile archivo,
-            @AuthenticationPrincipal UserDetails userDetails,
-            RedirectAttributes redirectAttributes) {
-
-        try {
-            playerServiceImpl.guardarFotoJugador(userDetails.getUsername(), archivo);
-            redirectAttributes.addFlashAttribute("success", "Foto actualizada correctamente");
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al subir la foto: " + e.getMessage());
-        }
-
-        return "redirect:/web/player/perfil";
-    }
-
-
-    @GetMapping("/perfil")
-    public String perfilPlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
-        PlayerDTO player = playerService.findByUsername(user.getUsername());
-
-        // 🔒 Evita NullPointer en la vista Thymeleaf si no hay datos personales aún
-        if (player.getPersonalData() == null) {
-            player.setPersonalData(new PersonalDataDTO());
-        }
-
-        model.addAttribute("player", player);
-
-        try {
-            model.addAttribute("stats", statsService.obtenerStatsPorUsername(user.getUsername()));
-        } catch (Exception e) {
-            model.addAttribute("stats", new PlayerStatsDTO());
-        }
-
-        return "player/perfil";
-    }
-
-
-
-    @PostMapping("/actualizar")
-    public String actualizarPerfilDesdeWeb(
-            @ModelAttribute("jugador") @Valid PlayerEditProfileDTO dto,
-            BindingResult result,
-            @RequestParam("nuevaFoto") MultipartFile nuevaFoto,
-            Model model,
-            @AuthenticationPrincipal UserDetails userDetails,
-            RedirectAttributes redirectAttributes) {
-
-        if (result.hasErrors()) {
-            model.addAttribute("error", "Revisa los campos del formulario");
-            return "player/editarPerfil";
-        }
-
-        try {
-            playerServiceImpl.actualizarPerfilCompleto(userDetails.getUsername(), dto, nuevaFoto);
-            redirectAttributes.addFlashAttribute("success", "Perfil actualizado correctamente");
-        } catch (Exception e) {
-            model.addAttribute("error", "Ocurrió un error: " + e.getMessage());
-            return "player/editarPerfil";
-        }
-
-        return "redirect:/web/player/perfil";
-    }
-
-
-    @GetMapping("/perfil/editar")
-    public String mostrarFormularioEdicion(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
-        PlayerDTO player = playerService.findByUsername(user.getUsername());
-        PlayerEditProfileDTO dto = playerServiceImpl.mapearAEditProfile(player);
-        model.addAttribute("jugador", dto);
-        return "/player/editarPerfil"; // asegúrate de tener esta vista HTML en templates/web/player/
-    }
-
-    @GetMapping("/stats")
-    public String statsPlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
-        PlayerStatsDTO statsDto;
-        try {
-            statsDto = statsService.obtenerStatsPorUsername(user.getUsername());
-        } catch (IllegalStateException e) {
-            statsDto = new PlayerStatsDTO();
-            statsDto.setUserName(user.getUsername());
-        }
-        model.addAttribute("stats", statsDto);
-        return "player/player-stats";
-    }
-
-}

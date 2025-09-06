@@ -64,33 +64,36 @@ public class PlayerParticipationController {
 
     @PostMapping("/confirmar")
     public String procesarConfirmacion(
+            @AuthenticationPrincipal UserDetailsImpl user,
             @Valid @ModelAttribute("participacion") ParticipationConfirmationDTO participacionDto,
             BindingResult bindingResult,
-            @AuthenticationPrincipal UserDetailsImpl user,
             RedirectAttributes redirectAttributes,
             Model model) {
 
-        if (!participationService.hayEncuentroActivo()) {
-            redirectAttributes.addFlashAttribute("info", "No hay encuentro activo actualmente.");
-            return "redirect:/web/player/home";
-        }
-
         if (bindingResult.hasErrors()) {
             model.addAttribute("posicionesDisponibles", participationService.obtenerPosicionesDisponiblesDelEncuentroActual());
-            model.addAttribute("usuario", user.getUsername());
-            return "player/confirmar-participacion";
+            return "public/playerParticipation/confirmarParticipacionForm";
+        }
+
+        if (!participationService.hayEncuentroActivo()) {
+            redirectAttributes.addFlashAttribute("error", "No hay un encuentro activo en este momento.");
+            return "redirect:/web/player/home-player";
         }
 
         try {
             participationService.confirmarParticipacion(user.getUsername(), participacionDto);
             redirectAttributes.addFlashAttribute("success", "¡Confirmación exitosa, crack! A romperla en la cancha.");
-        } catch (IllegalStateException e) {
-            redirectAttributes.addFlashAttribute("error", "Error: " + e.getMessage());
+        } catch (ResponseStatusException e) {
+            redirectAttributes.addFlashAttribute("error", e.getReason());
+            return "redirect:/web/player/participacion/confirmar";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Error inesperado: " + e.getMessage());
             return "redirect:/web/player/participacion/confirmar";
         }
 
-        return "redirect:/web/player/home";
+        return "redirect:/web/player/perfil";
     }
+
 
     @PostMapping("/cancelar")
     public String cancelarParticipacion(@AuthenticationPrincipal UserDetailsImpl user,
@@ -98,7 +101,7 @@ public class PlayerParticipationController {
 
         if (!participationService.hayEncuentroActivo ()) {
             redirectAttributes.addFlashAttribute("info", "No hay encuentro activo actualmente.");
-            return "redirect:/web/player/home";
+            return "redirect:/web/player/home-player";
         }
 
         try {
@@ -107,7 +110,7 @@ public class PlayerParticipationController {
         } catch (ResponseStatusException e) {
             redirectAttributes.addFlashAttribute("error", e.getReason());
         }
-        return "redirect:/web/player/home";
+        return "redirect:/web/player/home-player";
     }
 }
 

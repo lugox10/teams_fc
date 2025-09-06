@@ -3,6 +3,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 import com.lugo.teams_fc.application.dto.MatchDetalleDTO;
 import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
 import com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO;
+import com.lugo.teams_fc.application.dto.TeamDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.ParticipationService;
 import org.springframework.security.core.Authentication;
@@ -32,37 +33,18 @@ public class DetalleEncuentroActualController {
 
     @GetMapping("/encuentro/actual")
     public String verDetalleDelEncuentroActual(Model model) {
-        // 1) Datos del encuentro
         var encuentroActual = matchService.verEncuentroActual();
-        if (encuentroActual == null) {
-            return "redirect:/?sinEncuentro";
-        }
+        if (encuentroActual == null) return "redirect:/?sinEncuentro";
 
-        Long id = encuentroActual.getId();
-        MatchDetalleDTO encuentro = matchService.obtenerDetalleDelEncuentro(id);
+        // Datos del encuentro
+        MatchDetalleDTO encuentro = matchService.obtenerDetalleDelEncuentro(encuentroActual.getId());
         model.addAttribute("encuentro", encuentro);
 
-        // 2) Jugadores por equipo
-        Map<String, List<ParticipationPlayerDTO>> jugadoresPorEquipo =
-                encuentro.getJugadores().stream()
-                        .collect(Collectors.groupingBy(ParticipationPlayerDTO::getNombreEquipo));
-        model.addAttribute("jugadoresPorEquipo", jugadoresPorEquipo);
+        // Equipos con jugadores y observaciones
+        List<TeamDTO> equipos = matchService.obtenerEquiposDelEncuentroActualConJugadores();
+        model.addAttribute("equipos", equipos);
 
-        // ⚽️ Agregado: Nombres de los equipos
-        String nombreEquipoA = jugadoresPorEquipo.keySet ().stream ().findFirst ().orElse ("Equipo A");
-        String nombreEquipoB = jugadoresPorEquipo.keySet ().stream ().skip (1).findFirst ().orElse ("Equipo B");
-        model.addAttribute ("nombreEquipoA", nombreEquipoA);
-        model.addAttribute ("nombreEquipoB", nombreEquipoB);
-
-        // ⚽️ Agregado: Goles por equipo
-        int golesEquipoA = jugadoresPorEquipo.getOrDefault (nombreEquipoA, List.of ()).stream ().filter (j -> j.getGolesMarcados () != null).mapToInt (ParticipationPlayerDTO :: getGolesMarcados).sum ();
-
-        int golesEquipoB = jugadoresPorEquipo.getOrDefault (nombreEquipoB, List.of ()).stream ().filter (j -> j.getGolesMarcados () != null).mapToInt (ParticipationPlayerDTO :: getGolesMarcados).sum ();
-
-        model.addAttribute ("golesEquipoA", golesEquipoA);
-        model.addAttribute ("golesEquipoB", golesEquipoB);
-
-        // 3) Estadísticas de goles y asistencias
+        // Estadísticas totales
         int totalGoles = encuentro.getJugadores().stream()
                 .filter(j -> j.getGolesMarcados() != null)
                 .mapToInt(ParticipationPlayerDTO::getGolesMarcados)
@@ -74,6 +56,7 @@ public class DetalleEncuentroActualController {
         model.addAttribute("totalGoles", totalGoles);
         model.addAttribute("totalAsistencias", totalAsistencias);
 
+        // Máximos goleador y asistidor
         ParticipationPlayerDTO maxGoleador = encuentro.getJugadores().stream()
                 .filter(j -> j.getGolesMarcados() != null)
                 .max(Comparator.comparingInt(ParticipationPlayerDTO::getGolesMarcados))
@@ -85,29 +68,24 @@ public class DetalleEncuentroActualController {
         model.addAttribute("maxGoleador", maxGoleador);
         model.addAttribute("maxAsistidor", maxAsistidor);
 
-        // 4) Seguridad (roles)
+        // Seguridad
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null &&
-                auth.isAuthenticated() &&
+        boolean isAdmin = auth != null && auth.isAuthenticated() &&
                 !auth.getPrincipal().equals("anonymousUser") &&
-                auth.getAuthorities().stream()
-                        .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         model.addAttribute("isAdmin", isAdmin);
 
-        // 5) Posiciones disponibles
+        // Posiciones disponibles
         List<PositionDisponibilidadDTO> posicionesDisponibles =
                 participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
         model.addAttribute("posicionesDisponibles", posicionesDisponibles);
 
-        // 6) Totales pre‐calculados para Thymeleaf
-        int totalCupos = posicionesDisponibles.stream()
-                .mapToInt(PositionDisponibilidadDTO::getTotal)
-                .sum();
-        int totalOcupados = posicionesDisponibles.stream()
-                .mapToInt(PositionDisponibilidadDTO::getOcupados)
-                .sum();
+        // Totales pre-calculados
+        int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
+        int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
         model.addAttribute("totalCupos", totalCupos);
         model.addAttribute("totalOcupados", totalOcupados);
+
         model.addAttribute("volverUrl", "/web/public/encuentros/actual");
         return "public/verDetalleEncuentroActual";
     }

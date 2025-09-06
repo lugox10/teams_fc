@@ -1,18 +1,16 @@
-
 package com.lugo.teams_fc.application.dto;
 
 import lombok.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
+@Builder
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
-@Builder
+@AllArgsConstructor
 public class SeeCurrentMeetingDTO {
     private Long id;
     private String jornada;
@@ -21,27 +19,9 @@ public class SeeCurrentMeetingDTO {
     private LocalTime horaInicio;
     private int duracion;
     private String tipoDeCancha;
-    private List<EquipoDTO> equipos;
     private String fotoCancha;
     private String observaciones;
 
-
-
-
-    @Data
-    public static class EquipoDTO {
-        private String nombre;
-        private List<JugadorDTO> jugadores;
-        private int totalGoles;
-        private int asistencias;
-        private String observacionesTeam;
-    }
-
-    @Data
-    public static class JugadorDTO {
-        private String username;
-        private String posicion;
-        private int golesMarcados;
-        private int asistencias;
-    }
+    // 🚀 aquí ya no es un DTO interno, sino tu TeamDTO completo
+    private List<TeamDTO> equipos;
 }

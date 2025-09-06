@@ -42,7 +42,10 @@ public class Team {
     private List<ParticipationPlayer> participaciones;
 
     @Column(nullable = false)
-    private int golesMarcados = 0;
+    private int totalGolesMarcados = 0;
+    private int golesRecibidos;
+
+    private int partidosJugados;
 
 
 }

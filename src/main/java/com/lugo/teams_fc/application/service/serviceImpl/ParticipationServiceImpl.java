@@ -45,27 +45,39 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         ParticipationPlayer participacion = obtenerOcrearParticipacion(jugador, encuentro);
 
-        if (participacion.isAsistenciaConfirmada()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya estás confirmado en este encuentro, crack.");
+        // Si ya confirmado (y no cancelado) -> bloquear (evita reconfirmaciones)
+        if (Boolean.TRUE.equals(participacion.isAsistenciaConfirmada()) && !participacion.isCancelada()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya estás confirmado en este encuentro, crack. No puedes reconfirmar ni cambiar tu posición.");
         }
 
+        // Si la participación existe y está cancelada -> no permitir volver a confirmar
+        if (participacion.isCancelada()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya habías cancelado tu participación. No puedes volver a confirmarla.");
+        }
+
+        // Posición solicitada
         PlayingPosition posicion = validarYObtenerPosicion(dto.getPosicion());
 
+        // Validaciones generales (globales y por posición)
         validarCuposDisponibles(encuentro, jugador, posicion);
 
+        // Asignar equipo respetando límites por equipo y por posición
         Team equipoAsignado = asignarEquipo(encuentro, jugador, posicion);
 
-        // Actualizar participación
+        // Confirmar
         participacion.setAsistenciaConfirmada(true);
         participacion.setPosicionDeJuego(posicion);
         participacion.setFueArquero(posicion == PlayingPosition.ARQUERO);
         participacion.setEquipo(equipoAsignado);
 
-        participationRepo.save(participacion);
+        ParticipationPlayer saved = participationRepo.save(participacion);
 
+        // Actualizar estadísticas
         actualizarEstadisticas(jugador, posicion);
 
-        return ParticipationPlayerMapper.toDTO(participacion);
+        return ParticipationPlayerMapper.toDTO(saved);
     }
 
     @Override
@@ -77,7 +89,6 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         Optional<ParticipationPlayer> op = participationRepo.findByJugadorIdAndEncuentroIdAndCanceladaFalse(jugador.getId(), encuentro.getId());
 
-
         if (op.isPresent() && op.get().isAsistenciaConfirmada()) {
             ParticipationPlayer p = op.get();
             return new ParticipationStatusDTO(
@@ -88,12 +99,13 @@ public class ParticipationServiceImpl implements ParticipationService {
             );
         }
 
+        // si existe participación pero no confirmada, devolvemos false con encuentroId
         return new ParticipationStatusDTO(false, null, null, encuentro.getId());
     }
 
     @Override
-    public boolean hayEncuentroActivo () {
-        return false;
+    public boolean hayEncuentroActivo() {
+        return matchService.verEncuentroSegunCrud().isPresent();
     }
 
     @Override
@@ -102,7 +114,6 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId());
 
-
         Map<PlayingPosition, Long> ocupadas = confirmados.stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .collect(Collectors.groupingBy(
@@ -110,6 +121,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                         Collectors.counting()
                 ));
 
+        // Global maxima = per-team * 2 (según tu especificación)
         Map<PlayingPosition, Integer> maximos = Map.of(
                 PlayingPosition.ARQUERO, 2,
                 PlayingPosition.DEFENSA, 4,
@@ -176,7 +188,6 @@ public class ParticipationServiceImpl implements ParticipationService {
         statsRepo.save(stats);
     }
 
-
     @Transactional
     public void adminCancelarParticipacion(String userName) {
         Player jugador = validarJugadorExistente(userName);
@@ -203,7 +214,6 @@ public class ParticipationServiceImpl implements ParticipationService {
         statsRepo.save(stats);
     }
 
-
     // ----- Métodos privados -----
 
     private Player validarJugadorExistente(String userName) {
@@ -219,13 +229,8 @@ public class ParticipationServiceImpl implements ParticipationService {
     private ParticipationPlayer obtenerOcrearParticipacion(Player jugador, Match encuentro) {
         Optional<ParticipationPlayer> opt = participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId());
         if (opt.isPresent()) {
-            ParticipationPlayer p = opt.get();
-            // Si estaba cancelada, la resucitamos para confirmar participación
-            if (p.isCancelada()) {
-                p.setCancelada(false);
-                p.setAsistenciaConfirmada(false); // para evitar conflicto, luego se setea true en confirmarParticipacion
-            }
-            return p;
+            // NO "resucitamos" participaciones canceladas: si estaba cancelada -> no se puede volver a confirmar
+            return opt.get();
         } else {
             ParticipationPlayer nueva = new ParticipationPlayer();
             nueva.setJugador(jugador);
@@ -238,7 +243,6 @@ public class ParticipationServiceImpl implements ParticipationService {
         }
     }
 
-
     private PlayingPosition validarYObtenerPosicion(String posicionStr) {
         try {
             return PlayingPosition.valueOf(posicionStr.toUpperCase());
@@ -248,7 +252,8 @@ public class ParticipationServiceImpl implements ParticipationService {
     }
 
     private void validarCuposDisponibles(Match encuentro, Player jugador, PlayingPosition posicion) {
-        Map<PlayingPosition, Integer> maximos = Map.of(
+        // Global maxima (por tu especificación 9v9)
+        Map<PlayingPosition, Integer> globalMaximos = Map.of(
                 PlayingPosition.ARQUERO, 2,
                 PlayingPosition.DEFENSA, 4,
                 PlayingPosition.VOLANTE, 4,
@@ -257,88 +262,121 @@ public class ParticipationServiceImpl implements ParticipationService {
                 PlayingPosition.THE_BEST_PLAYER, 2
         );
 
-        boolean todosOcupados = maximos.entrySet().stream().allMatch(entry -> {
-            long ocupados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
-                    .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                    .filter(p -> p.getPosicionDeJuego() == entry.getKey())
-                    .count();
-            return ocupados >= entry.getValue();
-        });
-
-        if (todosOcupados) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Todos los cupos del encuentro están llenos, no se puede confirmar participación.");
-        }
-
-        int maxPermitido = maximos.getOrDefault(posicion, 0);
-
-        long ocupados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .filter(p -> p.getPosicionDeJuego() == posicion)
-                .count();
-
-        if (ocupados >= maxPermitido) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "La posición " + posicion.name() + " ya no tiene cupos disponibles.");
-        }
-
-        if (posicion == PlayingPosition.ARQUERO && jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Solo los arqueros reales pueden elegir esa posición.");
-        }
-    }
-
-    private Team asignarEquipo(Match encuentro, Player jugador, PlayingPosition posicion) {
-        Team equipoA = encuentro.getEquipoA();
-        Team equipoB = encuentro.getEquipoB();
+        // 1) tope global de jugadores (18)
         long totalConfirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .count();
 
-
-        CuposEquipo cupos = new CuposEquipo(equipoA, equipoB);
-
-        Team destino = null;
-
-        switch (posicion) {
-            case DEFENSA:
-            case VOLANTE:
-                destino = cupos.libresDefensivosA() > 0 ? equipoA
-                        : cupos.libresDefensivosB() > 0 ? equipoB
-                        : null;
-                break;
-            case MEDIOCAMPISTA:
-                destino = cupos.libresMediosA() > 0 ? equipoA
-                        : cupos.libresMediosB() > 0 ? equipoB
-                        : null;
-                break;
-            case DELANTERO:
-            case THE_BEST_PLAYER:
-                destino = cupos.libresOfensivosA() > 0 ? equipoA
-                        : cupos.libresOfensivosB() > 0 ? equipoB
-                        : null;
-                break;
-            case ARQUERO:
-                if (jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo arqueros reales pueden elegir esa posición");
-                }
-                if (totalConfirmados >= 16) {
-                    destino = cupos.libresArqA() > 0 ? equipoA
-                            : cupos.libresArqB() > 0 ? equipoB
-                            : null;
-                } else {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Esperá a que se llenen otros puestos antes de confirmar como arquero");
-                }
-                break;
+        if (totalConfirmados >= 18) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Encuentro completo (18 jugadores). No se aceptan más confirmaciones.");
         }
 
-        if (destino == null) {
+        // 2) tope global por posición
+        int maxGlobalPos = globalMaximos.getOrDefault(posicion, 0);
+        long ocupadosGlobalPos = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .filter(p -> p.getPosicionDeJuego() == posicion)
+                .count();
+        if (ocupadosGlobalPos >= maxGlobalPos) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "No hay cupo disponible para tu posición: " + posicion.name());
+                    "La posición " + posicion.name() + " ya está completa para el encuentro.");
         }
 
-        return destino;
+        // 3) restricción especial de arquero: solo arqueros reales y confirmar al final
+        if (posicion == PlayingPosition.ARQUERO) {
+            if (jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo los arqueros reales pueden elegir esa posición.");
+            }
+            // permitimos arqueros solo si quedan como máximo 2 plazas por completar (es decir, hay >=16 confirmados)
+            if (totalConfirmados < 16) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Esperá a que se llenen otros puestos antes de confirmar como arquero");
+            }
+        }
+    }
+
+    /**
+     * Asigna equipo tratando de balancear y respetando:
+     * - Límite por equipo: 9 jugadores
+     * - Límite por posición por equipo (según tu distribución)
+     * Si no hay equipo con cupo para esa posición se lanza 409.
+     */
+    private Team asignarEquipo(Match encuentro, Player jugador, PlayingPosition posicion) {
+        Team equipoA = encuentro.getEquipoA();
+        Team equipoB = encuentro.getEquipoB();
+
+        if (equipoA == null || equipoB == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Equipos no configurados en el encuentro");
+        }
+
+        // contadores por equipo
+        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId())
+                .stream().filter(ParticipationPlayer::isAsistenciaConfirmada).collect(Collectors.toList());
+
+        long countA = confirmados.stream().filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoA.getId())).count();
+        long countB = confirmados.stream().filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoB.getId())).count();
+
+        if (countA >= 9 && countB >= 9) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ambos equipos ya están completos (9 jugadores cada uno).");
+        }
+
+        // límites por equipo (según tu spec)
+        Map<PlayingPosition, Integer> perTeamMax = Map.of(
+                PlayingPosition.ARQUERO, 1,
+                PlayingPosition.DEFENSA, 2,
+                PlayingPosition.MEDIOCAMPISTA, 2,
+                PlayingPosition.VOLANTE, 2,
+                PlayingPosition.DELANTERO, 1,
+                PlayingPosition.THE_BEST_PLAYER, 1
+        );
+
+        // contar posiciones por equipo
+        Map<PlayingPosition, Long> posCountA = confirmados.stream()
+                .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoA.getId()))
+                .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
+
+        Map<PlayingPosition, Long> posCountB = confirmados.stream()
+                .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoB.getId()))
+                .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
+
+        // helper para comprobar si un equipo tiene slot para la posición
+        java.util.function.BiPredicate<Map<PlayingPosition, Long>, Team> tieneCupoParaPos = (posCounts, team) -> {
+            int max = perTeamMax.getOrDefault(posicion, 0);
+            long ocup = posCounts.getOrDefault(posicion, 0L);
+            long totalJugadoresEquipo = Objects.equals(team.getId(), equipoA.getId()) ? countA : countB;
+            return ocup < max && totalJugadoresEquipo < 9;
+        };
+
+        // Preferir equipo con menos jugadores (balance)
+        Team preferido = (countA <= countB) ? equipoA : equipoB;
+        Team alterno = preferido == equipoA ? equipoB : equipoA;
+        Map<PlayingPosition, Long> preferidoPosCounts = preferido == equipoA ? posCountA : posCountB;
+        Map<PlayingPosition, Long> alternoPosCounts = preferido == equipoA ? posCountB : posCountA;
+
+        // Asignación específica para arquero: si ya hay arquero en uno -> poner en el otro;
+        if (posicion == PlayingPosition.ARQUERO) {
+            boolean aTieneArq = posCountA.getOrDefault(PlayingPosition.ARQUERO, 0L) >= 1;
+            boolean bTieneArq = posCountB.getOrDefault(PlayingPosition.ARQUERO, 0L) >= 1;
+
+            if (!aTieneArq && countA < 9) return equipoA;
+            if (!bTieneArq && countB < 9) return equipoB;
+
+            // si ambos tienen arq o ambos no, intentar el preferido si tiene cupo, si no alterno
+            if (tieneCupoParaPos.test(preferidoPosCounts, preferido)) return preferido;
+            if (tieneCupoParaPos.test(alternoPosCounts, alterno)) return alterno;
+
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No hay cupo de arquero disponible en ningún equipo.");
+        }
+
+        // Para otras posiciones: intentar equipo preferido, si no cupo intentar alterno
+        if (tieneCupoParaPos.test(preferidoPosCounts, preferido)) {
+            return preferido;
+        } else if (tieneCupoParaPos.test(alternoPosCounts, alterno)) {
+            return alterno;
+        } else {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No hay cupo disponible para tu posición en ninguno de los equipos: " + posicion.name());
+        }
     }
 
     private void actualizarEstadisticas(Player jugador, PlayingPosition posicion) {
@@ -358,63 +396,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .collect(Collectors.toList());
 
-
         stats.actualizarPosicionMasFrecuente(historial);
         statsRepo.save(stats);
-    }
-
-    private static class CuposEquipo {
-        private final Map<PlayingPosition, Long> countA, countB;
-
-        CuposEquipo(Team a, Team b) {
-            this.countA = contar(a.getParticipaciones());
-            this.countB = contar(b.getParticipaciones());
-        }
-
-        private static Map<PlayingPosition, Long> contar(List<ParticipationPlayer> list) {
-            return list.stream()
-                    .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                    .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
-        }
-
-        int libresDefensivosA() {
-            int def = countA.getOrDefault(PlayingPosition.DEFENSA, 0L).intValue();
-            int vol = countA.getOrDefault(PlayingPosition.VOLANTE, 0L).intValue();
-            return 4 - (def + vol);
-        }
-
-        int libresOfensivosA() {
-            int del = countA.getOrDefault(PlayingPosition.DELANTERO, 0L).intValue();
-            int best = countA.getOrDefault(PlayingPosition.THE_BEST_PLAYER, 0L).intValue();
-            return 4 - (del + best);
-        }
-
-        int libresMediosA() {
-            return 2 - countA.getOrDefault(PlayingPosition.MEDIOCAMPISTA, 0L).intValue();
-        }
-
-        int libresArqA() {
-            return 1 - countA.getOrDefault(PlayingPosition.ARQUERO, 0L).intValue();
-        }
-
-        int libresDefensivosB() {
-            int def = countB.getOrDefault(PlayingPosition.DEFENSA, 0L).intValue();
-            int vol = countB.getOrDefault(PlayingPosition.VOLANTE, 0L).intValue();
-            return 4 - (def + vol);
-        }
-
-        int libresOfensivosB() {
-            int del = countB.getOrDefault(PlayingPosition.DELANTERO, 0L).intValue();
-            int best = countB.getOrDefault(PlayingPosition.THE_BEST_PLAYER, 0L).intValue();
-            return 4 - (del + best);
-        }
-
-        int libresMediosB() {
-            return 2 - countB.getOrDefault(PlayingPosition.MEDIOCAMPISTA, 0L).intValue();
-        }
-
-        int libresArqB() {
-            return 1 - countB.getOrDefault(PlayingPosition.ARQUERO, 0L).intValue();
-        }
     }
 }

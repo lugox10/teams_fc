@@ -18,6 +18,7 @@ public interface MatchService {
 
     Match guardarEncuentro(Match match);
 
+    List<TeamDTO> obtenerEquiposDelEncuentroActualConJugadores();
 
     List<JugadorParaRegistroDTO> listarConfirmadosDelEncuentroActual ();
 

@@ -18,22 +18,32 @@ public class ParticipationPlayerMapper {
         dto.setAsistenciaConfirmada(participacion.isAsistenciaConfirmada());
         dto.setFueArquero(participacion.isFueArquero());
         dto.setPosicionDeJuego(participacion.getPosicionDeJuego());
-        dto.setGolesMarcados(participacion.getGolesMarcados());
-        dto.setAsistencias(participacion.getAsistencias());
+        dto.setGolesMarcados(
+                participacion.getGolesMarcados() != null ? participacion.getGolesMarcados() : 0
+        );
+        dto.setAsistencias(
+                participacion.getAsistencias() != null ? participacion.getAsistencias() : 0
+        );
+
         dto.setCancelada(participacion.isCancelada());
 
+        // 🔹 Jugador
         if (participacion.getJugador() != null) {
             dto.setJugadorId(participacion.getJugador().getId());
             dto.setUserName(participacion.getJugador().getUserName());
-            dto.setNombreJugador(participacion.getJugador().getName() + " " + participacion.getJugador().getLastName());
+            dto.setNombreJugador(
+                    participacion.getJugador().getName() + " " + participacion.getJugador().getLastName()
+            );
         }
 
+        // 🔹 Encuentro
         if (participacion.getEncuentro() != null) {
             dto.setEncuentroId(participacion.getEncuentro().getId());
             dto.setJornada(participacion.getEncuentro().getJornada());
             dto.setFecha(participacion.getEncuentro().getFecha().format(FECHA_FORMATTER));
         }
 
+        // 🔹 Equipo
         if (participacion.getEquipo() != null) {
             dto.setNombreEquipo(participacion.getEquipo().getNombre());
         }

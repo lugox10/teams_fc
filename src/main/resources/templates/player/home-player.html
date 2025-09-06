@@ -73,7 +73,7 @@
                                   method="post" class="w-100 d-grid">
                                 <input type="hidden" name="pagoInmediato" value="true"/>
                                 <input type="hidden" name="pagaraDespues" value="false"/>
-                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
                                 <button type="submit" class="btn btn-primary btn-lg fw-bold">💳 Ya pagué</button>
                             </form>
 
@@ -88,14 +88,14 @@
 
                     <!-- Si no hay registro de pago (miPago == null), mostramos opciones para marcar pago -->
                     <div th:unless="${miPago != null}" class="d-flex flex-column gap-2 w-100">
-                        <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                        <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${userName}}"
                               method="post" class="w-100 d-grid">
                             <input type="hidden" name="pagoInmediato" value="true"/>
                             <input type="hidden" name="pagaraDespues" value="false"/>
                             <button type="submit" class="btn btn-primary btn-lg fw-bold">💳 Ya pagué</button>
                         </form>
 
-                        <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                        <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${userName}}"
                               method="post" class="w-100 d-grid">
                             <input type="hidden" name="pagoInmediato" value="false"/>
                             <input type="hidden" name="pagaraDespues" value="true"/>
