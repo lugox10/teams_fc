@@ -61,41 +61,6 @@
                 </a>
             </div>
 
-            <!-- 🏆 Equipos y jugadores -->
-            <!-- 🏆 Equipos y jugadores -->
-            <div class="row g-4 p-4" th:if="${encuentro != null}">
-                <div class="col-md-6" th:each="equipo : ${encuentro.equipos}">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body">
-                            <h5 class="card-title fw-bold"
-                                th:text="${equipo != null ? equipo.nombre : 'Equipo'}">Nombre Equipo</h5>
-
-                            <p th:if="${equipo != null and equipo.observacionesTeam != null}"
-                               class="fst-italic text-muted"
-                               th:text="'Obs: ' + ${equipo.observacionesTeam}"></p>
-
-                            <p class="mb-2">
-                                <strong>Goles:</strong>
-                                <span th:text="${equipo != null ? equipo.totalGolesMarcados : 0}">0</span> |
-                                <strong>Asistencias:</strong>
-                                <span th:text="${equipo != null ? equipo.asistencias : 0}">0</span>
-                            </p>
-
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item" th:each="jugador : ${equipo.jugadores}">
-                                    <span th:text="${jugador != null ? jugador.userName : 'Jugador'}">Jugador</span> -
-                                    <span th:text="${jugador != null && jugador.posicionDeJuego != null ? jugador.posicionDeJuego : '—'}">
-                            Posición
-                        </span> |
-                                    ⚽ <span th:text="${jugador != null ? jugador.golesMarcados : 0}">0</span>
-                                    | 🅰️ <span th:text="${jugador != null ? jugador.asistencias : 0}">0</span>
-                                </li>
-                            </ul>
-
-                        </div>
-                    </div>
-                </div>
-            </div>
 
 
         </div>

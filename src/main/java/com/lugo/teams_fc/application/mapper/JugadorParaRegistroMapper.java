@@ -4,28 +4,42 @@ import com.lugo.teams_fc.application.dto.JugadorParaRegistroDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
 
+import java.util.Optional;
+
 public class JugadorParaRegistroMapper {
 
-    public static JugadorParaRegistroDTO toDto(ParticipationPlayer player) {
-        Player jugador = player.getJugador();
+    public static JugadorParaRegistroDTO toDto(ParticipationPlayer participation) {
+        if (participation == null) {
+            return new JugadorParaRegistroDTO(null, "Jugador no encontrado", "Sin equipo", null, null);
+        }
+
+        Player jugador = participation.getJugador();
         if (jugador == null) {
+            // No hay entidad Player ligada
             return new JugadorParaRegistroDTO(
                     null,
                     "Jugador no encontrado",
-                    "Sin equipo",
-                    player.getPosicionDeJuego()
+                    participation.getEquipo() != null ? Optional.ofNullable(participation.getEquipo().getNombre()).orElse("Sin equipo") : "Sin equipo",
+                    participation.getEquipo() != null ? participation.getEquipo().getId() : null,
+                    participation.getPosicionDeJuego()
             );
         }
-        String userName = jugador.getUserName() != null ? jugador.getUserName() : "Sin username";
-        String nombreCompleto = jugador.getName () + " " + jugador.getLastName ();
-        String equipo = player.getEquipo() != null ? player.getEquipo().getNombre() : "Sin equipo";
+
+        String userName = Optional.ofNullable(jugador.getUserName()).orElse("sin-username");
+        String nombre = Optional.ofNullable(jugador.getName()).orElse("");
+        String lastName = Optional.ofNullable(jugador.getLastName()).orElse("");
+        String nombreCompleto = (nombre + " " + lastName).trim();
+        if (nombreCompleto.isEmpty()) nombreCompleto = userName;
+
+        String equipoNombre = participation.getEquipo() != null ? Optional.ofNullable(participation.getEquipo().getNombre()).orElse("") : "";
+        Long equipoId = participation.getEquipo() != null ? participation.getEquipo().getId() : null;
 
         return new JugadorParaRegistroDTO(
-                jugador.getUserName(),
+                userName,
                 nombreCompleto,
-                equipo,
-                player.getPosicionDeJuego()
+                equipoNombre,
+                equipoId,
+                participation.getPosicionDeJuego()
         );
     }
 }
-

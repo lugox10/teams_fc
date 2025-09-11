@@ -23,7 +23,7 @@ public class Team {
 
     @Enumerated(EnumType.STRING)
     private ResultadoEquipo resultado;
-
+@Column(length = 500)
     private String observacionesTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)

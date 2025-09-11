@@ -18,10 +18,13 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
 
     long countByEncuentroIdAndEquipoIdAndAsistenciaConfirmadaTrue(Long encuentroId, Long equipoId);
 
-    Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (Long encuentroId, String username);
+    Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserNameIgnoreCase(Long encuentroId, String username);
+
     List<ParticipationPlayer> findTop5ByJugador_IdOrderByEncuentro_FechaDesc(Long jugadorId);
+
     @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p")
     long countTotalEncuentrosConParticipaciones();
+
     @Query("""
         SELECT new com.lugo.teams_fc.application.dto.PlayerRankingDTO(
             j.userName,
@@ -44,4 +47,6 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
 
 
     List<ParticipationPlayer> findByJugadorIdAndCanceladaFalse(Long id);
+
+
 }

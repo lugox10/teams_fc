@@ -26,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
-import com.lugo.teams_fc.application.dto.MatchPaymentDTO.PlayerPaymentDTO;
+
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.function.Function;
@@ -49,7 +49,6 @@ public class AdminPanelController {
     private final FileStorageService fileStorageService;
     private final PlayerService playerService;
     private final ParticipationService participationService;
-    private final TeamService teamService;
     private final MatchMapper matchMapper;
     private final PaymentService paymentService;
 
@@ -58,7 +57,6 @@ public class AdminPanelController {
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
         this.participationService = participationService;
-        this.teamService = teamService;
         this.matchMapper = matchMapper;
         this.paymentService = paymentService;
     }
@@ -118,17 +116,17 @@ public class AdminPanelController {
             // 3) fusionar: por cada elemento de rawConfirmados extraigo username, nombre, posicion, equipo
             for (Object r : rawConfirmados) {
                 if (r == null) continue;
-                String username = extractString(r, "getUserName", "getUsername", "getUser");
+                String userName = extractString(r, "getUserName", "getUserName", "getUser");
                 String nombreCompleto = extractString(r, "getNombreCompleto", "getNombre", "getName");
                 String posicion = extractString(r, "getPosicionDeJuego", "getPosicion", "getPosition");
                 String equipo = extractString(r, "getEquipo", "getTeam", "getEquipoNombre");
 
-                if (username == null) username = ""; // evitar NPEs
-                String key = username.toLowerCase();
+                if (userName == null) userName = ""; // evitar NPEs
+                String key = userName.toLowerCase();
 
                 MatchPaymentDTO.PlayerPaymentDTO pay = paymentByUser.getOrDefault(key,
                         MatchPaymentDTO.PlayerPaymentDTO.builder()
-                                .userName(username)
+                                .userName(userName)
                                 .nombreCompleto(nombreCompleto)
                                 .pagoInmediato(false)
                                 .pagaraDespues(false)
@@ -136,7 +134,7 @@ public class AdminPanelController {
                                 .build());
 
                 Map<String, Object> row = new HashMap<>();
-                row.put("username", username);
+                row.put("userName", userName);
                 row.put("nombreCompleto", nombreCompleto);
                 row.put("posicionDeJuego", posicion);
                 row.put("equipo", equipo);
@@ -247,6 +245,7 @@ public class AdminPanelController {
         dto.setEquipoA(new MatchDTO.EquiposDTO());
         dto.setEquipoB(new MatchDTO.EquiposDTO());
 
+
         model.addAttribute("matchDTO", dto);
         return "admin/form-crear-encuentro";
     }
@@ -288,6 +287,7 @@ public class AdminPanelController {
         if (dto.getGolesEquipoA() == null) dto.setGolesEquipoA(0);
         if (dto.getGolesEquipoB() == null) dto.setGolesEquipoB(0);
         if (dto.getEstado() == null) dto.setEstado(EstadoEncuentro.ACTUAL);
+        if (dto.getObservaciones() == null) dto.setObservaciones("");
 
         // Validación: no debe haber otro ACTUAL
         if (matchService.verEncuentroSegunCrud()
@@ -375,106 +375,119 @@ public class AdminPanelController {
         }
 
 
-        @PostMapping("/editar-encuentro")
-        public String editarEncuentro(@Valid @ModelAttribute MatchDTO matchDTO,
-                                      BindingResult result,
-                                      Model model,
-                                      RedirectAttributes redirectAttributes) {
+    @PostMapping("/editar-encuentro")
+    public String editarEncuentro(@Valid @ModelAttribute MatchDTO matchDTO,
+                                  BindingResult result,
+                                  Model model,
+                                  RedirectAttributes redirectAttributes) {
 
-            System.out.println("🔍 POST /editar-encuentro recibido");
+        System.out.println("🔍 POST /editar-encuentro recibido");
 
-            if (result.hasErrors()) {
-                model.addAttribute("errorGeneral", "⚠️ Revisá los campos del formulario.");
-                return "admin/form-editar-encuentro";
-            }
+        if (result.hasErrors()) {
+            model.addAttribute("errorGeneral", "⚠️ Revisá los campos del formulario.");
+            return "admin/form-editar-encuentro";
+        }
 
-            // validaciones equipos
-            if (matchDTO.getEquipoA() == null || matchDTO.getEquipoA().getNombre() == null
-                    || matchDTO.getEquipoA().getNombre().isBlank()) {
-                model.addAttribute("errorGeneral", "⚠️ El nombre del Equipo A es obligatorio.");
-                return "admin/form-editar-encuentro";
-            }
-            if (matchDTO.getEquipoB() == null || matchDTO.getEquipoB().getNombre() == null
-                    || matchDTO.getEquipoB().getNombre().isBlank()) {
-                model.addAttribute("errorGeneral", "⚠️ El nombre del Equipo B es obligatorio.");
-                return "admin/form-editar-encuentro";
-            }
-            if (matchDTO.getEquipoA().getNombre().equalsIgnoreCase(matchDTO.getEquipoB().getNombre())) {
-                model.addAttribute("errorGeneral", "⚠️ Equipo A y Equipo B no pueden ser el mismo nombre.");
-                return "admin/form-editar-encuentro";
-            }
+        // validaciones equipos
+        if (matchDTO.getEquipoA() == null || matchDTO.getEquipoA().getNombre() == null
+                || matchDTO.getEquipoA().getNombre().isBlank()) {
+            model.addAttribute("errorGeneral", "⚠️ El nombre del Equipo A es obligatorio.");
+            return "admin/form-editar-encuentro";
+        }
+        if (matchDTO.getEquipoB() == null || matchDTO.getEquipoB().getNombre() == null
+                || matchDTO.getEquipoB().getNombre().isBlank()) {
+            model.addAttribute("errorGeneral", "⚠️ El nombre del Equipo B es obligatorio.");
+            return "admin/form-editar-encuentro";
+        }
+        if (matchDTO.getEquipoA().getNombre().equalsIgnoreCase(matchDTO.getEquipoB().getNombre())) {
+            model.addAttribute("errorGeneral", "⚠️ Equipo A y Equipo B no pueden ser el mismo nombre.");
+            return "admin/form-editar-encuentro";
+        }
 
-            // defaults
-            if (matchDTO.getGolesEquipoA() == null) matchDTO.setGolesEquipoA(0);
-            if (matchDTO.getGolesEquipoB() == null) matchDTO.setGolesEquipoB(0);
-            if (matchDTO.getEstado() == null) matchDTO.setEstado(EstadoEncuentro.ACTUAL);
+        // defaults
+        if (matchDTO.getGolesEquipoA() == null) matchDTO.setGolesEquipoA(0);
+        if (matchDTO.getGolesEquipoB() == null) matchDTO.setGolesEquipoB(0);
+        if (matchDTO.getEstado() == null) matchDTO.setEstado(EstadoEncuentro.ACTUAL);
 
-            // manejo archivo (si sube)
-            MultipartFile file = matchDTO.getFotoCancha();
-            if (file != null && !file.isEmpty()) {
-                try {
-                    String ruta = fileStorageService.guardarArchivo(file, "canchas", "cancha_" + matchDTO.getJornada().replaceAll("\\s+", "_"));
-                    matchDTO.setRutaFotoCancha(ruta);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                    model.addAttribute("errorArchivo", "❌ No se pudo subir la imagen.");
-                    return "admin/form-editar-encuentro";
-                }
-            }
-
+        // manejo archivo (si sube)
+        MultipartFile file = matchDTO.getFotoCancha();
+        if (file != null && !file.isEmpty()) {
             try {
-                Optional<Match> optional = matchService.verEncuentroSegunCrud();
-                if (optional.isEmpty()) {
-                    redirectAttributes.addFlashAttribute("errorGeneral", "❌ No hay encuentro actual para editar.");
-                    return "redirect:/web/adminHome/admin/panel";
-                }
-
-                Match existing = optional.get();
-                if (existing.getEstado() != EstadoEncuentro.ACTUAL) {
-                    redirectAttributes.addFlashAttribute("errorGeneral", "❌ Solo se puede editar el encuentro ACTUAL.");
-                    return "redirect:/web/adminHome/admin/panel";
-                }
-
-                // comprobar solapamientos ignorando el propio encuentro
-                List<Match> todos = matchService.listarTodosLosEncuentros();
-                LocalTime newStart = matchDTO.getHoraInicio();
-                LocalTime newEnd = newStart.plusMinutes(matchDTO.getDuracion());
-                boolean conflict = todos.stream()
-                        .filter(m -> !m.getId().equals(existing.getId()))
-                        .filter(m -> m.getFecha() != null && m.getFecha().equals(matchDTO.getFecha()))
-                        .anyMatch(m -> {
-                            if (m.getHoraInicio() == null) return false;
-                            int dur = m.getDuracion() <= 0 ? 60 : m.getDuracion();
-                            LocalTime s = m.getHoraInicio();
-                            LocalTime e = s.plusMinutes(dur);
-                            return newStart.isBefore(e) && s.isBefore(newEnd);
-                        });
-
-                if (conflict) {
-                    model.addAttribute("errorGeneral", "⚠️ La nueva fecha/hora solapa con otro encuentro.");
-                    return "admin/form-editar-encuentro";
-                }
-
-                Long id = existing.getId();
-                matchService.actualizarEncuentro(id, matchDTO);
-
-                redirectAttributes.addFlashAttribute("toastMessage", "✅ Encuentro actualizado con éxito.");
-                redirectAttributes.addFlashAttribute("toastType", "success");
-
-                return "redirect:/web/adminHome/admin/panel";
-            } catch (ResponseStatusException rse) {
-                model.addAttribute("errorGeneral", "❌ " + rse.getReason());
-                return "admin/form-editar-encuentro";
-            } catch (Exception e) {
+                String ruta = fileStorageService.guardarArchivo(
+                        file,
+                        "canchas",
+                        "cancha_" + matchDTO.getJornada().replaceAll("\\s+", "_")
+                );
+                matchDTO.setRutaFotoCancha(ruta);
+            } catch (IOException e) {
                 e.printStackTrace();
-                model.addAttribute("errorGeneral", "❌ Ocurrió un error inesperado: " + e.getMessage());
+                model.addAttribute("errorArchivo", "❌ No se pudo subir la imagen.");
                 return "admin/form-editar-encuentro";
             }
         }
 
+        try {
+            Optional<Match> optional = matchService.verEncuentroSegunCrud();
+            if (optional.isEmpty()) {
+                redirectAttributes.addFlashAttribute("errorGeneral", "❌ No hay encuentro actual para editar.");
+                return "redirect:/web/adminHome/admin/panel";
+            }
+
+            Match existing = optional.get();
+            if (existing.getEstado() != EstadoEncuentro.ACTUAL) {
+                redirectAttributes.addFlashAttribute("errorGeneral", "❌ Solo se puede editar el encuentro ACTUAL.");
+                return "redirect:/web/adminHome/admin/panel";
+            }
+
+            // comprobar solapamientos ignorando el propio encuentro
+            List<Match> todos = matchService.listarTodosLosEncuentros();
+            LocalTime newStart = matchDTO.getHoraInicio();
+            LocalTime newEnd = newStart.plusMinutes(matchDTO.getDuracion());
+            boolean conflict = todos.stream()
+                    .filter(m -> !m.getId().equals(existing.getId()))
+                    .filter(m -> m.getFecha() != null && m.getFecha().equals(matchDTO.getFecha()))
+                    .anyMatch(m -> {
+                        if (m.getHoraInicio() == null) return false;
+                        int dur = m.getDuracion() <= 0 ? 60 : m.getDuracion();
+                        LocalTime s = m.getHoraInicio();
+                        LocalTime e = s.plusMinutes(dur);
+                        return newStart.isBefore(e) && s.isBefore(newEnd);
+                    });
+
+            if (conflict) {
+                model.addAttribute("errorGeneral", "⚠️ La nueva fecha/hora solapa con otro encuentro.");
+                return "admin/form-editar-encuentro";
+            }
+
+            Long id = existing.getId();
+
+            // 🔥 Actualizar también observacionesTeam de equipos
+            if (matchDTO.getEquipoA() != null && existing.getEquipoA() != null) {
+                existing.getEquipoA().setObservacionesTeam(matchDTO.getEquipoA().getObservacionesTeam());
+            }
+            if (matchDTO.getEquipoB() != null && existing.getEquipoB() != null) {
+                existing.getEquipoB().setObservacionesTeam(matchDTO.getEquipoB().getObservacionesTeam());
+            }
+
+            matchService.actualizarEncuentro(id, matchDTO);
+
+            redirectAttributes.addFlashAttribute("toastMessage", "✅ Encuentro actualizado con éxito.");
+            redirectAttributes.addFlashAttribute("toastType", "success");
+
+            return "redirect:/web/adminHome/admin/panel";
+        } catch (ResponseStatusException rse) {
+            model.addAttribute("errorGeneral", "❌ " + rse.getReason());
+            return "admin/form-editar-encuentro";
+        } catch (Exception e) {
+            e.printStackTrace();
+            model.addAttribute("errorGeneral", "❌ Ocurrió un error inesperado: " + e.getMessage());
+            return "admin/form-editar-encuentro";
+        }
+    }
 
 
-        @PostMapping("/procesar-estadisticas")
+
+    @PostMapping("/procesar-estadisticas")
     public String procesarEstadisticas(
             @ModelAttribute EncuentroCierreDTO cierreDTO,
             @RequestParam String accion,

@@ -39,4 +39,6 @@
 
         List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalse(Long encuentroId);
 
+        Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserNameIgnoreCase(Long encuentroId, String userName);
+
     }

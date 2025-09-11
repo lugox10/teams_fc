@@ -38,6 +38,7 @@ public class WebSecurityConfig {
                                 "/uploads/**"
                         ).permitAll()
 
+                        .requestMatchers("/web/payments/**").authenticated()
 
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
                         .requestMatchers("/web/player/**").hasAnyRole("USER")

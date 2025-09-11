@@ -8,8 +8,6 @@ import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import com.lugo.teams_fc.domain.repositories.TeamRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -175,15 +173,16 @@ public class MatchServiceImpl implements MatchService {
         match.setGolesEquipoA(Optional.ofNullable(dto.getGolesEquipoA()).orElse(0));
         match.setGolesEquipoB(Optional.ofNullable(dto.getGolesEquipoB()).orElse(0));
 
+
         return match;
     }
 
-    private Team crearEquipo(String nombre, String observaciones, Match match) {
+    private Team crearEquipo(String nombre, String observacionesTeam, Match match) {
         Team team = new Team();
         team.setNombre(Optional.ofNullable(nombre).orElse("Equipo"));
         team.setEncuentro(match);
         team.setTotalGolesMarcados(0);
-        team.setObservacionesTeam(Optional.ofNullable(observaciones).orElse(""));
+        team.setObservacionesTeam(Optional.ofNullable(observacionesTeam).orElse(""));
         return team;
     }
 
@@ -313,6 +312,11 @@ public class MatchServiceImpl implements MatchService {
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .map(JugadorParaRegistroMapper::toDto)
                 .toList();
+    }
+
+    @Override
+    public Optional<Match> obtenerPorId(Long matchId) {
+        return matchRepo.findById(matchId);
     }
 
     @Override

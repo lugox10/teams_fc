@@ -51,7 +51,7 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
 
 
     public Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserName (Long encuentroId, String username) {
-        return springDataRepo.findByEncuentroIdAndJugador_UserName (encuentroId, username);
+        return springDataRepo.findByEncuentroIdAndJugador_UserNameIgnoreCase (encuentroId, username);
     }
 
     @Override
@@ -91,6 +91,11 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     @Override
     public List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalse(Long encuentroId) {
         return springDataRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
+    }
+
+    @Override
+    public Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserNameIgnoreCase(Long encuentroId, String userName) {
+        return springDataRepo.findByEncuentroIdAndJugador_UserNameIgnoreCase(encuentroId, userName);
     }
 
 }

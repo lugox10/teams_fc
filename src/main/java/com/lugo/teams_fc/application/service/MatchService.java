@@ -40,5 +40,7 @@ public interface MatchService {
     void guardarEstadisticasDelEncuentro (Long encuentroId, EncuentroCierreDTO dto);
 
     List<JugadorParaRegistroDTO> obtenerJugadoresParaRegistro (Long id);
+
+    Optional<Match> obtenerPorId(Long matchId);
 }
 

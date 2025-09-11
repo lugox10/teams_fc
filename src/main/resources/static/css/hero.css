@@ -1,0 +1,109 @@
+/* hero.css - fondo hero a pantalla completa y cards semi-transparente */
+
+/* HERO fondo: usa background-image desde inline style del HTML (thymeleaf) */
+.hero-bg {
+  background-image: url("/images/default.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  height: 100vh; /* ocupa toda la pantalla */
+}
+
+
+/* capa oscura para legibilidad */
+.hero-dim {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 0;
+}
+
+/* centro del hero (texto e info) */
+.hero-center {
+    position: relative;
+    z-index: 1;
+    height: 60vh;            /* altura visible del hero */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 1rem;
+}
+
+/* título en la imagen */
+.hero-title {
+    color: #fff;
+    font-size: 2rem;
+    margin-bottom: 0.6rem;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+
+/* texto dentro del hero */
+.hero-overlay-text p,
+.hero-overlay-text span {
+    color: #fff;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+    margin: 0.15rem 0;
+    font-size: 0.95rem;
+}
+
+/* Contenido principal */
+.content-wrapper {
+    position: relative;
+    z-index: 2;
+    max-width: 1100px; /* centra y limita ancho */
+    margin: 0 auto;
+    padding-top: 2rem; /* separación respecto al hero */
+    color: #222;       /* texto del contenido (cards sobre fondo serán blancos) */
+}
+
+/* tarjetas semitransparentes (mantienen padding y estilo) */
+.transparent-card {
+    background-color: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #fff;
+    backdrop-filter: blur(4px);
+}
+
+/* cabeceras internas cuando se desea una barra más sólida */
+.transparent-header {
+    background-color: rgba(0,0,0,0.45) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: #fff !important;
+}
+
+/* sub-headers más claros */
+.transparent-subheader {
+    background-color: rgba(255,255,255,0.06);
+    border: none;
+    color: #fff;
+}
+
+/* tablas y listados transparentes */
+.table, .list-group-item {
+    background: transparent !important;
+    color: #fff !important;
+}
+
+/* badges y botones adaptados */
+.card .badge, .btn {
+    opacity: 0.95;
+}
+
+/* ajustar tamaño en móviles */
+@media (max-width: 767px) {
+    .hero-center { height: 40vh; padding: 0.6rem; }
+    .hero-title { font-size: 1.4rem; }
+    .content-wrapper { padding-top: 1rem; margin: 0.5rem; }
+}
+
+/* force readable headings on cards */
+.card h3, .card h5 {
+    color: #fff !important;
+}
+
+/* Bordes suaves para cards */
+.card {
+    border-radius: 6px;
+}

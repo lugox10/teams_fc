@@ -180,14 +180,14 @@
                         </ul>
 
                         <div class="tab-content">
-                            <!-- Confirmados -->
+
                             <!-- Confirmados -->
                             <div class="tab-pane fade show active" id="confirmados">
                                 <div class="table-responsive">
                                     <table class="table table-hover table-striped align-middle text-center mb-0">
                                         <thead class="table-light">
                                         <tr>
-                                            <th>Username</th>
+                                            <th>User-Name</th>
                                             <th>Nombre</th>
                                             <th>Posición</th>
                                             <th>Equipo</th>
@@ -198,26 +198,27 @@
                                         </thead>
                                         <tbody>
                                         <tr th:each="j : ${jugadoresConfirmados}">
-                                            <td th:text="${j['username']}">user</td>
+
+                                            <td th:text="${j['userName']}">user</td>
                                             <td th:text="${j['nombreCompleto']}">nombre</td>
                                             <td th:text="${j['posicionDeJuego']}">posición</td>
                                             <td th:text="${j['equipo']}">equipo</td>
 
                                             <td>
-                                                <span th:if="${j['pagoInmediato']}" class="badge bg-success">💰 Pagó</span>
-                                                <span th:if="${!j['pagoInmediato'] and j['pagaraDespues']}" class="badge bg-warning">⌛ Paga Después</span>
-                                                <span th:if="${!j['pagoInmediato'] and !j['pagaraDespues']}" class="badge bg-danger">❌ No Pagó</span>
+                                                <span th:if="${j['pagoInmediato']}" class="badge bg-success">Pagó Inmediato</span>
+                                                <span th:if="${!j['pagoInmediato']}" class="badge bg-danger">No Pagó</span>
                                             </td>
 
                                             <td>
-                                                <span th:if="${j['pagaraDespues']}" class="badge bg-warning">⌛</span>
-                                                <span th:if="${!j['pagaraDespues']}" class="badge bg-success">✅</span>
+                                                <span th:if="${j['pagaraDespues']}" class="badge bg-warning">Pagará Después</span>
+                                                <span th:if="${!j['pagaraDespues']}" class="badge bg-secondary">No</span>
                                             </td>
 
                                             <td>
-                                                <span th:if="${j['confirmadoPorAdmin']}" class="badge bg-success">✔️ Confirmado</span>
-                                                <span th:if="${!j['confirmadoPorAdmin']}" class="badge bg-secondary">❌ Pendiente</span>
+                                                <span th:if="${j['confirmadoPorAdmin']}" class="badge bg-primary">Confirmado</span>
+                                                <span th:if="${!j['confirmadoPorAdmin']}" class="badge bg-dark">Pendiente</span>
                                             </td>
+
                                         </tr>
                                         </tbody>
                                     </table>
@@ -231,7 +232,7 @@
                                     <table class="table table-hover">
                                         <thead>
                                         <tr>
-                                            <th>UserName</th>
+                                            <th>User-Name</th>
                                             <th>Nombre</th>
                                         </tr>
                                         </thead>
@@ -258,7 +259,10 @@
         <!-- MODAL ESTADÍSTICAS (recomendado) -->
         <div th:if="${match != null}" class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-xl">
-                <form th:action="@{/web/adminHome/admin/procesar-estadisticas}" method="post" class="modal-content" id="form-estadisticas">
+                <form th:action="@{/web/adminHome/admin/procesar-estadisticas}"
+                      method="post"
+                      class="modal-content"
+                      id="form-estadisticas">
                     <input type="hidden" name="encuentroId" th:value="${match.id}"/>
 
                     <div class="modal-header bg-warning text-dark">
@@ -271,11 +275,11 @@
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <label>Goles Equipo A</label>
-                                <input type="number" min="0" class="form-control" name="golesEquipoA" />
+                                <input type="number" min="0" class="form-control" name="golesEquipoA"/>
                             </div>
                             <div class="col-md-6">
                                 <label>Goles Equipo B</label>
-                                <input type="number" min="0" class="form-control" name="golesEquipoB" />
+                                <input type="number" min="0" class="form-control" name="golesEquipoB"/>
                             </div>
                         </div>
 
@@ -286,23 +290,143 @@
 
                         <h6 class="mt-4">👥 Estadísticas de Jugadores</h6>
 
-                        <div th:each="jugador, iterStat : ${jugadoresParaRegistro}" class="border rounded p-2 mb-2">
-                            <p class="fw-bold mb-1" th:text="${jugador.nombreCompleto}"></p>
+                        <!-- Dos columnas: Equipo A (izq) / Equipo B (der) -->
+                        <div class="row">
+                            <!-- EQUIPO A -->
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <span th:text="${match.equipoA != null ? match.equipoA.nombre : 'Equipo A'}">Equipo A</span>
+                                        <span class="badge bg-primary ms-2">A</span>
+                                    </div>
+                                    <div class="card-body" style="max-height: 60vh; overflow:auto;">
+                                        <!-- iteramos toda la lista pero sólo mostramos si pertenece a equipoA -->
+                                        <div th:each="jugador, stat : ${jugadoresParaRegistro}">
+                                            <div th:if="${match.equipoA != null and jugador.equipoId != null and jugador.equipoId == match.equipoA.id}"
+                                                 class="border rounded p-2 mb-2">
+                                                <div class="d-flex justify-content-between">
+                                                    <div>
+                                                        <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
+                                                        <p class="mb-0 small text-muted">
+                                                            <span th:text="${jugador.userName}">username</span>
+                                                            <span th:if="${jugador.posicionDeJuego != null}"> — <strong th:text="${jugador.posicionDeJuego}">Pos</strong></span>
+                                                        </p>
+                                                        <p class="mb-0 mt-1">
+                                                            <span class="badge bg-primary text-white" th:text="${jugador.equipoNombre}">Equipo A</span>
+                                                        </p>
+                                                    </div>
+                                                    <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
+                                                </div>
 
-                            <!-- hidden con username -->
-                            <input type="hidden" th:name="|estadisticas[${iterStat.index}].userName|" th:value="${jugador.userName}"/>
+                                                <!-- hidden + inputs (usamos stat.index para mantener índice único) -->
+                                                <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
+                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
+                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
 
-                            <div class="row g-2">
-                                <div class="col">
-                                    <label>Goles</label>
-                                    <input type="number" min="0" th:name="|estadisticas[${iterStat.index}].goles|" class="form-control" value="0"/>
+                                                <div class="row g-2 mt-2">
+                                                    <div class="col-4">
+                                                        <label>Goles</label>
+                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <label>Asistencias</label>
+                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                                    </div>
+                                                    <div class="col-4 d-flex align-items-end">
+                                                        <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="col">
-                                    <label>Asistencias</label>
-                                    <input type="number" min="0" th:name="|estadisticas[${iterStat.index}].asistencias|" class="form-control" value="0"/>
+                            </div>
+
+                            <!-- EQUIPO B -->
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <span th:text="${match.equipoB != null ? match.equipoB.nombre : 'Equipo B'}">Equipo B</span>
+                                        <span class="badge bg-success ms-2">B</span>
+                                    </div>
+                                    <div class="card-body" style="max-height: 60vh; overflow:auto;">
+                                        <!-- iteramos toda la lista pero sólo mostramos si pertenece a equipoB -->
+                                        <div th:each="jugador, stat : ${jugadoresParaRegistro}">
+                                            <div th:if="${match.equipoB != null and jugador.equipoId != null and jugador.equipoId == match.equipoB.id}"
+                                                 class="border rounded p-2 mb-2">
+                                                <div class="d-flex justify-content-between">
+                                                    <div>
+                                                        <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
+                                                        <p class="mb-0 small text-muted">
+                                                            <span th:text="${jugador.userName}">username</span>
+                                                            <span th:if="${jugador.posicionDeJuego != null}"> — <strong th:text="${jugador.posicionDeJuego}">Pos</strong></span>
+                                                        </p>
+                                                        <p class="mb-0 mt-1">
+                                                            <span class="badge bg-success text-white" th:text="${jugador.equipoNombre}">Equipo B</span>
+                                                        </p>
+                                                    </div>
+                                                    <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
+                                                </div>
+
+                                                <!-- hidden + inputs -->
+                                                <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
+                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
+                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
+
+                                                <div class="row g-2 mt-2">
+                                                    <div class="col-4">
+                                                        <label>Goles</label>
+                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <label>Asistencias</label>
+                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                                    </div>
+                                                    <div class="col-4 d-flex align-items-end">
+                                                        <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Jugadores sin equipo (si existen) -->
+                        <div class="mt-3">
+                            <h6>Jugadores sin equipo</h6>
+                            <div th:each="jugador, stat : ${jugadoresParaRegistro}">
+                                <div th:if="${jugador.equipoId == null or jugador.equipoId == 0}" class="border rounded p-2 mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
+                                            <p class="mb-0 small text-muted" th:text="${jugador.userName}">username</p>
+                                        </div>
+                                        <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
+                                    </div>
+
+                                    <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
+                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
+                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
+
+                                    <div class="row g-2 mt-2">
+                                        <div class="col-4">
+                                            <label>Goles</label>
+                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                        </div>
+                                        <div class="col-4">
+                                            <label>Asistencias</label>
+                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                        </div>
+                                        <div class="col-4 d-flex align-items-end">
+                                            <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
 
                     <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
@@ -318,8 +442,8 @@
         </div>
 
 
-    </div> <!-- container my-7 -->
 
+    </div> <!-- container my-7 -->
 </section>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 

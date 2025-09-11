@@ -48,13 +48,41 @@
 
             <!-- QR + Botones: 40% -->
             <!-- ===================== PAGO DEL PARTIDO (HERO) ===================== -->
-            <div class="text-center d-flex flex-column align-items-center gap-3 flex-shrink-0" style="flex: 0 0 40%;">
-                <p class="mb-3 fw-bold text-black">📲 Pago del partido:</p>
 
-                <!-- Si no hay matchPayment o no hay match, evitamos mostrar formularios -->
+                <div class="p-3 rounded text-center flex-shrink-0"
+                     style="background-color: rgba(0,0,0,0.05); min-width:250px;"><h5
+                        class="text-white mb-3 p-1 px-3 rounded d-inline-block"
+                        style="background-color: rgba(0,0,0,0.5);"> 📲 QR de Pago </h5>
+
+
+                <!-- QR de pago -->
+                <div class="position-relative d-inline-block">
+                    <img th:if="${match.qrPath != null}"
+                         th:src="@{${match.qrPath}}"
+                         alt="QR de pago"
+                         class="rounded border shadow-sm mb-3"
+                         style="width:200px; height:auto; cursor:pointer; transition:transform .3s;"
+                         data-bs-toggle="tooltip" data-bs-placement="top"
+                         onmouseover="this.style.transform='scale(1.4)'"
+                         onmouseout="this.style.transform='scale(1)'"
+                         title="Escanea este QR para pagar"/>
+
+
+                    <img th:unless="${match.qrPath != null}"
+                         th:src="@{/images/qr.jpeg}"
+                         alt="QR por defecto"
+                         class="rounded border shadow-sm mb-2"
+                         style="width:200px; height:auto; cursor:pointer; transition:transform .3s;"
+                         data-bs-toggle="tooltip" data-bs-placement="top"
+                         onmouseover="this.style.transform='scale(1.4)'"
+                         onmouseout="this.style.transform='scale(1)'"
+                         title="QR por defecto - aún no se sube el oficial"/>
+                </div>
+                    <br>
+                <!-- Si hay matchPayment válido -->
                 <div th:if="${matchPayment != null and matchPayment.matchId != -1}">
 
-                    <!-- Si existe info de pago del usuario (miPago) mostramos su estado -->
+                    <!-- Estado del usuario -->
                     <div th:if="${miPago != null}">
                         <!-- Ya pagó -->
                         <span th:if="${miPago.pagoInmediato}"
@@ -66,27 +94,32 @@
                 ⏳ Has decidido pagar después
             </span>
 
-                        <!-- Si no pagó ni decidió, le dejamos las opciones -->
+                        <!-- Si no marcó nada aún -->
                         <div th:if="${!miPago.pagoInmediato and !miPago.pagaraDespues}"
                              class="d-flex flex-column gap-2">
-                            <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                            <!-- Forma correcta (pago inmediato) -->
+                            <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
                                   method="post" class="w-100 d-grid">
                                 <input type="hidden" name="pagoInmediato" value="true"/>
                                 <input type="hidden" name="pagaraDespues" value="false"/>
-
                                 <button type="submit" class="btn btn-primary btn-lg fw-bold">💳 Ya pagué</button>
                             </form>
 
-                            <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${username}}"
+                            <!-- Forma correcta (pagar después) -->
+                            <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
                                   method="post" class="w-100 d-grid">
                                 <input type="hidden" name="pagoInmediato" value="false"/>
                                 <input type="hidden" name="pagaraDespues" value="true"/>
                                 <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagar Después</button>
                             </form>
+
+
+
+
                         </div>
                     </div>
 
-                    <!-- Si no hay registro de pago (miPago == null), mostramos opciones para marcar pago -->
+                    <!-- Si no hay registro de pago -->
                     <div th:unless="${miPago != null}" class="d-flex flex-column gap-2 w-100">
                         <form th:action="@{'/web/admin/payments/' + ${matchPayment.matchId} + '/player/' + ${userName}}"
                               method="post" class="w-100 d-grid">
@@ -102,14 +135,14 @@
                             <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagar Después</button>
                         </form>
                     </div>
-
                 </div>
 
-                <!-- Si no hay matchPayment (ej: ambiente sin datos) mostramos mensaje suave -->
+                <!-- Si no hay matchPayment -->
                 <div th:unless="${matchPayment != null and matchPayment.matchId != -1}" class="alert alert-info w-100">
                     No hay información de pago disponible por ahora.
                 </div>
             </div>
+
 
 
             <!-- Columna derecha: 60% (Buscador + Disponibilidad) -->
@@ -292,5 +325,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/js/participacion-modal.js"></script>
 <script src="/js/participacion-cancelar.js"></script>
+<script src="/js/homePlayer.js"></script>
 </body>
 </html>

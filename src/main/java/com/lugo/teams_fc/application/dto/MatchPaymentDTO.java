@@ -42,5 +42,7 @@ public class MatchPaymentDTO {
 
         @Schema(description = "Indica si el pago fue confirmado por el administrador", example = "true")
         private boolean confirmadoPorAdmin;
+
+        private ParticipationPlayerDTO participacion;
     }
 }

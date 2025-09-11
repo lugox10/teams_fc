@@ -53,10 +53,10 @@
             <ul class="list-group mt-3 shadow-sm">
                 <li class="list-group-item d-flex justify-content-between align-items-center"
                     th:each="jugador : ${resultados}">
-                    <span>
-                        <strong th:text="${jugador.name + ' ' + jugador.lastName}">Nombre Apellido</strong>
-                        (<span th:text="${jugador.userName}">@usuario</span>)
-                    </span>
+            <span>
+                <strong th:text="${jugador.name + ' ' + jugador.lastName}">Nombre Apellido</strong>
+                (<span th:text="${jugador.userName}">@usuario</span>)
+            </span>
                     <a th:href="@{'/web/stats/' + ${jugador.userName}}"
                        class="btn btn-outline-primary btn-sm">
                         Ver estadísticas
@@ -64,6 +64,9 @@
                 </li>
             </ul>
         </div>
+
+
+
 
         <!-- Botón volver -->
         <div class="text-center mt-4">
@@ -86,9 +89,13 @@
     </div>
 
     <!-- Scripts -->
+    <!-- Scripts -->
     <script th:inline="javascript">
-        window.jugadores = /*[[${resultados}]]*/ [];
+        /*<![CDATA[*/
+            window.jugadores = /*[[${resultadosJson}]]*/ [];
+        /*]]>*/
     </script>
+
     <script th:src="@{/js/buscadorJugadores.js}"></script>
 </section>
 </body>
