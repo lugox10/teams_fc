@@ -142,22 +142,41 @@
 
                 </div>
 
-                <!-- RESUMEN RAPIDO -->
-                <div class="d-flex flex-wrap justify-content-center gap-3 mb-3">
-                <span class="badge bg-success fs-6 px-3 py-2">
-    ✅ Confirmados: <span th:text="${countTotalConfirmados}">0</span>
-</span>
-                    <span class="badge bg-success fs-6 px-3 py-2">
-    💰 Pagó Inmediato: <span th:text="${countPagadoInmediato}">0</span>
-</span>
-                    <span class="badge bg-warning text-dark fs-6 px-3 py-2">
-    ⌛ Paga Después: <span th:text="${countPagaraDespues}">0</span>
-</span>
-                    <span class="badge bg-secondary fs-6 px-3 py-2">
-    ❌ Pendiente Confirmación: <span th:text="${countPendienteConfirmacion}">0</span>
-</span>
 
+                <!-- Estadísticas rápidas -->
+                <div class="d-flex flex-wrap justify-content-center gap-3 mb-3">
+    <span class="badge bg-dark fs-6 px-3 py-2">
+        👥 Total Registrados: <span th:text="${countTotal != null ? countTotal : countTotalRegistrados != null ? countTotalRegistrados : 0}">0</span>
+    </span>
+
+                    <span class="badge bg-primary fs-6 px-3 py-2">
+        🔵 Confirmados (pago/admin): <span th:text="${countConfirmadosPorPago != null ? countConfirmadosPorPago : countConfirmados != null ? countConfirmados : 0}">0</span>
+    </span>
+
+                    <span class="badge bg-info text-dark fs-6 px-3 py-2">
+        💰 Pago Inmediato: <span th:text="${countPagoInmediato != null ? countPagoInmediato : 0}">0</span>
+    </span>
+
+                    <span class="badge bg-success fs-6 px-3 py-2">
+        ✅ Pagos marcados (cualquiera): <span th:text="${countPagosMarcados != null ? countPagosMarcados : 0}">0</span>
+    </span>
+
+                    <span class="badge bg-warning text-dark fs-6 px-3 py-2">
+        ⌛ Pagará Después: <span th:text="${countPagaraDespues != null ? countPagaraDespues : 0}">0</span>
+    </span>
+
+                    <span class="badge bg-danger fs-6 px-3 py-2">
+        ❌ Pendientes verificación: <span th:text="${countPendientesConfirmacion != null ? countPendientesConfirmacion : 0}">0</span>
+    </span>
+
+                    <span class="badge bg-secondary fs-6 px-3 py-2">
+        ❔ Sin Respuesta: <span th:text="${countSinMarcar != null ? countSinMarcar : 0}">0</span>
+    </span>
                 </div>
+
+
+
+
                 <!-- PARTICIPANTES: TABLA MODERNA Y RESPONSIVE -->
                 <div class="card mt-2">
                     <div class="card-header bg-secondary text-white">Participantes del Encuentro</div>
@@ -193,38 +212,92 @@
                                             <th>Equipo</th>
                                             <th>Pago Inmediato</th>
                                             <th>Pago Después</th>
-                                            <th>Confirmación Admin</th>
+                                            <th>Confirmación</th>
+                                            <th>Acciones Admin</th>
                                         </tr>
                                         </thead>
                                         <tbody>
-                                        <tr th:each="j : ${jugadoresConfirmados}">
+                                        <tr th:each="j, iterStat : ${jugadoresConfirmados}">
+                                            <td th:text="${iterStat.index + 1}">1</td>
+                                            <td th:text="${j.userName}">user</td>
+                                            <td th:text="${j.nombreCompleto}">nombre</td>
+                                            <td th:text="${j.posicionDeJuego}">posición</td>
 
-                                            <td th:text="${j['userName']}">user</td>
-                                            <td th:text="${j['nombreCompleto']}">nombre</td>
-                                            <td th:text="${j['posicionDeJuego']}">posición</td>
-                                            <td th:text="${j['equipo']}">equipo</td>
+                                            <!-- Equipo (falla seguro si j.equipo es null) -->
+                                            <td th:text="${j.equipo != null ? j.equipo : '-'}">equipo</td>
 
+                                            <!-- Pago Inmediato: badge verde si el player marcó pago inmediato -->
                                             <td>
-                                                <span th:if="${j['pagoInmediato']}" class="badge bg-success">Pagó Inmediato</span>
-                                                <span th:if="${!j['pagoInmediato']}" class="badge bg-danger">No Pagó</span>
+                                                <span th:if="${j.pagoInmediato}" class="badge bg-success">Pago Inmediato</span>
+                                                <span th:unless="${j.pagoInmediato}" class="text-muted">-</span>
                                             </td>
 
+                                            <!-- Paga Después: badge amarillo si el player marcó pagará después -->
                                             <td>
-                                                <span th:if="${j['pagaraDespues']}" class="badge bg-warning">Pagará Después</span>
-                                                <span th:if="${!j['pagaraDespues']}" class="badge bg-secondary">No</span>
+                                                <span th:if="${j.pagaraDespues}" class="badge bg-warning text-dark">Paga Después</span>
+                                                <span th:unless="${j.pagaraDespues}" class="text-muted">-</span>
                                             </td>
 
+                                            <!-- Confirmación: muestra estado de confirmación por admin -->
                                             <td>
-                                                <span th:if="${j['confirmadoPorAdmin']}" class="badge bg-primary">Confirmado</span>
-                                                <span th:if="${!j['confirmadoPorAdmin']}" class="badge bg-dark">Pendiente</span>
+                                                <span th:if="${j.confirmadoPorAdmin}" class="badge bg-success">Confirmado</span>
+                                                <span th:unless="${j.confirmadoPorAdmin}" class="badge bg-secondary">Pendiente</span>
                                             </td>
 
+                                            <!-- Acciones Admin -->
+                                            <td class="d-flex justify-content-center gap-1">
+
+                                                <!-- Marcar / Desmarcar Pago Inmediato (admin) -->
+                                                <form th:action="@{/web/payments/admin/{matchId}/player/marcar-pago-inmediato(matchId=${match.id})}"
+                                                      method="post" class="d-inline">
+                                                    <input type="hidden" name="username" th:value="${j.userName}" />
+                                                    <!-- Si se envía 'true' el service marcará pagoInmediato y dejará confirmado=false -->
+                                                    <input type="hidden" name="setTo" th:value="${!j.pagoInmediato}" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm"
+                                                            th:classappend="${j.pagoInmediato} ? ' btn-outline-danger' : ' btn-outline-primary'">
+                                                        <span th:text="${j.pagoInmediato} ? 'Desmarcar Pago' : 'Marcar Pago'">Marcar/Desmarcar</span>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Marcar / Desmarcar Paga Después (admin) -->
+                                                <form th:action="@{/web/payments/admin/{matchId}/player/marcar-pagara-despues(matchId=${match.id})}"
+                                                      method="post" class="d-inline">
+                                                    <input type="hidden" name="username" th:value="${j.userName}" />
+                                                    <input type="hidden" name="setTo" th:value="${!j.pagaraDespues}" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm"
+                                                            th:classappend="${j.pagaraDespues} ? ' btn-outline-danger' : ' btn-outline-warning'">
+                                                        <span th:text="${j.pagaraDespues} ? 'Desmarcar PagaDespués' : 'Marcar PagaDespués'">PagaDesp</span>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Confirmar: solo se muestra si EL PLAYER marcó pagoInmediato y aún NO está confirmado -->
+                                                <form th:if="${j.pagoInmediato and !j.confirmadoPorAdmin}"
+                                                      th:action="@{/web/payments/admin/{matchId}/player/confirmar(matchId=${match.id})}"
+                                                      method="post" class="d-inline">
+                                                    <input type="hidden" name="username" th:value="${j.userName}" />
+
+                                                    <button type="submit" class="btn btn-sm btn-success">Confirmar</button>
+                                                </form>
+
+                                                <!-- Revertir confirmación: solo si ya está confirmado -->
+                                                <form th:if="${j.confirmadoPorAdmin}"
+                                                      th:action="@{/web/payments/admin/{matchId}/player/revertir-confirmacion(matchId=${match.id})}"
+                                                      method="post" class="d-inline">
+                                                    <input type="hidden" name="username" th:value="${j.userName}" />
+
+                                                    <button type="submit" class="btn btn-sm btn-warning">Revertir</button>
+                                                </form>
+
+                                            </td>
                                         </tr>
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
-
 
                             <!-- Todos los registrados -->
                             <div class="tab-pane fade" id="todos" role="tabpanel">

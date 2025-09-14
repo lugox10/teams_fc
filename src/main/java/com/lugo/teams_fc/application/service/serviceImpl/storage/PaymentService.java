@@ -35,10 +35,8 @@ public class PaymentService {
 
         List<ParticipationPlayer> jugadores = participationRepo.findByEncuentroIdAndCanceladaFalse(matchId);
 
-        // construir lista DTO (sin usar variable antes de inicializar)
         List<MatchPaymentDTO.PlayerPaymentDTO> jugadoresDTO = jugadores.stream()
                 .map(p -> {
-                    // construir participation DTO si hace falta
                     ParticipationPlayerDTO partDto = new ParticipationPlayerDTO();
                     partDto.setId(p.getId());
                     if (p.getJugador() != null) {
@@ -69,7 +67,6 @@ public class PaymentService {
                 })
                 .toList();
 
-        // logueo seguro (opcional)
         jugadoresDTO.forEach(d ->
                 log.debug("DTO PLAYER: user={} pagoInmediato={} pagaraDespues={} confirmadoPorAdmin={}",
                         d.getUserName(), d.isPagoInmediato(), d.isPagaraDespues(), d.isConfirmadoPorAdmin())
@@ -81,6 +78,7 @@ public class PaymentService {
                 .jugadores(jugadoresDTO)
                 .build();
     }
+
 
     @Transactional
     public void updateQr(Long matchId, String rutaQR) {
@@ -112,7 +110,7 @@ public class PaymentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
         pp.setPagoInmediato(true);
         pp.setPagaraDespues(false);
-        // si quieres que admin confirme manualmente, deja confirmado=false
+        // Admin debe confirmar manualmente
         pp.setConfirmadoPorAdmin(false);
         participationRepo.save(pp);
     }
@@ -127,4 +125,57 @@ public class PaymentService {
         pp.setConfirmadoPorAdmin(false);
         participationRepo.save(pp);
     }
+
+    @Transactional
+    public void adminSetPagoInmediato(Long matchId, String username, boolean pagoInmediato) {
+        String uname = username == null ? null : username.trim();
+        ParticipationPlayer pp = participationRepo
+                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        pp.setPagoInmediato(pagoInmediato);
+        if (pagoInmediato) {
+            pp.setPagaraDespues(false);
+            pp.setConfirmadoPorAdmin(false); // hasta verificación bancaria
+        }
+        participationRepo.save(pp);
+    }
+
+    @Transactional
+    public void adminSetPagaraDespues(Long matchId, String username, boolean pagaraDespues) {
+        String uname = username == null ? null : username.trim();
+        ParticipationPlayer pp = participationRepo
+                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        pp.setPagaraDespues(pagaraDespues);
+        if (pagaraDespues) {
+            pp.setPagoInmediato(false);
+            pp.setConfirmadoPorAdmin(false);
+        }
+        participationRepo.save(pp);
+    }
+
+    @Transactional
+    public void adminConfirmPayment(Long matchId, String username) {
+        String uname = username == null ? null : username.trim();
+        ParticipationPlayer pp = participationRepo
+                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        pp.setConfirmadoPorAdmin(true);
+        pp.setPagoInmediato(true);
+        pp.setPagaraDespues(false);
+        participationRepo.save(pp);
+    }
+
+    @Transactional
+    public void adminRevertConfirmPayment(Long matchId, String username) {
+        String uname = username == null ? null : username.trim();
+        ParticipationPlayer pp = participationRepo
+                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        pp.setConfirmadoPorAdmin(false);
+        participationRepo.save(pp);
+    }
+
+
+
 }

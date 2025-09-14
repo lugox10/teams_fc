@@ -5,6 +5,7 @@ import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.security.UserDetailsImpl;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -13,16 +14,17 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+
 import java.util.List;
 import java.util.Optional;
 
 @Slf4j
 @Controller
-@RequestMapping("/web/payments")   // <-- ruta pública para pagos
+@RequestMapping("/web/payments")
 public class AdminPaymentController {
 
     private final PaymentService paymentService;
-    private final MatchService matchService; // para obtener match actual y su id
+    private final MatchService matchService;
 
     public AdminPaymentController(PaymentService paymentService, MatchService matchService) {
         this.paymentService = paymentService;
@@ -36,43 +38,87 @@ public class AdminPaymentController {
     @GetMapping("/{matchId}")
     @PreAuthorize("hasRole('ADMIN')")
     public String showPaymentPage(@PathVariable Long matchId, Model model, RedirectAttributes ra) {
+        // VALIDACIÓN DE ENCUENTRO
         if (!paymentService.hayEncuentro(matchId)) {
             ra.addFlashAttribute("info", "No existe el encuentro especificado.");
             return "redirect:/web/adminHome/admin/panel";
         }
 
-        // obtenemos DTO compuesto (pagos + participación)
+        // OBTENER DTO
         MatchPaymentDTO dto = paymentService.getPaymentStatus(matchId);
         model.addAttribute("matchPayment", dto);
+        matchService.obtenerPorId(matchId).ifPresent(m -> model.addAttribute("match", m));
 
-        // adicional: exponer la entidad Match para que la plantilla muestre jornada, fecha, etc.
-        Optional<Match> optionalMatch = matchService.obtenerPorId(matchId); // crea/usa método en MatchService si no existe
-        optionalMatch.ifPresent(m -> model.addAttribute("match", m));
+        List<MatchPaymentDTO.PlayerPaymentDTO> todos = (dto.getJugadores() == null) ? List.of() : dto.getJugadores();
 
-        // lista para la tabla (usamos la misma lista de jugadores del DTO)
-        List<MatchPaymentDTO.PlayerPaymentDTO> jugadores = (dto.getJugadores() == null) ? List.of() : dto.getJugadores();
-        model.addAttribute("jugadoresConfirmados", jugadores);
-        model.addAttribute("jugadores", jugadores); // para la pestaña "todos" (versión simplificada)
+        // LISTAS FILTRADAS
+        // por asistencia (participacion.asistenciaConfirmada)
+        List<MatchPaymentDTO.PlayerPaymentDTO> confirmadosPorAsistencia = todos.stream()
+                .filter(p -> p.getParticipacion() != null && Boolean.TRUE.equals(p.getParticipacion().isAsistenciaConfirmada()))
+                .toList();
 
-        long countTotal = jugadores.size();
-        long countPagoInmediato = jugadores.stream().filter(p -> Boolean.TRUE.equals(p.isPagoInmediato())).count();
-        long countPagaraDespues = jugadores.stream().filter(p -> Boolean.TRUE.equals(p.isPagaraDespues())).count();
-        long countConfirmados = jugadores.stream().filter(p -> Boolean.TRUE.equals(p.isConfirmadoPorAdmin())).count();
-        long countPendienteConfirmacion = countTotal - countConfirmados;
+        // por confirmación de pago hecha por admin (confirmadoPorAdmin)
+        List<MatchPaymentDTO.PlayerPaymentDTO> confirmadosPorPago = todos.stream()
+                .filter(MatchPaymentDTO.PlayerPaymentDTO::isConfirmadoPorAdmin)
+                .toList();
 
+        // CONTADORES
+        long countTotalRegistrados        = todos.size();
+        long countConfirmadosPorAsistencia = confirmadosPorAsistencia.size();
+        long countConfirmadosPorPago       = confirmadosPorPago.size(); // esto es lo que ves en la columna "Confirmado"
+        long countPagosMarcados           = todos.stream()
+                .filter(p -> Boolean.TRUE.equals(p.isPagoInmediato()) || Boolean.TRUE.equals(p.isPagaraDespues()))
+                .count();
+        long countPagoInmediato           = todos.stream()
+                .filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato)
+                .count();
+        long countPagaraDespues           = todos.stream()
+                .filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues)
+                .count();
+        long countSinMarcar               = todos.stream()
+                .filter(p -> !Boolean.TRUE.equals(p.isPagoInmediato()) && !Boolean.TRUE.equals(p.isPagaraDespues()))
+                .count();
+        long countPendientesConfirmacion  = todos.stream()
+                .filter(p -> Boolean.TRUE.equals(p.isPagoInmediato()) && !Boolean.TRUE.equals(p.isConfirmadoPorAdmin()))
+                .count();
 
-        model.addAttribute("countTotalConfirmados", countTotal);
-        model.addAttribute("countPagadoInmediato", countPagoInmediato);
+        // AGREGAR AL MODELO (nuevos nombres)
+        model.addAttribute("jugadores", todos);
+        model.addAttribute("jugadoresConfirmados", confirmadosPorAsistencia); // si usás pestaña "Confirmados (asistencia)"
+
+        model.addAttribute("countTotalRegistrados", countTotalRegistrados);
+        model.addAttribute("countConfirmadosPorAsistencia", countConfirmadosPorAsistencia);
+        model.addAttribute("countConfirmadosPorPago", countConfirmadosPorPago);
+        model.addAttribute("countPagosMarcados", countPagosMarcados);
+        model.addAttribute("countPagoInmediato", countPagoInmediato);
         model.addAttribute("countPagaraDespues", countPagaraDespues);
-        model.addAttribute("countConfirmados", countConfirmados);
-        model.addAttribute("countPendienteConfirmacion", countPendienteConfirmacion);
+        model.addAttribute("countSinMarcar", countSinMarcar);
+        model.addAttribute("countPendientesConfirmacion", countPendientesConfirmacion);
+
+        // BACKWARD-COMPAT (nombres viejos que el template pudiera seguir usando)
+        model.addAttribute("countTotal", countTotalRegistrados);
+        model.addAttribute("countConfirmados", countConfirmadosPorPago); // dejamos 'countConfirmados' apuntando a lo que ves como "Confirmado" en la tabla
+        model.addAttribute("countPagoInmediato", countPagoInmediato);
+        model.addAttribute("countPagaraDespues", countPagaraDespues);
+        model.addAttribute("countPendienteConfirmacion", countPendientesConfirmacion);
+        model.addAttribute("countSinMarcar", countSinMarcar);
+
+        // LOG para debugging
+        log.debug("showPaymentPage counts -> total:{}, confirmadosPago:{}, confirmadosAsistencia:{}, pagosMarcados:{}, inmediato:{}, despues:{}, sin:{}, pendientes:{}",
+                countTotalRegistrados, countConfirmadosPorPago, countConfirmadosPorAsistencia,
+                countPagosMarcados, countPagoInmediato, countPagaraDespues, countSinMarcar, countPendientesConfirmacion);
 
         return "payments/paymentPage";
     }
 
+
+
+
+
+
+
     /**
      * Muestra la vista de pago para el player (encuentro actual).
-     * Accesible para players autenticados (no necesita @PreAuthorize explícito aquí).
      */
     @GetMapping("/encuentro-actual")
     public String showPaymentForPlayer(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
@@ -86,7 +132,6 @@ public class AdminPaymentController {
         MatchPaymentDTO dto = paymentService.getPaymentStatus(m.getId());
         model.addAttribute("matchPayment", dto);
 
-        // identificar el pago del usuario (miPago)
         MatchPaymentDTO.PlayerPaymentDTO miPago = null;
         if (dto.getJugadores() != null && user != null && user.getUsername() != null) {
             String me = user.getUsername().trim().toLowerCase();
@@ -104,7 +149,6 @@ public class AdminPaymentController {
 
     /**
      * El jugador marca que pagó inmediato.
-     * Ruta: POST /web/payments/encuentro-actual/pagar-inmediato
      */
     @PostMapping("/encuentro-actual/pagar-inmediato")
     public String marcarPagoInmediato(@AuthenticationPrincipal UserDetailsImpl user, RedirectAttributes ra) {
@@ -114,7 +158,6 @@ public class AdminPaymentController {
             return "redirect:/web/player/home";
         }
         Long matchId = optional.get().getId();
-        // Normalizar username igual que en el servicio/repo
         String username = user.getUsername();
         paymentService.registrarPagoInmediato(username, matchId);
         ra.addFlashAttribute("success", "Se registró tu indicación: Pago inmediato. Admin verificará.");
@@ -123,7 +166,6 @@ public class AdminPaymentController {
 
     /**
      * El jugador marca que pagará después.
-     * Ruta: POST /web/payments/encuentro-actual/pagara-despues
      */
     @PostMapping("/encuentro-actual/pagara-despues")
     public String marcarPagaraDespues(@AuthenticationPrincipal UserDetailsImpl user, RedirectAttributes ra) {
@@ -137,23 +179,27 @@ public class AdminPaymentController {
         return "redirect:/web/player/home";
     }
 
+    /**
+     * Endpoint que usan los players (y potencialmente formularios): actualiza según flags.
+     * Redirige al referer cuando esté presente para no romper flujo admin accidental.
+     */
     @PostMapping("/{matchId}/player/{username}")
     public String actualizarPagoJugador(
             @PathVariable Long matchId,
             @PathVariable String username,
             @RequestParam(value = "pagoInmediato", required = false, defaultValue = "false") boolean pagoInmediato,
             @RequestParam(value = "pagaraDespues", required = false, defaultValue = "false") boolean pagaraDespues,
-            RedirectAttributes ra) {
+            RedirectAttributes ra,
+            HttpServletRequest request) {
 
         try {
             if (pagoInmediato) {
                 paymentService.registrarPagoInmediato(username, matchId);
-                ra.addFlashAttribute("success", "Se registró tu indicación: Pago inmediato. Admin verificará.");
+                ra.addFlashAttribute("success", "Se registró indicación: Pago inmediato. Admin verificará.");
             } else if (pagaraDespues) {
                 paymentService.marcarPagaraDespues(username, matchId);
-                ra.addFlashAttribute("success", "Se registró tu indicación: Paga después.");
+                ra.addFlashAttribute("success", "Se registró indicación: Paga después.");
             } else {
-                // alternativa: actualizar directamente con updatePlayerPayment si querés manejar flags combinados
                 paymentService.updatePlayerPayment(matchId, username, false, false, false);
                 ra.addFlashAttribute("info", "Estado de pago actualizado.");
             }
@@ -161,11 +207,76 @@ public class AdminPaymentController {
             log.error("Error al actualizar pago para {} en match {}: {}", username, matchId, ex.getMessage());
             ra.addFlashAttribute("error", "No se pudo registrar la indicación de pago. Verifica tu participación.");
         }
-        return "redirect:/web/player/home";
+
+        String referer = request.getHeader("Referer");
+        if (referer != null && !referer.isBlank()) {
+            return "redirect:" + referer;
+        } else {
+            return "redirect:/web/player/home";
+        }
     }
 
+    // ---------- RUTAS ADMIN (solo ADMIN) ----------
+    @PostMapping("/admin/{matchId}/player/marcar-pago-inmediato")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String adminMarcarPagoInmediato(@PathVariable Long matchId,
+                                           @RequestParam("username") String username,
+                                           @RequestParam("setTo") boolean setTo,
+                                           RedirectAttributes ra) {
+        try {
+            paymentService.adminSetPagoInmediato(matchId, username, setTo);
+            ra.addFlashAttribute("toastMessage", "✅ Marcado Pago Inmediato para " + username);
+            ra.addFlashAttribute("toastType", "success");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", "❌ No se pudo marcar pago inmediato: " + ex.getMessage());
+        }
+        return "redirect:/web/payments/" + matchId;
+    }
 
-    // Nota: las rutas de admin para confirmar pagos o subir QR quedan en controladores admin:
-    // - Confirmar pago manual: POST /web/payments/admin/{matchId}/confirm/{username}  (añadir si lo necesitás)
-    // - Subida QR (mantenerla en tu AdminController original)
+    @PostMapping("/admin/{matchId}/player/marcar-pagara-despues")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String adminMarcarPagaraDespues(@PathVariable Long matchId,
+                                           @RequestParam("username") String username,
+                                           @RequestParam("setTo") boolean setTo,
+                                           RedirectAttributes ra) {
+        try {
+            paymentService.adminSetPagaraDespues(matchId, username, setTo);
+            ra.addFlashAttribute("toastMessage", "✅ Marcado Paga Después para " + username);
+            ra.addFlashAttribute("toastType", "success");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", "❌ No se pudo marcar pagará después: " + ex.getMessage());
+        }
+        return "redirect:/web/payments/" + matchId;
+    }
+
+    @PostMapping("/admin/{matchId}/player/confirmar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String adminConfirmarPago(@PathVariable Long matchId,
+                                     @RequestParam("username") String username,
+                                     RedirectAttributes ra) {
+        try {
+            paymentService.adminConfirmPayment(matchId, username);
+            ra.addFlashAttribute("toastMessage", "✅ Pago confirmado por admin: " + username);
+            ra.addFlashAttribute("toastType", "success");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", "❌ No se pudo confirmar el pago: " + ex.getMessage());
+        }
+        return "redirect:/web/payments/" + matchId;
+    }
+
+    @PostMapping("/admin/{matchId}/player/revertir-confirmacion")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String adminRevertirConfirmacion(@PathVariable Long matchId,
+                                            @RequestParam("username") String username,
+                                            RedirectAttributes ra) {
+        try {
+            paymentService.adminRevertConfirmPayment(matchId, username);
+            ra.addFlashAttribute("toastMessage", "⚠️ Confirmación revertida para: " + username);
+            ra.addFlashAttribute("toastType", "warning");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("error", "❌ No se pudo revertir confirmación: " + ex.getMessage());
+        }
+        return "redirect:/web/payments/" + matchId;
+    }
+
 }
