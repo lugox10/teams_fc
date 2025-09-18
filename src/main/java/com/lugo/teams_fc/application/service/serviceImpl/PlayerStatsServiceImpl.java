@@ -91,10 +91,32 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
             dto.setParticipationStatus(estado);
         } catch (ResponseStatusException rse) {
             // Cuando participationService lanza NOT_FOUND (no hay encuentro) u otros estados controlados
-            dto.setParticipationStatus(new ParticipationStatusDTO(false, null, null, null));
+            dto.setParticipationStatus(
+                    ParticipationStatusDTO.builder()
+                            .confirmado(false)
+                            .equipo(null)
+                            .posicion(null)
+                            .encuentroId(null)
+                            .pagoInmediato(false)
+                            .pagaraDespues(false)
+                            .confirmadoPorAdmin(false)
+                            .build()
+            );
+
         } catch (Exception ex) {
             // Cualquier otro error no debe romper la respuesta
-            dto.setParticipationStatus(new ParticipationStatusDTO(false, null, null, null));
+            dto.setParticipationStatus(
+                    ParticipationStatusDTO.builder()
+                            .confirmado(false)
+                            .equipo(null)
+                            .posicion(null)
+                            .encuentroId(null)
+                            .pagoInmediato(false)
+                            .pagaraDespues(false)
+                            .confirmadoPorAdmin(false)
+                            .build()
+            );
+            ;
         }
 
         return dto;

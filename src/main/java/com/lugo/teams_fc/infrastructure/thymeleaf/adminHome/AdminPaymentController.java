@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
 import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
+import com.lugo.teams_fc.application.dto.PaymentStatsDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.Match;
@@ -31,88 +32,95 @@ public class AdminPaymentController {
         this.matchService = matchService;
     }
 
-    /**
-     * Vista administrativa del estado de pagos para un match concreto.
-     * Solo ADMIN puede ver esta página.
-     */
     @GetMapping("/{matchId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public String showPaymentPage(@PathVariable Long matchId, Model model, RedirectAttributes ra) {
-        // VALIDACIÓN DE ENCUENTRO
+    public String showPaymentPage(@PathVariable Long matchId,
+                                  @RequestParam(value = "filter", required = false) String filter,
+                                  Model model,
+                                  RedirectAttributes ra) {
         if (!paymentService.hayEncuentro(matchId)) {
             ra.addFlashAttribute("info", "No existe el encuentro especificado.");
             return "redirect:/web/adminHome/admin/panel";
         }
 
-        // OBTENER DTO
         MatchPaymentDTO dto = paymentService.getPaymentStatus(matchId);
+        if (dto == null) dto = new MatchPaymentDTO();
+        if (dto.getJugadores() == null) dto.setJugadores(java.util.Collections.emptyList());
         model.addAttribute("matchPayment", dto);
+
         matchService.obtenerPorId(matchId).ifPresent(m -> model.addAttribute("match", m));
 
-        List<MatchPaymentDTO.PlayerPaymentDTO> todos = (dto.getJugadores() == null) ? List.of() : dto.getJugadores();
+        List<MatchPaymentDTO.PlayerPaymentDTO> todos = dto.getJugadores();
 
-        // LISTAS FILTRADAS
-        // por asistencia (participacion.asistenciaConfirmada)
-        List<MatchPaymentDTO.PlayerPaymentDTO> confirmadosPorAsistencia = todos.stream()
-                .filter(p -> p.getParticipacion() != null && Boolean.TRUE.equals(p.getParticipacion().isAsistenciaConfirmada()))
-                .toList();
+        List<MatchPaymentDTO.PlayerPaymentDTO> confirmados = paymentService.getConfirmedPlayersForMatch(matchId);
+        if (confirmados == null) confirmados = List.of();
 
-        // por confirmación de pago hecha por admin (confirmadoPorAdmin)
-        List<MatchPaymentDTO.PlayerPaymentDTO> confirmadosPorPago = todos.stream()
-                .filter(MatchPaymentDTO.PlayerPaymentDTO::isConfirmadoPorAdmin)
-                .toList();
+        PaymentStatsDTO stats = paymentService.getPaymentStats(matchId);
+        if (stats == null) stats = PaymentStatsDTO.builder().build();
 
-        // CONTADORES
-        long countTotalRegistrados        = todos.size();
-        long countConfirmadosPorAsistencia = confirmadosPorAsistencia.size();
-        long countConfirmadosPorPago       = confirmadosPorPago.size(); // esto es lo que ves en la columna "Confirmado"
-        long countPagosMarcados           = todos.stream()
-                .filter(p -> Boolean.TRUE.equals(p.isPagoInmediato()) || Boolean.TRUE.equals(p.isPagaraDespues()))
-                .count();
-        long countPagoInmediato           = todos.stream()
-                .filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato)
-                .count();
-        long countPagaraDespues           = todos.stream()
-                .filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues)
-                .count();
-        long countSinMarcar               = todos.stream()
-                .filter(p -> !Boolean.TRUE.equals(p.isPagoInmediato()) && !Boolean.TRUE.equals(p.isPagaraDespues()))
-                .count();
-        long countPendientesConfirmacion  = todos.stream()
-                .filter(p -> Boolean.TRUE.equals(p.isPagoInmediato()) && !Boolean.TRUE.equals(p.isConfirmadoPorAdmin()))
-                .count();
+        int percentConfirmed = 0;
+        long totalRegistrados = stats.getTotalRegistrados();
+        if (totalRegistrados > 0) {
+            percentConfirmed = (int) Math.round((stats.getConfirmadosPorAsistencia() * 100.0) / totalRegistrados);
+        }
 
-        // AGREGAR AL MODELO (nuevos nombres)
+        long totalPlayersApp = paymentService.countTotalPlayersApp();
+
+        model.addAttribute("countTotalRegistrados", stats.getTotalRegistrados());
+        model.addAttribute("countConfirmadosPorAsistencia", stats.getConfirmadosPorAsistencia());
+        model.addAttribute("countConfirmadosPorPago", stats.getConfirmadosPorPago());
+        model.addAttribute("countPagoInmediato", stats.getPagoInmediato());
+        model.addAttribute("countPagaraDespues", stats.getPagaraDespues());
+        model.addAttribute("countPagosMarcados", stats.getPagosMarcados());
+        model.addAttribute("countPendientesConfirmacion", stats.getPendientesConfirmacion());
+        model.addAttribute("countSinMarcar", stats.getSinMarcar());
+
+        model.addAttribute("percentConfirmed", percentConfirmed);
+        model.addAttribute("totalPlayersApp", totalPlayersApp);
+
         model.addAttribute("jugadores", todos);
-        model.addAttribute("jugadoresConfirmados", confirmadosPorAsistencia); // si usás pestaña "Confirmados (asistencia)"
+        model.addAttribute("jugadoresConfirmados", confirmados);
 
-        model.addAttribute("countTotalRegistrados", countTotalRegistrados);
-        model.addAttribute("countConfirmadosPorAsistencia", countConfirmadosPorAsistencia);
-        model.addAttribute("countConfirmadosPorPago", countConfirmadosPorPago);
-        model.addAttribute("countPagosMarcados", countPagosMarcados);
-        model.addAttribute("countPagoInmediato", countPagoInmediato);
-        model.addAttribute("countPagaraDespues", countPagaraDespues);
-        model.addAttribute("countSinMarcar", countSinMarcar);
-        model.addAttribute("countPendientesConfirmacion", countPendientesConfirmacion);
+        String active = (filter == null || filter.isBlank()) ? "confirmadosAsistencia" : filter;
+        model.addAttribute("activeFilter", active);
 
-        // BACKWARD-COMPAT (nombres viejos que el template pudiera seguir usando)
-        model.addAttribute("countTotal", countTotalRegistrados);
-        model.addAttribute("countConfirmados", countConfirmadosPorPago); // dejamos 'countConfirmados' apuntando a lo que ves como "Confirmado" en la tabla
-        model.addAttribute("countPagoInmediato", countPagoInmediato);
-        model.addAttribute("countPagaraDespues", countPagaraDespues);
-        model.addAttribute("countPendienteConfirmacion", countPendientesConfirmacion);
-        model.addAttribute("countSinMarcar", countSinMarcar);
+        List<MatchPaymentDTO.PlayerPaymentDTO> filtered;
+        switch (active) {
+            case "confirmadosPago":
+                filtered = todos.stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isConfirmadoPorAdmin).toList();
+                break;
+            case "pagoInmediato":
+                filtered = todos.stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato).toList();
+                break;
+            case "pagosMarcados":
+                filtered = todos.stream().filter(p -> p.isPagoInmediato() || p.isPagaraDespues()).toList();
+                break;
+            case "pagaraDespues":
+                filtered = todos.stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues).toList();
+                break;
+            case "pendientes":
+                filtered = todos.stream().filter(p -> p.isPagoInmediato() && !p.isConfirmadoPorAdmin()).toList();
+                break;
+            case "sinMarcar":
+                filtered = todos.stream().filter(p -> !p.isPagoInmediato() && !p.isPagaraDespues()).toList();
+                break;
+            case "confirmadosAsistencia":
+                filtered = confirmados;
+                break;
+            case "todos":
+            default:
+                filtered = todos;
+                break;
+        }
+        model.addAttribute("filteredJugadores", filtered);
 
-        // LOG para debugging
-        log.debug("showPaymentPage counts -> total:{}, confirmadosPago:{}, confirmadosAsistencia:{}, pagosMarcados:{}, inmediato:{}, despues:{}, sin:{}, pendientes:{}",
-                countTotalRegistrados, countConfirmadosPorPago, countConfirmadosPorAsistencia,
-                countPagosMarcados, countPagoInmediato, countPagaraDespues, countSinMarcar, countPendientesConfirmacion);
+        log.info("### DEBUG PaymentStats: {}", stats);
+        log.info("### DEBUG Payment page - total={} confirmedByAssist={} byPayment={} percent={} confirmedListSize={} todosSize={}",
+                stats.getTotalRegistrados(), stats.getConfirmadosPorAsistencia(), stats.getConfirmadosPorPago(),
+                percentConfirmed, confirmados.size(), todos.size());
 
         return "payments/paymentPage";
     }
-
-
-
 
 
 

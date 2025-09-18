@@ -19,4 +19,5 @@ public interface PlayerRepository {
             String lastName
     );
 
+    long count();
 }

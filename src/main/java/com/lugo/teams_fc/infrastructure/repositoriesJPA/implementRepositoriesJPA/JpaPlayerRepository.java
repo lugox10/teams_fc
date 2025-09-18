@@ -57,4 +57,9 @@ public class JpaPlayerRepository implements PlayerRepository {
                 userName, name, lastName
         );
     }
+
+    @Override
+    public long count() {
+        return springDataRepo.count();
+    }
 }

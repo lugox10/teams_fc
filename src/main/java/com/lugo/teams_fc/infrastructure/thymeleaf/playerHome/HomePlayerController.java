@@ -1,4 +1,4 @@
-    package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
+package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
     import com.lugo.teams_fc.application.dto.*;
     import com.lugo.teams_fc.application.service.MatchService;
@@ -235,7 +235,35 @@
                 statsDto = new PlayerStatsDTO();
                 statsDto.setUserName(user.getUsername());
             }
+            // Agregar datos completos para la vista de stats (igual que PlayerStatsWebController)
+            PlayerDTO player = playerService.findByUsername(user.getUsername());
+            if (player == null) {
+                player = new PlayerDTO();
+                player.setUserName(user.getUsername());
+            }
+            if (player.getPersonalData() == null) {
+                player.setPersonalData(new com.lugo.teams_fc.application.dto.PersonalDataDTO());
+            }
+            ParticipationStatusDTO estado = new ParticipationStatusDTO();
+            try {
+                ParticipationStatusDTO tmp = participationService.obtenerEstadoDetalladoParticipacion(user.getUsername());
+                if (tmp != null) estado = tmp;
+            } catch (Exception e) {
+                estado = new ParticipationStatusDTO();
+            }
+            List<com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO> posicionesDisponibles;
+            try {
+                posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
+                if (posicionesDisponibles == null) posicionesDisponibles = java.util.Collections.emptyList();
+            } catch (Exception e) {
+                posicionesDisponibles = java.util.Collections.emptyList();
+            }
+            model.addAttribute("player", player);
             model.addAttribute("stats", statsDto);
+            model.addAttribute("estadoParticipacion", estado);
+            model.addAttribute("posicionesDisponibles", posicionesDisponibles);
+            model.addAttribute("participacion", new com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO());
+            // No se agrega estadoPago aquí porque solo aplica para admin/estadísticas avanzadas
             return "player/player-stats";
         }
 

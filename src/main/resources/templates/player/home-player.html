@@ -84,20 +84,15 @@
 
                     <!-- Estado del usuario -->
                     <div th:if="${miPago != null}">
-                        <!-- Ya pagó -->
+                        <!-- Badge de estado -->
                         <span th:if="${miPago.pagoInmediato}"
-                              class="badge bg-success fs-6 px-3 py-2">💳 Ya pagaste</span>
+                              class="badge bg-success fs-6 px-3 py-2 mb-2">💳 Ya pagaste</span>
 
-                        <!-- Eligió pagar después -->
-                        <span th:if="${miPago.pagaraDespues and !miPago.pagoInmediato}"
-                              class="badge bg-warning text-dark fs-6 px-3 py-2">
-                ⏳ Has decidido pagar después
-            </span>
+                        <span th:if="${miPago.pagaraDespues}"
+                              class="badge bg-warning text-dark fs-6 px-3 py-2 mb-2">⏳ Has decidido pagar después</span>
 
-                        <!-- Si no marcó nada aún -->
-                        <div th:if="${!miPago.pagoInmediato and !miPago.pagaraDespues}"
-                             class="d-flex flex-column gap-2">
-                            <!-- Forma correcta (pago inmediato) -->
+                        <!-- Botones SIEMPRE visibles -->
+                        <div class="d-flex flex-column gap-2 mt-2">
                             <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
                                   method="post" class="w-100 d-grid">
                                 <input type="hidden" name="pagoInmediato" value="true"/>
@@ -105,19 +100,15 @@
                                 <button type="submit" class="btn btn-primary btn-lg fw-bold">💳 Ya pagué</button>
                             </form>
 
-                            <!-- Forma correcta (pagar después) -->
                             <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
                                   method="post" class="w-100 d-grid">
                                 <input type="hidden" name="pagoInmediato" value="false"/>
                                 <input type="hidden" name="pagaraDespues" value="true"/>
                                 <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagar Después</button>
                             </form>
-
-
-
-
                         </div>
                     </div>
+
 
                     <!-- Si no hay registro de pago -->
                     <div th:unless="${miPago != null}" class="d-flex flex-column gap-2 w-100">

@@ -25,6 +25,17 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     }
 
     @Override
+    public Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdFetchEquipoEncuentro(Long jugadorId, Long encuentroId) {
+        return springDataRepo.findByJugadorIdAndEncuentroIdFetchEquipoEncuentro(jugadorId, encuentroId);
+    }
+
+    @Override
+    public Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdAndCanceladaFalseFetch(Long jugadorId, Long encuentroId) {
+        return springDataRepo.findByJugadorIdAndEncuentroIdAndCanceladaFalseFetch(jugadorId, encuentroId);
+    }
+
+
+    @Override
     public ParticipationPlayer save(ParticipationPlayer participation) {
         return springDataRepo.save(participation);
     }
@@ -96,6 +107,16 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     @Override
     public Optional<ParticipationPlayer> findByEncuentroIdAndJugador_UserNameIgnoreCase(Long encuentroId, String userName) {
         return springDataRepo.findByEncuentroIdAndJugador_UserNameIgnoreCase(encuentroId, userName);
+    }
+
+    @Override
+    public Optional<ParticipationPlayer> findTopByJugadorIdOrderByEncuentro_FechaDesc(Long id) {
+        return springDataRepo.findTopByJugadorIdOrderByEncuentro_FechaDesc(id);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(Long matchId) {
+        return springDataRepo.findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(matchId);
     }
 
 }

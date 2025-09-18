@@ -70,10 +70,21 @@ public class AdminPanelController {
         // Lista "view" que vamos a pasar al Thymeleaf
         List<Map<String, Object>> jugadoresConfirmadosView = new ArrayList<>();
 
-        long countTotalConfirmados = 0;
-        long countPagadoInmediato = 0;
-        long countPagaraDespues = 0;
-        long countPendienteConfirmacion = 0;
+        // Default values
+        long countTotalConfirmados = 0L;
+        long countPagadoInmediato = 0L;
+        long countPagaraDespues = 0L;
+        long countPendienteConfirmacion = 0L;
+
+        // Valores que la plantilla espera (nombres exactos)
+        long countTotalRegistrados = 0L;
+        long countConfirmadosPorAsistencia = 0L;
+        long countConfirmadosPorPago = 0L;
+        long countPagoInmediato = 0L;
+        long countPagosMarcados = 0L;
+        long countSinMarcar = 0L;
+        int percentConfirmed = 0;
+        long totalPlayersApp = 0L;
 
         if (optionalMatch.isPresent()) {
             Match match = optionalMatch.get();
@@ -108,9 +119,11 @@ public class AdminPanelController {
             if (paymentDto != null && paymentDto.getJugadores() != null) {
                 paymentByUser = paymentDto.getJugadores().stream()
                         .filter(Objects::nonNull)
-                        .collect(Collectors.toMap(p -> Optional.ofNullable(p.getUserName()).orElse("").toLowerCase(),
+                        .collect(Collectors.toMap(
+                                p -> Optional.ofNullable(p.getUserName()).orElse("").toLowerCase(),
                                 Function.identity(),
-                                (a, b) -> a));
+                                (a, b) -> a
+                        ));
             }
 
             // 3) fusionar: por cada elemento de rawConfirmados extraigo username, nombre, posicion, equipo
@@ -150,33 +163,86 @@ public class AdminPanelController {
                 jugadoresConfirmadosView = new ArrayList<>(jugadoresConfirmadosView.subList(0, 18));
             }
 
-            // 4) conteos seguros a partir del paymentDto (si no existe, contamos desde la view)
-            if (paymentDto != null && paymentDto.getJugadores() != null) {
-                countTotalConfirmados = paymentDto.getJugadores().size();
-                countPagadoInmediato = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato).count();
-                countPagaraDespues = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues).count();
-                countPendienteConfirmacion = paymentDto.getJugadores().stream().filter(p -> !p.isConfirmadoPorAdmin()).count();
-            } else {
-                countTotalConfirmados = jugadoresConfirmadosView.size();
-                countPagadoInmediato = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagoInmediato"))).count();
-                countPagaraDespues = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagaraDespues"))).count();
-                countPendienteConfirmacion = jugadoresConfirmadosView.stream().filter(m -> !Boolean.TRUE.equals(m.get("confirmadoPorAdmin"))).count();
+            // --- Ahora: usar PaymentStatsDTO como fuente de verdad para las cards ---
+            PaymentStatsDTO stats = null;
+            try {
+                stats = paymentService.getPaymentStats(match.getId());
+            } catch (Exception ex) {
+                log.warn("No se pudo obtener PaymentStats para match {} : {}", match.getId(), ex.getMessage());
             }
 
+            if (stats != null) {
+                // Asignar a variables con los nombres que la vista espera
+                countTotalRegistrados = stats.getTotalRegistrados();
+                countConfirmadosPorAsistencia = stats.getConfirmadosPorAsistencia();
+                countConfirmadosPorPago = stats.getConfirmadosPorPago();
+                countPagoInmediato = stats.getPagoInmediato();
+                countPagaraDespues = stats.getPagaraDespues();
+                countPagosMarcados = stats.getPagosMarcados();
+                countPendienteConfirmacion = stats.getPendientesConfirmacion();
+                countSinMarcar = stats.getSinMarcar();
+            } else {
+                // Fallback: contar desde jugadoresConfirmadosView / paymentDto si no hay stats
+                countTotalRegistrados = jugadoresConfirmadosView.size();
+                countPagoInmediato = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagoInmediato"))).count();
+                countPagaraDespues = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagaraDespues"))).count();
+                countPendienteConfirmacion = jugadoresConfirmadosView.stream().filter(m -> !Boolean.TRUE.equals(m.get("confirmadoPorAdmin"))).count();
+                countPagosMarcados = countPagoInmediato + countPagaraDespues;
+                // confirmadosPorAsistencia/porPago hard to infer reliably; dejamos 0 o use paymentDto
+                if (paymentDto != null && paymentDto.getJugadores() != null) {
+                    countTotalRegistrados = paymentDto.getJugadores().size();
+                    countPagoInmediato = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato).count();
+                    countPagaraDespues = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues).count();
+                    countConfirmadosPorPago = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isConfirmadoPorAdmin).count();
+                    countConfirmadosPorAsistencia = paymentDto.getJugadores().stream()
+                            .filter(p -> p.getParticipacion() != null && Boolean.TRUE.equals(p.getParticipacion().isAsistenciaConfirmada()))
+                            .count();
+                    countSinMarcar = paymentDto.getJugadores().stream()
+                            .filter(p -> !p.isPagoInmediato() && !p.isPagaraDespues())
+                            .count();
+                    countPagosMarcados = countPagoInmediato + countPagaraDespues;
+                }
+            }
+
+            // percentConfirmed sobre totalRegistrados
+            if (countTotalRegistrados > 0) {
+                percentConfirmed = (int) Math.round((countConfirmadosPorAsistencia * 100.0) / countTotalRegistrados);
+            } else {
+                percentConfirmed = 0;
+            }
+
+            // totalPlayersApp
+            try {
+                totalPlayersApp = paymentService.countTotalPlayersApp();
+            } catch (Exception ex) {
+                log.warn("No se pudo contar total players app: {}", ex.getMessage());
+                totalPlayersApp = 0L;
+            }
+
+            // También dejamos en modelo el DTO y la lista de jugadores original para usos posteriores
+            if (paymentDto != null) {
+                model.addAttribute("matchPayment", paymentDto);
+                // si quieres exponer "jugadores" como la lista original de DTOs:
+                model.addAttribute("jugadores", paymentDto.getJugadores());
+            }
         } else {
             model.addAttribute("match", null);
-            // lista vacía y counts quedarán en 0
         }
 
-        // PASAR AL MODEL (todo en nombres fáciles para Thymeleaf)
-        // ... todo tu código de arriba
-
-// PASAR AL MODEL
+        // PASAR AL MODEL (nombres esperados por la vista)
         model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
-        model.addAttribute("countTotalConfirmados", countTotalConfirmados);
-        model.addAttribute("countPagadoInmediato", countPagadoInmediato);
+
+        model.addAttribute("countTotalRegistrados", countTotalRegistrados);
+        model.addAttribute("countConfirmadosPorAsistencia", countConfirmadosPorAsistencia);
+        model.addAttribute("countConfirmadosPorPago", countConfirmadosPorPago);
+        model.addAttribute("countPagoInmediato", countPagoInmediato);
         model.addAttribute("countPagaraDespues", countPagaraDespues);
-        model.addAttribute("countPendienteConfirmacion", countPendienteConfirmacion);
+        model.addAttribute("countPagosMarcados", countPagosMarcados);
+        model.addAttribute("countPendientesConfirmacion", countPendienteConfirmacion);
+        model.addAttribute("countSinMarcar", countSinMarcar);
+
+        model.addAttribute("percentConfirmed", percentConfirmed);
+        model.addAttribute("totalPlayersApp", totalPlayersApp);
 
         model.addAttribute("fotoCanchapath", fotoPath);
         model.addAttribute("cierreDTO", new EncuentroCierreDTO());
@@ -186,10 +252,17 @@ public class AdminPanelController {
         PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
         model.addAttribute("usuarioActual", admin);
 
+        // Debug logs
+        log.info("ADMIN PANEL STATS -> totalReg={}, confirmadosAsist={}, confirmadosPago={}, inmediato={}, despues={}, marcados={}, pendientes={}, sinMarcar={}, percent={}, totalApp={}",
+                countTotalRegistrados, countConfirmadosPorAsistencia, countConfirmadosPorPago,
+                countPagoInmediato, countPagaraDespues, countPagosMarcados, countPendienteConfirmacion,
+                countSinMarcar, percentConfirmed, totalPlayersApp);
+
         return "admin/adminPanel";
     }
 
-        /**
+
+    /**
          * Helper reflection: intenta invocar varios getters y devuelve el valor como String (primer no-nulo).
          */
     private String extractString(Object obj, String... getters) {
@@ -558,20 +631,5 @@ public class AdminPanelController {
         model.addAttribute ("jugadores", jugadores);
         return "admin/jugadores";
     }
-
-    // ➕ Confirmar / ❌ Cancelar participación (admin)
-    @PostMapping ("/confirmar")
-    public String confirmar (@RequestParam String username, @RequestParam String posicion) {
-        participationService.adminConfirmarParticipacion (username, posicion);
-        return "redirect:/web/admin/jugadores?ok";
-    }
-
-    @PostMapping ("/cancelar")
-    public String cancelar (@RequestParam String username) {
-        participationService.adminCancelarParticipacion (username);
-        return "redirect:/web/admin/jugadores?cancelado";
-    }
-
-
 
 }

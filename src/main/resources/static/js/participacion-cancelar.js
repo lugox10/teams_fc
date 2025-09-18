@@ -1,3 +1,4 @@
+nombre: participacion-cancelar.js
 document.addEventListener('DOMContentLoaded', function() {
     const btn = document.getElementById('btnCancelarParticipacion');
     const form = document.getElementById('formCancelarParticipacion');
