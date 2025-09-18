@@ -4,6 +4,7 @@ import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -47,6 +48,23 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
 
 
     List<ParticipationPlayer> findByJugadorIdAndCanceladaFalse(Long id);
+
+
+    Optional<ParticipationPlayer> findTopByJugadorIdOrderByEncuentro_FechaDesc(Long id);
+
+    @Query("select p from ParticipationPlayer p " +
+            "left join fetch p.equipo e " +
+            "left join fetch p.encuentro en " +
+            "left join fetch p.jugador j " +
+            "where j.id = :jugadorId and en.id = :encuentroId")
+    Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdFetchEquipoEncuentro(@Param("jugadorId") Long jugadorId, @Param("encuentroId") Long encuentroId);
+
+    @Query("select p from ParticipationPlayer p " +
+            "left join fetch p.equipo e " +
+            "left join fetch p.encuentro en " +
+            "left join fetch p.jugador j " +
+            "where j.id = :jugadorId and en.id = :encuentroId and p.cancelada = false")
+    Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdAndCanceladaFalseFetch(@Param("jugadorId") Long jugadorId, @Param("encuentroId") Long encuentroId);
 
 
 }

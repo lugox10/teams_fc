@@ -1,3 +1,5 @@
+// Asegurarse de que el DOM esté completamente cargado antes de ejecutar el script
+// nombre de esta archivo: participacion-modal.js
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('confirmarForm');
   if (!form) {

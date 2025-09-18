@@ -37,46 +37,28 @@ public class PaymentService {
 
         List<MatchPaymentDTO.PlayerPaymentDTO> jugadoresDTO = jugadores.stream()
                 .map(p -> {
-                    ParticipationPlayerDTO partDto = new ParticipationPlayerDTO();
-                    partDto.setId(p.getId());
+                    MatchPaymentDTO.PlayerPaymentDTO pago = new MatchPaymentDTO.PlayerPaymentDTO();
+
                     if (p.getJugador() != null) {
-                        partDto.setJugadorId(p.getJugador().getId());
-                        partDto.setNombreJugador(p.getJugador().getName() + " " + p.getJugador().getLastName());
-                        partDto.setUserName(p.getJugador().getUserName());
+                        pago.setUserName(p.getJugador().getUserName());
+                        pago.setNombreCompleto(p.getJugador().getName() + " " + p.getJugador().getLastName());
                     }
-                    partDto.setEncuentroId(match.getId());
-                    partDto.setJornada(match.getJornada());
-                    partDto.setFecha(match.getFecha() != null ? match.getFecha().toString() : null);
-                    partDto.setPosicionDeJuego(p.getPosicionDeJuego());
-                    partDto.setAsistenciaConfirmada(p.isAsistenciaConfirmada());
-                    partDto.setFueArquero(p.isFueArquero());
-                    partDto.setGolesMarcados(p.getGolesMarcados());
-                    partDto.setAsistencias(p.getAsistencias());
-                    partDto.setNombreEquipo(p.getEquipo() != null ? p.getEquipo().getNombre() : null);
-                    partDto.setCancelada(p.isCancelada());
 
-                    MatchPaymentDTO.PlayerPaymentDTO dto = MatchPaymentDTO.PlayerPaymentDTO.builder()
-                            .userName(p.getJugador() != null ? p.getJugador().getUserName() : null)
-                            .nombreCompleto(p.getJugador() != null ? p.getJugador().getName() + " " + p.getJugador().getLastName() : null)
-                            .pagoInmediato(p.isPagoInmediato())
-                            .pagaraDespues(p.isPagaraDespues())
-                            .confirmadoPorAdmin(p.isConfirmadoPorAdmin())
-                            .participacion(partDto)
-                            .build();
-                    return dto;
+                    // Establecer estados de pago basados en la participación
+                    pago.setPagoInmediato(p.isPagoInmediato());
+                    pago.setPagaraDespues(p.isPagaraDespues());
+                    pago.setConfirmadoPorAdmin(p.isConfirmadoPorAdmin());
+
+                    return pago;
                 })
-                .toList();
+                .collect(java.util.stream.Collectors.toList());
 
-        jugadoresDTO.forEach(d ->
-                log.debug("DTO PLAYER: user={} pagoInmediato={} pagaraDespues={} confirmadoPorAdmin={}",
-                        d.getUserName(), d.isPagoInmediato(), d.isPagaraDespues(), d.isConfirmadoPorAdmin())
-        );
+        MatchPaymentDTO dto = new MatchPaymentDTO();
+        dto.setMatchId(matchId);  // Cambiado de setEncuentroId a setMatchId
+        dto.setQrPath(match.getQrPath());  // Agregado para incluir el QR si existe
+        dto.setJugadores(jugadoresDTO);
 
-        return MatchPaymentDTO.builder()
-                .matchId(match.getId())
-                .qrPath(match.getQrPath())
-                .jugadores(jugadoresDTO)
-                .build();
+        return dto;
     }
 
 

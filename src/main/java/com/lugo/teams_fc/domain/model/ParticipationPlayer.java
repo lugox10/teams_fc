@@ -20,7 +20,7 @@ public class ParticipationPlayer {
     private boolean asistenciaConfirmada;
     private boolean fueArquero;
 
-    @Builder.Default
+
     @Column(name = "cancelada")
     private boolean cancelada = false;
 

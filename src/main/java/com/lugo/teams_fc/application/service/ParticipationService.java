@@ -6,6 +6,7 @@ import com.lugo.teams_fc.application.dto.ParticipationStatusDTO;
 import com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ParticipationService {
 
@@ -28,5 +29,8 @@ public interface ParticipationService {
     ParticipationStatusDTO obtenerEstadoDetalladoParticipacion(String userName);
 
     boolean hayEncuentroActivo ();
+
+
+    Optional<ParticipationPlayerDTO> obtenerParticipacionActualDTO(String userName);
 }
 

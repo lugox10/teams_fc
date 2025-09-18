@@ -134,6 +134,7 @@ public class AdminPanelController {
                                 .build());
 
                 Map<String, Object> row = new HashMap<>();
+
                 row.put("userName", userName);
                 row.put("nombreCompleto", nombreCompleto);
                 row.put("posicionDeJuego", posicion);
@@ -558,20 +559,5 @@ public class AdminPanelController {
         model.addAttribute ("jugadores", jugadores);
         return "admin/jugadores";
     }
-
-    // ➕ Confirmar / ❌ Cancelar participación (admin)
-    @PostMapping ("/confirmar")
-    public String confirmar (@RequestParam String username, @RequestParam String posicion) {
-        participationService.adminConfirmarParticipacion (username, posicion);
-        return "redirect:/web/admin/jugadores?ok";
-    }
-
-    @PostMapping ("/cancelar")
-    public String cancelar (@RequestParam String username) {
-        participationService.adminCancelarParticipacion (username);
-        return "redirect:/web/admin/jugadores?cancelado";
-    }
-
-
 
 }
