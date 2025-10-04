@@ -15,8 +15,14 @@ public interface DataMatchRepository extends JpaRepository<Match, Long> {
 
     Optional<Match> findByFecha (LocalDate fecha);
 
-    @Query ("SELECT m FROM Match m WHERE m.fecha BETWEEN :start AND :end ORDER BY m.fecha ASC")
-    List<Match> findMatchesInWeek (@Param ("start") LocalDate start, @Param ("end") LocalDate end);
+
+    // en DataMatchRepository (interface extends JpaRepository<Match, Long>)
+    @Query("SELECT m FROM Match m " +
+            "LEFT JOIN FETCH m.equipoA a " +
+            "LEFT JOIN FETCH m.equipoB b " +
+            "WHERE m.fecha BETWEEN :start AND :end " +
+            "ORDER BY m.fecha ASC")
+    List<Match> findMatchesInWeek(@Param("start") LocalDate start, @Param("end") LocalDate end);
 
     Optional<Match> findByEstado (EstadoEncuentro estado);
 

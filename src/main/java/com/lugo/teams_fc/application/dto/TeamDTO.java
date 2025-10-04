@@ -11,6 +11,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @Schema(description = "DTO para representar un equipo")
 public class TeamDTO {
     private Long id;
@@ -31,4 +32,8 @@ public class TeamDTO {
 
     @Schema(description = "Cantidad de partidos jugados por el equipo")
     private int partidosJugados;
+
+    public TeamDTO(String nombre) {
+        this.nombre = nombre;
+    }
 }

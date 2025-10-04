@@ -42,5 +42,8 @@ public interface MatchService {
     List<JugadorParaRegistroDTO> obtenerJugadoresParaRegistro (Long id);
 
     Optional<Match> obtenerPorId(Long matchId);
+
+    @Transactional(readOnly = true)
+    MatchStatsDTO calcularEstadisticas(Long matchId);
 }
 

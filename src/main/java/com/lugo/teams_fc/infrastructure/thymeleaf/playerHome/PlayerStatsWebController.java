@@ -248,7 +248,7 @@ public class PlayerStatsWebController {
         model.addAttribute("participacion", new ParticipationConfirmationDTO());
         model.addAttribute("nombreJornada", nombreJornada);
 
-        // debug logs
+
         log.debug("Model payload: estadoParticipacion={}, participationPlayer={}, estadoPago={}",
                 estadoParticipacion, participationPlayer, estadoPago);
 

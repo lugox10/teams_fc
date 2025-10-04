@@ -277,31 +277,7 @@ public class MatchServiceImpl implements MatchService {
         return detalle;
     }
 
-    @Transactional
-    @Override
-    public void guardarEstadisticasDelEncuentro(Long encuentroId, EncuentroCierreDTO dto) {
-        Match match = matchRepo.findById(encuentroId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
-        match.setGolesEquipoA(dto.getGolesEquipoA());
-        match.setGolesEquipoB(dto.getGolesEquipoB());
-        matchRepo.save(match);
-
-        dto.getEstadisticas().forEach(stat -> {
-            ParticipationPlayer p = participationRepo.findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUserName()));
-
-            p.setGolesMarcados(stat.getGoles());
-            p.setAsistencias(stat.getAsistencias());
-            participationRepo.save(p);
-
-            statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(gs -> {
-                gs.setTotalGoles(gs.getTotalGoles() + stat.getGoles());
-                gs.setTotalAsistencias(gs.getTotalAsistencias() + stat.getAsistencias());
-                statsRepo.save(gs);
-            });
-        });
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -332,44 +308,6 @@ public class MatchServiceImpl implements MatchService {
                 .toList();
 
         return matchMapper.toDetalleDTO(match, jugadoresDTO);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<MatchResumenDTO> obtenerEncuentrosEntreFechas(LocalDate desde, LocalDate hasta) {
-        return matchRepo.findMatchesInWeek(desde, hasta)
-                .stream()
-                .map(match -> {
-                    MatchResumenDTO dto = new MatchResumenDTO();
-                    dto.setId(match.getId());
-                    dto.setFecha(match.getFecha());
-                    dto.setJornada(match.getJornada());
-                    dto.setEstado(match.getEstado());
-                    dto.setJugadoresConfirmados(match.getCantidadJugadoresConfirmados());
-                    dto.setGolesEquipoA(Optional.ofNullable(match.getGolesEquipoA()).orElse(0));
-                    dto.setGolesEquipoB(Optional.ofNullable(match.getGolesEquipoB()).orElse(0));
-
-                    // 🔹 Mapear equipo A (si existe)
-                    if (match.getEquipoA() != null) {
-                        dto.setEquipoA(
-                                teamMapper.toDTO(match.getEquipoA())
-                        );
-                    } else {
-                        dto.setEquipoA(null);
-                    }
-
-                    // 🔹 Mapear equipo B (si existe)
-                    if (match.getEquipoB() != null) {
-                        dto.setEquipoB(
-                                teamMapper.toDTO(match.getEquipoB())
-                        );
-                    } else {
-                        dto.setEquipoB(null);
-                    }
-
-                    return dto;
-                })
-                .toList();
     }
 
 
@@ -434,5 +372,158 @@ public class MatchServiceImpl implements MatchService {
         SeeCurrentMeetingDTO encuentroActual = verEncuentroActual();
         return encuentroActual.getEquipos();
     }
+
+    @Transactional
+    @Override
+    public void guardarEstadisticasDelEncuentro(Long encuentroId, EncuentroCierreDTO dto) {
+        Match match = matchRepo.findById(encuentroId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+
+        match.setGolesEquipoA(dto.getGolesEquipoA());
+        match.setGolesEquipoB(dto.getGolesEquipoB());
+        matchRepo.save(match);
+
+        dto.getEstadisticas().forEach(stat -> {
+            ParticipationPlayer p = participationRepo.findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + stat.getUserName()));
+
+            p.setGolesMarcados(stat.getGoles());
+            p.setAsistencias(stat.getAsistencias());
+            participationRepo.save(p);
+
+            statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(gs -> {
+                gs.setTotalGoles(gs.getTotalGoles() + stat.getGoles());
+                gs.setTotalAsistencias(gs.getTotalAsistencias() + stat.getAsistencias());
+                statsRepo.save(gs);
+            });
+        });
+    }
+
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<MatchResumenDTO> obtenerEncuentrosEntreFechas(LocalDate desde, LocalDate hasta) {
+        // Buscar matches en repo (tu método existente findMatchesInWeek)
+        List<Match> matches = matchRepo.findMatchesInWeek(desde, hasta);
+
+        // Mapear cada match a MatchResumenDTO con estadisticas calculadas al vuelo (null-safe)
+        return matches.stream()
+                .map(match -> {
+                    MatchResumenDTO dto = new MatchResumenDTO();
+                    dto.setId(match.getId());
+                    dto.setFecha(match.getFecha());
+                    dto.setJornada(match.getJornada());
+                    dto.setEstado(match.getEstado());
+                    dto.setJugadoresConfirmados(Optional.ofNullable(match.getCantidadJugadoresConfirmados()).orElse(0));
+                    dto.setGolesEquipoA(Optional.ofNullable(match.getGolesEquipoA()).orElse(0));
+                    dto.setGolesEquipoB(Optional.ofNullable(match.getGolesEquipoB()).orElse(0));
+
+                    // Estadísticas (puede costar si hay muchos matches, pero útil para "resumen rápido")
+                    dto.setEstadisticas(calcularEstadisticas(match.getId()));
+
+                    // Mapear equipo A/B a TeamDTO (si existe), si no crear placeholder
+                    if (match.getEquipoA() != null) {
+                        dto.setEquipoA(teamMapper.toDTO(match.getEquipoA()));
+                    } else {
+                        TeamDTO placeholderA = new TeamDTO();
+                        placeholderA.setNombre("Equipo A");
+                        dto.setEquipoA(placeholderA);
+                    }
+
+                    if (match.getEquipoB() != null) {
+                        dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
+                    } else {
+                        TeamDTO placeholderB = new TeamDTO();
+                        placeholderB.setNombre("Equipo B");
+                        dto.setEquipoB(placeholderB);
+                    }
+
+                    dto.setObservaciones(Optional.ofNullable(match.getObservaciones()).orElse(""));
+
+                    return dto;
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public MatchStatsDTO calcularEstadisticas(Long matchId) {
+        // obtenemos participaciones (no canceladas)
+        List<ParticipationPlayer> participaciones =
+                participationRepo.findByEncuentroIdAndCanceladaFalse(matchId);
+
+        // Totales (null-safe)
+        int totalGoles = participaciones.stream()
+                .mapToInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
+                .sum();
+        int totalAsistencias = participaciones.stream()
+                .mapToInt(p -> Optional.ofNullable(p.getAsistencias()).orElse(0))
+                .sum();
+
+        // Map de username -> nombre legible (usamos el mapper para intentar obtener nombre completo)
+        List<ParticipationPlayerDTO> dtoList = participaciones.stream()
+                .map(ParticipationPlayerMapper::toDTO)
+                .toList();
+
+        Map<String, String> usernameToNombre = dtoList.stream()
+                .filter(d -> d.getUserName() != null)
+                .collect(Collectors.toMap(
+                        ParticipationPlayerDTO::getUserName,
+                        d -> Optional.ofNullable(d.getNombreJugador()).filter(s -> !s.isBlank()).orElse(d.getUserName()),
+                        (a, b) -> a // si hay duplicados, mantener el primero
+                ));
+
+        // Conteo de goles por userName
+        Map<String, Integer> golesPorJugador = participaciones.stream()
+                .filter(p -> p.getJugador() != null && p.getJugador().getUserName() != null)
+                .collect(Collectors.groupingBy(
+                        p -> p.getJugador().getUserName(),
+                        Collectors.summingInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
+                ));
+
+        Optional<Map.Entry<String, Integer>> goleadorOpt = golesPorJugador.entrySet().stream()
+                .max(Map.Entry.comparingByValue());
+
+        String goleadorUser = null;
+        String goleadorNombre = null;
+        int goleadorGoles = 0;
+        if (goleadorOpt.isPresent() && goleadorOpt.get().getValue() > 0) {
+            goleadorUser = goleadorOpt.get().getKey();
+            goleadorGoles = goleadorOpt.get().getValue();
+            goleadorNombre = usernameToNombre.getOrDefault(goleadorUser, goleadorUser);
+        }
+
+        // Conteo de asistencias por userName
+        Map<String, Integer> asistPorJugador = participaciones.stream()
+                .filter(p -> p.getJugador() != null && p.getJugador().getUserName() != null)
+                .collect(Collectors.groupingBy(
+                        p -> p.getJugador().getUserName(),
+                        Collectors.summingInt(p -> Optional.ofNullable(p.getAsistencias()).orElse(0))
+                ));
+
+        Optional<Map.Entry<String, Integer>> asistidorOpt = asistPorJugador.entrySet().stream()
+                .max(Map.Entry.comparingByValue());
+
+        String asistidorUser = null;
+        String asistidorNombre = null;
+        int asistidorAsistencias = 0;
+        if (asistidorOpt.isPresent() && asistidorOpt.get().getValue() > 0) {
+            asistidorUser = asistidorOpt.get().getKey();
+            asistidorAsistencias = asistidorOpt.get().getValue();
+            asistidorNombre = usernameToNombre.getOrDefault(asistidorUser, asistidorUser);
+        }
+
+        return MatchStatsDTO.builder()
+                .totalGoles(totalGoles)
+                .totalAsistencias(totalAsistencias)
+                .goleadorUser(goleadorUser)
+                .goleadorNombre(goleadorNombre)
+                .goleadorGoles(goleadorGoles)
+                .asistidorUser(asistidorUser)
+                .asistidorNombre(asistidorNombre)
+                .asistidorAsistencias(asistidorAsistencias)
+                .build();
+    }
+
 
 }

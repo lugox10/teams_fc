@@ -28,16 +28,8 @@ public class PlayerParticipationController {
 
     private final ParticipationService participationService;
 
-    /**
-     * Verifica si hay un encuentro activo; si no, redirige a home con mensaje
-     */
-    private String redirectIfNoMatch(RedirectAttributes redirectAttributes) {
-        if (!participationService.hayEncuentroActivo()) {
-            redirectAttributes.addFlashAttribute("info", "No hay encuentro activo actualmente.");
-            return "redirect:/web/player/home";
-        }
-        return null;
-    }
+
+
 
     @GetMapping("/estado")
     public String estadoParticipation(@AuthenticationPrincipal UserDetailsImpl user, Model model,
@@ -112,5 +104,15 @@ public class PlayerParticipationController {
         }
         return "redirect:/web/player/home-player";
     }
+
+    private String redirectIfNoMatch(RedirectAttributes redirectAttributes) {
+        if (!participationService.hayEncuentroActivo()) {
+            redirectAttributes.addFlashAttribute("info", "No hay encuentro activo actualmente.");
+            return "redirect:/web/player/home";
+        }
+        return null;
+    }
+
+
 }
 

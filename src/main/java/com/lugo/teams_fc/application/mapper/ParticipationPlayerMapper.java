@@ -4,6 +4,7 @@ import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 
 public class ParticipationPlayerMapper {
 
@@ -16,35 +17,42 @@ public class ParticipationPlayerMapper {
 
         // === Básicos / flags ===
         dto.setId(p.getId());
-        dto.setAsistenciaConfirmada(p.isAsistenciaConfirmada());
-        dto.setCancelada(p.isCancelada());
-        dto.setFueArquero(p.isFueArquero());
+        dto.setAsistenciaConfirmada(Boolean.TRUE.equals(p.isAsistenciaConfirmada()));
+        dto.setCancelada(Boolean.TRUE.equals(p.isCancelada()));
+        dto.setFueArquero(Boolean.TRUE.equals(p.isFueArquero()));
 
-        // estadísticas simples (evitar NPE)
+        // estadísticas: si querés mantener nulls, cambia la lógica aquí
         dto.setGolesMarcados(p.getGolesMarcados() != null ? p.getGolesMarcados() : 0);
         dto.setAsistencias(p.getAsistencias() != null ? p.getAsistencias() : 0);
 
-        // flags de pago / confirmación por admin (si existen en la entidad)
-        // usamos Boolean.TRUE.equals(...) para evitar problemas con posibles nulls
-        try {
-            dto.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
-        } catch (NoSuchMethodError | Exception ignored) { /* si no existe, queda false */ }
-
-        try {
-            dto.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
-        } catch (NoSuchMethodError | Exception ignored) { /* si no existe, queda false */ }
-
-        try {
-            dto.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
-        } catch (NoSuchMethodError | Exception ignored) { /* si no existe, queda false */ }
+        // flags de pago / confirmación por admin (null-safe)
+        dto.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
+        dto.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
+        dto.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
 
         // === Jugador ===
         if (p.getJugador() != null) {
             dto.setJugadorId(p.getJugador().getId());
             dto.setUserName(p.getJugador().getUserName());
-            String nombre = (p.getJugador().getName() == null ? "" : p.getJugador().getName());
-            String apellido = (p.getJugador().getLastName() == null ? "" : p.getJugador().getLastName());
-            dto.setNombreJugador((nombre + " " + apellido).trim());
+
+            // Intentamos construir un nombre legible: priorizar campo completo si existe
+            String nombreCompleto = null;
+            try {
+                // si tu entidad Player tiene getNombreCompleto()
+                nombreCompleto = (String) Optional.ofNullable(
+                        p.getJugador().getClass().getMethod("getNombreCompleto")).map(m -> {
+                    try { return m.invoke(p.getJugador()); } catch (Exception ex) { return null; }
+                }).orElse(null);
+            } catch (Exception ignored) { /* ignore reflection fallback */ }
+
+            if (nombreCompleto == null) {
+                // fallback a campos comunes (ajustá si tu Player usa otros nombres)
+                String nombre = Optional.ofNullable(p.getJugador().getName()).orElse("");
+                String apellido = Optional.ofNullable(p.getJugador().getLastName()).orElse("");
+                nombreCompleto = (nombre + " " + apellido).trim();
+                if (nombreCompleto.isEmpty()) nombreCompleto = p.getJugador().getUserName();
+            }
+            dto.setNombreJugador(nombreCompleto);
         }
 
         // === Encuentro ===
@@ -58,18 +66,19 @@ public class ParticipationPlayerMapper {
 
         // === Equipo ===
         if (p.getEquipo() != null) {
-            String nombreEquipo = p.getEquipo().getNombre();
-            dto.setNombreEquipo(nombreEquipo); // campo original
-            dto.setEquipo(nombreEquipo);       // alias para thymeleaf
-            dto.setEquipoNombre(nombreEquipo); // alias fallback
+            String nombreEquipo = Optional.ofNullable(p.getEquipo().getNombre()).orElse("Sin equipo");
+            // seteamos tres alias que usás en distintos templates
+            dto.setNombreEquipo(nombreEquipo);
+            dto.setEquipo(nombreEquipo);
+            dto.setEquipoNombre(nombreEquipo);
             dto.setEquipoId(p.getEquipo().getId());
         }
 
         // === Posición ===
         if (p.getPosicionDeJuego() != null) {
-            dto.setPosicionDeJuego(p.getPosicionDeJuego()); // campo original
-            dto.setPosicion(p.getPosicionDeJuego());       // alias (enum)
-            dto.setPosicionNombre(p.getPosicionDeJuego().name()); // alias (string)
+            dto.setPosicionDeJuego(p.getPosicionDeJuego());
+            dto.setPosicion(p.getPosicionDeJuego());
+            dto.setPosicionNombre(p.getPosicionDeJuego().name());
         }
 
         return dto;

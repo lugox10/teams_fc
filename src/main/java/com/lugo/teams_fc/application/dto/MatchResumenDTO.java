@@ -40,11 +40,14 @@ public class MatchResumenDTO {
     private TeamDTO equipoB;
 
     @Schema(description = "Cantidad de jugadores confirmados")
-    private int jugadoresConfirmados;
+    private int jugadoresConfirmados;//total en cantidad de jugadores confiramados
 
     @Schema(description = "Observaciones generales del match")
     @Column(length = 1000)
     private String observaciones;
 
+
+    @Schema(description = "Estadísticas del partido")
+    private MatchStatsDTO estadisticas;
 
 }
