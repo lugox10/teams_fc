@@ -8,6 +8,14 @@
 
 <body>
 <section th:fragment="section">
+    <!-- flash messages -->
+    <div th:if="${session.flash_error != null}" class="container mt-3">
+        <div class="alert alert-danger" th:text="${session.flash_error}"></div>
+    </div>
+    <div th:if="${session.flash_success != null}" class="container mt-3">
+        <div class="alert alert-success" th:text="${session.flash_success}"></div>
+    </div>
+
 
     <!-- HERO CON TARJETA ENCIMA -->
     <div class="position-relative rounded overflow-hidden shadow mb-5">

@@ -47,5 +47,7 @@ public class Team {
 
     private int partidosJugados;
 
+    private String codigo;
+
 
 }

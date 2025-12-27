@@ -1,9 +1,6 @@
 package com.lugo.teams_fc.application.service;
 
-import com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
-import com.lugo.teams_fc.application.dto.ParticipationStatusDTO;
-import com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO;
+import com.lugo.teams_fc.application.dto.*;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,5 +29,19 @@ public interface ParticipationService {
 
 
     Optional<ParticipationPlayerDTO> obtenerParticipacionActualDTO(String userName);
+
+    TeamsAdminDTO obtenerEquiposDelEncuentroActual();
+
+
+    TeamsAdminDTO obtenerEquiposPorEncuentro(Long encuentroId);
+
+
+    ParticipationPlayerDTO cambiarEquipo(Long participationId, Long nuevoEquipoId);
+
+
+    ParticipationPlayerDTO cambiarPosicion(Long participationId, String nuevaPosicion);
+
+
+    void quitarJugador(Long participationId);
 }
 

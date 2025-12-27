@@ -137,3 +137,14 @@
   .admin-hero-info h3 { font-size: 1rem; }
   .admin-qr-img { width: 100px; }
 }
+
+/* panel-admin.css additions */
+.card-header strong { font-size: 1.05rem; }
+.list-group-item { cursor: grab; }
+.list-group-item:active { cursor: grabbing; }
+.pos-label { font-weight: 600; color: #333; }
+.btn-outline-danger { border-color: #ff6b6b; color: #ff6b6b; }
+.toast.text-bg-danger, .toast.text-bg-success { opacity: 0.95; }
+
+
+

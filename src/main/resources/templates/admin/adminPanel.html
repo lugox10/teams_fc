@@ -70,6 +70,14 @@
             <a th:if="${match != null}"
                th:href="@{/web/adminHome/admin/editar-encuentro}"
                class="btn btn-outline-secondary">✏️ Editar Encuentro</a>
+
+            <!-- Botón para editar equipos en el panel admin -->
+            <a th:if="${match != null}"
+               th:href="@{/web/adminHome/admin/match/{id}/teams/edit(id=${match.id})}"
+               class="btn btn-primary">
+                ✏️ Editar Equipos
+            </a>
+
         </div>
 
         <!-- CONTENIDO PRINCIPAL -->

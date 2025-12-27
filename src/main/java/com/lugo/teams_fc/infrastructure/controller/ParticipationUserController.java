@@ -23,7 +23,8 @@ import org.springframework.web.bind.annotation.*;
 public class ParticipationUserController {
 
     private final ParticipationService participationService;
-private final PlayerService playerService;
+    private final PlayerService playerService;
+
     public ParticipationUserController(ParticipationService participationService, PlayerService playerService) {
         this.participationService = participationService;
         this.playerService = playerService;
@@ -46,9 +47,9 @@ private final PlayerService playerService;
     }
 
     @GetMapping("/obtenerEstadoDetalladoParticipacionPlayer")//ok
-    public ResponseEntity<ParticipationStatusDTO> obtenerEstadoDetalladoParticipacion (@AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<ParticipationStatusDTO> obtenerEstadoDetalladoParticipacion(@AuthenticationPrincipal UserDetails userDetails) {
         String userName = userDetails.getUsername();
-        ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion (userName);
+        ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(userName);
         return ResponseEntity.ok(estado);
     }
 

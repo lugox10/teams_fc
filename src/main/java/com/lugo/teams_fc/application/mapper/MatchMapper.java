@@ -166,4 +166,19 @@ public class MatchMapper {
         return dto;
     }
 
+    public static MatchAdminViewDTO toAdminView(Match match) {
+        MatchAdminViewDTO dto = new MatchAdminViewDTO();
+        dto.setId(match.getId());
+        dto.setJornada(match.getJornada());
+        dto.setNombreEquipoA(
+                match.getEquipoA() != null ? match.getEquipoA().getNombre() : "Equipo A"
+        );
+        dto.setNombreEquipoB(
+                match.getEquipoB() != null ? match.getEquipoB().getNombre() : "Equipo B"
+        );
+        return dto;
+    }
+
+
+
 }
