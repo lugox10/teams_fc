@@ -27,6 +27,7 @@ public class HomePublicoController {
                     : null;
             model.addAttribute("encuentro", encuentro);
             model.addAttribute("fotoCanchapath", fotoCanchapath);
+
         } catch (ResponseStatusException e) {
             model.addAttribute("encuentro", null);
             model.addAttribute("fotoCanchapath", null);

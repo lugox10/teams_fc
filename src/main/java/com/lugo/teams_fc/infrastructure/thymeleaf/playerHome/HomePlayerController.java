@@ -174,7 +174,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
         public String perfilPlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
             PlayerDTO player = playerService.findByUsername(user.getUsername());
 
-            // 🔒 Evita NullPointer en la vista Thymeleaf si no hay datos personales aún
+            //  Evita NullPointer en la vista Thymeleaf si no hay datos personales aún
             if (player.getPersonalData() == null) {
                 player.setPersonalData(new PersonalDataDTO());
             }

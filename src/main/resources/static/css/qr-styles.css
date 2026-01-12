@@ -1,0 +1,91 @@
+/* QR Styles */
+.qr-card {
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.qr-card:hover {
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.qr-container {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px;
+    border: 2px dashed #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.qr-container:hover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+
+.qr-image {
+    width: 200px;
+    height: 200px;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: white;
+    padding: 5px;
+}
+
+.qr-image:hover {
+    transform: scale(1.4);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    z-index: 1000;
+    position: relative;
+}
+
+.qr-preview-image {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 2px solid #0d6efd;
+}
+
+/* Estado del QR */
+.qr-status-badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .qr-image {
+        width: 150px;
+        height: 150px;
+    }
+
+    .qr-container {
+        padding: 10px;
+    }
+}
+
+/* Animación de carga para QR */
+@keyframes qrPulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; }
+    100% { opacity: 0.6; }
+}
+
+.qr-loading {
+    animation: qrPulse 1.5s infinite;
+}
+
+/* Tooltip personalizado para QR */
+.qr-tooltip {
+    --bs-tooltip-bg: #0d6efd;
+    --bs-tooltip-color: white;
+}
+
+/* Efecto de zoom suave */
+.qr-zoom-wrapper {
+    overflow: hidden;
+    border-radius: 8px;
+}

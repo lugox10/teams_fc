@@ -11,77 +11,45 @@ import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Optional;
 
+/**
+ * Service central de pagos (ya existentes). Aquí lo dejé consistente, con helpers para M2.
+ */
 @Service
 public class PaymentService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
-    private final PlayerRepository playerRepository;//aqui lo ingrese para el conteo de todos los registrados a la app
+    private final PlayerRepository playerRepository;
     private final MatchRepository matchRepo;
     private final ParticipationPlayerRepository participationRepo;
 
-
-    public PaymentService(PlayerRepository playerRepository, MatchRepository matchRepo, ParticipationPlayerRepository participationRepo) {
+    public PaymentService(PlayerRepository playerRepository,
+                          MatchRepository matchRepo,
+                          ParticipationPlayerRepository participationRepo) {
         this.playerRepository = playerRepository;
         this.matchRepo = matchRepo;
         this.participationRepo = participationRepo;
     }
+
+    /* ---------------------------
+       Métodos públicos existentes (mejorados con logging)
+       --------------------------- */
 
     @Transactional(readOnly = true)
     public MatchPaymentDTO getPaymentStatus(Long matchId) {
         Match match = matchRepo.findById(matchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
-        // Traemos TODAS las participaciones activas del encuentro
         List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(matchId);
 
-        // Mapeo: ParticipationPlayer -> MatchPaymentDTO.PlayerPaymentDTO (incluye ParticipationPlayerDTO)
         List<MatchPaymentDTO.PlayerPaymentDTO> jugadoresDTO = participaciones.stream()
-                .map(p -> {
-                    MatchPaymentDTO.PlayerPaymentDTO pago = new MatchPaymentDTO.PlayerPaymentDTO();
-
-                    // User info (si existe)
-                    if (p.getJugador() != null) {
-                        pago.setUserName(p.getJugador().getUserName());
-                        String nombre = (p.getJugador().getName() != null ? p.getJugador().getName() : "");
-                        String apellido = (p.getJugador().getLastName() != null ? p.getJugador().getLastName() : "");
-                        pago.setNombreCompleto((nombre + " " + apellido).trim());
-                    }
-
-                    // Flags de pago / confirmación (fuente: la propia participacion)
-                    pago.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
-                    pago.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
-                    pago.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
-
-                    // Construir ParticipationPlayerDTO mínimo (para que la vista tenga los datos)
-                    ParticipationPlayerDTO ppDto = new ParticipationPlayerDTO();
-                    ppDto.setId(p.getId());
-                    ppDto.setPosicionDeJuego(p.getPosicionDeJuego()); // enum o String según tu DTO
-                    ppDto.setAsistenciaConfirmada(Boolean.TRUE.equals(p.isAsistenciaConfirmada()));
-                    ppDto.setCancelada(Boolean.TRUE.equals(p.isCancelada()));
-                    ppDto.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
-                    ppDto.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
-                    ppDto.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
-                    // equipo -> id y nombre (si existe)
-                    if (p.getEquipo() != null) {
-                        ppDto.setEquipoId(p.getEquipo().getId());
-                        ppDto.setEquipoNombre(p.getEquipo().getNombre());
-                    }
-                    // goles/asistencias
-                    ppDto.setGolesMarcados(p.getGolesMarcados());
-                    ppDto.setAsistencias(p.getAsistencias());
-
-                    // Asigna el DTO de participacion al PlayerPaymentDTO
-                    pago.setParticipacion(ppDto);
-
-                    return pago;
-                })
+                .map(this::mapParticipationToPlayerPaymentDTO)
                 .collect(java.util.stream.Collectors.toList());
 
         MatchPaymentDTO dto = new MatchPaymentDTO();
@@ -89,19 +57,42 @@ public class PaymentService {
         dto.setQrPath(match.getQrPath());
         dto.setJugadores(jugadoresDTO);
 
-        // LOG útil para debugging: primeros 10 jugadores con flags
-        jugadoresDTO.stream().limit(10).forEach(p ->
-                log.debug("PAYMENT DTO: user='{}' pagoInm={} pagaraDespues={} confirmadoPorAdmin={} participacionPresent={}",
-                        p.getUserName(),
-                        p.isPagoInmediato(),
-                        p.isPagaraDespues(),
-                        p.isConfirmadoPorAdmin(),
-                        p.getParticipacion() != null)
-        );
-
+        log.debug("getPaymentStatus: matchId={} jugadores={}", matchId, jugadoresDTO.size());
         return dto;
     }
 
+    private MatchPaymentDTO.PlayerPaymentDTO mapParticipationToPlayerPaymentDTO(ParticipationPlayer p) {
+        MatchPaymentDTO.PlayerPaymentDTO pago = new MatchPaymentDTO.PlayerPaymentDTO();
+
+        if (p.getJugador() != null) {
+            pago.setUserName(p.getJugador().getUserName());
+            String nombre = (p.getJugador().getName() != null ? p.getJugador().getName() : "");
+            String apellido = (p.getJugador().getLastName() != null ? p.getJugador().getLastName() : "");
+            pago.setNombreCompleto((nombre + " " + apellido).trim());
+        }
+
+        pago.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
+        pago.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
+        pago.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
+
+        ParticipationPlayerDTO ppDto = new ParticipationPlayerDTO();
+        ppDto.setId(p.getId());
+        ppDto.setPosicionDeJuego(p.getPosicionDeJuego());
+        ppDto.setAsistenciaConfirmada(Boolean.TRUE.equals(p.isAsistenciaConfirmada()));
+        ppDto.setCancelada(Boolean.TRUE.equals(p.isCancelada()));
+        ppDto.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
+        ppDto.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
+        ppDto.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
+        if (p.getEquipo() != null) {
+            ppDto.setEquipoId(p.getEquipo().getId());
+            ppDto.setEquipoNombre(p.getEquipo().getNombre());
+        }
+        ppDto.setGolesMarcados(p.getGolesMarcados());
+        ppDto.setAsistencias(p.getAsistencias());
+
+        pago.setParticipacion(ppDto);
+        return pago;
+    }
 
     @Transactional
     public void updateQr(Long matchId, String rutaQR) {
@@ -109,17 +100,18 @@ public class PaymentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
         match.setQrPath(rutaQR);
         matchRepo.save(match);
+        log.info("QR actualizado para match {} -> {}", matchId, rutaQR);
     }
 
     @Transactional
     public void updatePlayerPayment(Long matchId, String username, boolean pagoInmediato, boolean pagaraDespues, boolean confirmado) {
-        ParticipationPlayer pp = participationRepo
-                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        ParticipationPlayer pp = getParticipationOrThrow(matchId, username);
         pp.setPagoInmediato(pagoInmediato);
         pp.setPagaraDespues(pagaraDespues);
         pp.setConfirmadoPorAdmin(confirmado);
         participationRepo.save(pp);
+        log.info("updatePlayerPayment: {}@match{} -> pagoInmediato={}, pagaraDespues={}, confirmado={}",
+                username, matchId, pagoInmediato, pagaraDespues, confirmado);
     }
 
     public boolean hayEncuentro(Long matchId) {
@@ -128,115 +120,80 @@ public class PaymentService {
 
     @Transactional
     public void registrarPagoInmediato(String username, Long matchId) {
-        ParticipationPlayer pp = participationRepo
-                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        ParticipationPlayer pp = getParticipationOrThrow(matchId, username);
         pp.setPagoInmediato(true);
         pp.setPagaraDespues(false);
-        // Admin debe confirmar manualmente
         pp.setConfirmadoPorAdmin(false);
         participationRepo.save(pp);
+        log.info("registrarPagoInmediato: {} en match {}", username, matchId);
     }
 
     @Transactional
     public void marcarPagaraDespues(String username, Long matchId) {
-        ParticipationPlayer pp = participationRepo
-                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        ParticipationPlayer pp = getParticipationOrThrow(matchId, username);
         pp.setPagoInmediato(false);
         pp.setPagaraDespues(true);
         pp.setConfirmadoPorAdmin(false);
         participationRepo.save(pp);
+        log.info("marcarPagaraDespues: {} en match {}", username, matchId);
     }
 
     @Transactional
     public void adminSetPagoInmediato(Long matchId, String username, boolean pagoInmediato) {
-        String uname = username == null ? null : username.trim();
-        ParticipationPlayer pp = participationRepo
-                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        ParticipationPlayer pp = getParticipationOrThrow(matchId, username);
         pp.setPagoInmediato(pagoInmediato);
         if (pagoInmediato) {
             pp.setPagaraDespues(false);
-            pp.setConfirmadoPorAdmin(false); // hasta verificación bancaria
+            pp.setConfirmadoPorAdmin(false);
         }
         participationRepo.save(pp);
+        log.info("adminSetPagoInmediato: {} -> {} (match {})", username, pagoInmediato, matchId);
     }
 
     @Transactional
     public void adminSetPagaraDespues(Long matchId, String username, boolean pagaraDespues) {
-        String uname = username == null ? null : username.trim();
-        ParticipationPlayer pp = participationRepo
-                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        ParticipationPlayer pp = getParticipationOrThrow(matchId, username);
         pp.setPagaraDespues(pagaraDespues);
         if (pagaraDespues) {
             pp.setPagoInmediato(false);
             pp.setConfirmadoPorAdmin(false);
         }
         participationRepo.save(pp);
+        log.info("adminSetPagaraDespues: {} -> {} (match {})", username, pagaraDespues, matchId);
     }
 
     @Transactional
     public void adminConfirmPayment(Long matchId, String username) {
-        String uname = username == null ? null : username.trim();
-        ParticipationPlayer pp = participationRepo
-                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        ParticipationPlayer pp = getParticipationOrThrow(matchId, username);
         pp.setConfirmadoPorAdmin(true);
         pp.setPagoInmediato(true);
         pp.setPagaraDespues(false);
         participationRepo.save(pp);
+        log.info("adminConfirmPayment: {} confirmado en match {}", username, matchId);
     }
 
     @Transactional
     public void adminRevertConfirmPayment(Long matchId, String username) {
-        String uname = username == null ? null : username.trim();
-        ParticipationPlayer pp = participationRepo
-                .findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, uname)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+        ParticipationPlayer pp = getParticipationOrThrow(matchId, username);
         pp.setConfirmadoPorAdmin(false);
         participationRepo.save(pp);
+        log.info("adminRevertConfirmPayment: {} revertido en match {}", username, matchId);
     }
 
     @Transactional(readOnly = true)
     public PaymentStatsDTO getPaymentStats(Long matchId) {
-        // Traer participaciones activas del encuentro
         List<ParticipationPlayer> participaciones =
                 participationRepo.findByEncuentroIdAndCanceladaFalse(matchId);
 
         long total = participaciones.size();
-
-        long confirmadosAsistencia = participaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.isAsistenciaConfirmada()))
-                .count();
-
-        long confirmadosPago = participaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.isConfirmadoPorAdmin()))
-                .count();
-
-        long pagoInmediato = participaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.isPagoInmediato()))
-                .count();
-
-        long pagaraDespues = participaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.isPagaraDespues()))
-                .count();
-
-        // Pagos marcados = inmediato + después (sin recalcular para evitar doble conteo)
+        long confirmadosAsistencia = participaciones.stream().filter(p -> Boolean.TRUE.equals(p.isAsistenciaConfirmada())).count();
+        long confirmadosPago = participaciones.stream().filter(p -> Boolean.TRUE.equals(p.isConfirmadoPorAdmin())).count();
+        long pagoInmediato = participaciones.stream().filter(p -> Boolean.TRUE.equals(p.isPagoInmediato())).count();
+        long pagaraDespues = participaciones.stream().filter(p -> Boolean.TRUE.equals(p.isPagaraDespues())).count();
         long pagosMarcados = pagoInmediato + pagaraDespues;
-
-        // Pendientes = pago inmediato marcado pero todavía no confirmado
         long pendientesConfirmacion = participaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.isPagoInmediato())
-                        && !Boolean.TRUE.equals(p.isConfirmadoPorAdmin()))
-                .count();
-
-        // Sin marcar = no seleccionó ni inmediato ni después
-        long sinMarcar = participaciones.stream()
-                .filter(p -> !Boolean.TRUE.equals(p.isPagoInmediato())
-                        && !Boolean.TRUE.equals(p.isPagaraDespues()))
-                .count();
+                .filter(p -> Boolean.TRUE.equals(p.isPagoInmediato()) && !Boolean.TRUE.equals(p.isConfirmadoPorAdmin())).count();
+        long sinMarcar = participaciones.stream().filter(p -> !Boolean.TRUE.equals(p.isPagoInmediato()) && !Boolean.TRUE.equals(p.isPagaraDespues())).count();
 
         return PaymentStatsDTO.builder()
                 .totalRegistrados(total)
@@ -250,47 +207,14 @@ public class PaymentService {
                 .build();
     }
 
-    // dentro de PaymentService
-
     @Transactional(readOnly = true)
     public List<MatchPaymentDTO.PlayerPaymentDTO> getConfirmedPlayersForMatch(Long matchId) {
-        // si añadiste el método en el repo, úsalo; si no, filtramos sobre findByEncuentroIdAndCanceladaFalse
-        List<ParticipationPlayer> participacionesConfirmadas = participationRepo
-                .findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(matchId);
+        List<ParticipationPlayer> participacionesConfirmadas =
+                participationRepo.findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(matchId);
 
-        // si no existe el método anterior, fallback:
-        // List<ParticipationPlayer> participacionesConfirmadas = participationRepo.findByEncuentroIdAndCanceladaFalse(matchId)
-        //      .stream().filter(ParticipationPlayer::isAsistenciaConfirmada).collect(Collectors.toList());
-
-        return participacionesConfirmadas.stream().map(p -> {
-            MatchPaymentDTO.PlayerPaymentDTO pago = new MatchPaymentDTO.PlayerPaymentDTO();
-            if (p.getJugador() != null) {
-                pago.setUserName(p.getJugador().getUserName());
-                pago.setNombreCompleto((p.getJugador().getName() == null ? "" : p.getJugador().getName())
-                        + " " + (p.getJugador().getLastName() == null ? "" : p.getJugador().getLastName()));
-            }
-            pago.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
-            pago.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
-            pago.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
-
-            ParticipationPlayerDTO ppDto = new ParticipationPlayerDTO();
-            ppDto.setId(p.getId());
-            ppDto.setPosicionDeJuego(p.getPosicionDeJuego());
-            ppDto.setAsistenciaConfirmada(Boolean.TRUE.equals(p.isAsistenciaConfirmada()));
-            ppDto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
-            ppDto.setEquipoNombre(p.getEquipo() != null ? p.getEquipo().getNombre() : null);
-            ppDto.setPagoInmediato(Boolean.TRUE.equals(p.isPagoInmediato()));
-            ppDto.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
-            ppDto.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
-            ppDto.setGolesMarcados(p.getGolesMarcados());
-            ppDto.setAsistencias(p.getAsistencias());
-            pago.setParticipacion(ppDto);
-
-            return pago;
-        }).collect(java.util.stream.Collectors.toList());
+        return participacionesConfirmadas.stream().map(this::mapParticipationToPlayerPaymentDTO).collect(java.util.stream.Collectors.toList());
     }
 
-    // dentro de PaymentService (ya tienes playerRepository inyectado)
     @Transactional(readOnly = true)
     public long countTotalPlayersApp() {
         try {
@@ -301,7 +225,52 @@ public class PaymentService {
         }
     }
 
+    /* ---------------------------
+       Métodos helper para M2 (nuevos)
+       --------------------------- */
 
+    /**
+     * Obtiene la participacion del player en el match; lanza 404 si no existe.
+     */
+    @Transactional(readOnly = true)
+    public ParticipationPlayer getParticipationOrThrow(Long matchId, String username) {
+        return participationRepo.findByEncuentroIdAndJugador_UserNameIgnoreCase(matchId, username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+    }
 
+    /**
+     * Valida si el jugador puede subir comprobante:
+     * - No puede si ya tiene confirmación admin
+     * - No puede si marcó pagará después
+     *
+     * Lanza ResponseStatusException con 409/400 según el caso.
+     */
+    @Transactional(readOnly = true)
+    public void validateCanUploadProof(ParticipationPlayer pp) {
+        if (pp == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada");
+
+        if (Boolean.TRUE.equals(pp.isConfirmadoPorAdmin())) {
+            // ya confirmado por admin => bloqueo (409 Conflict)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Pago ya confirmado por admin; no se permite subir comprobante.");
+        }
+        if (Boolean.TRUE.equals(pp.isPagaraDespues())) {
+            // marcó pagar después => bloqueo de upload (400 Bad Request)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Marcaste 'pagarás después'. Cambia esa opción antes de subir comprobante.");
+        }
+    }
+
+    /**
+     * Aplica las banderas que corresponden cuando un comprobante es subido con éxito.
+     * (pagoInmediato=true, pagaraDespues=false, confirmado=false)
+     */
+    @Transactional
+    public void applyPaymentProofFlags(ParticipationPlayer pp) {
+        if (pp == null) throw new IllegalArgumentException("participation null");
+        pp.setPagoInmediato(true);
+        pp.setPagaraDespues(false);
+        pp.setConfirmadoPorAdmin(false);
+        participationRepo.save(pp);
+        log.info("applyPaymentProofFlags: participation {} updated (pagoInmediato=true)", pp.getId());
+    }
 
 }

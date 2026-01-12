@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
+
 import com.lugo.teams_fc.application.dto.*;
-import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.mapper.MatchMapper;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.ParticipationService;
@@ -10,7 +10,13 @@ import com.lugo.teams_fc.application.service.TeamService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
+import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
+import com.lugo.teams_fc.application.dto.PlayerDTO;
+import com.lugo.teams_fc.application.dto.PaymentStatsDTO;
+import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
+import com.lugo.teams_fc.domain.model.PaymentProofEntity;
+import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -25,40 +31,43 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
-
+import java.io.IOException;
 import java.lang.reflect.Method;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-
-import java.io.IOException;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-
 @Controller
-@RequestMapping ("web/adminHome/admin")
+@RequestMapping("web/adminHome/admin")
 public class AdminPanelController {
 
     private static final Logger log = LoggerFactory.getLogger(AdminPanelController.class);
+
     private final MatchService matchService;
     private final FileStorageService fileStorageService;
     private final PlayerService playerService;
     private final ParticipationService participationService;
     private final MatchMapper matchMapper;
     private final PaymentService paymentService;
+    private final PaymentProofRepository paymentProofRepository;
 
-    public AdminPanelController (MatchService matchService, FileStorageService fileStorageService, PlayerService playerService, ParticipationService participationService, TeamService teamService, MatchMapper matchMapper, PaymentService paymentService) {
+    public AdminPanelController(MatchService matchService,
+                                FileStorageService fileStorageService,
+                                PlayerService playerService,
+                                ParticipationService participationService,
+                                TeamService teamService,
+                                MatchMapper matchMapper,
+                                PaymentService paymentService,
+                                PaymentProofRepository paymentProofRepository) {
         this.matchService = matchService;
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
         this.participationService = participationService;
         this.matchMapper = matchMapper;
         this.paymentService = paymentService;
+        this.paymentProofRepository = paymentProofRepository;
     }
 
 
@@ -70,18 +79,14 @@ public class AdminPanelController {
         // Lista "view" que vamos a pasar al Thymeleaf
         List<Map<String, Object>> jugadoresConfirmadosView = new ArrayList<>();
 
-        // Default values
-        long countTotalConfirmados = 0L;
-        long countPagadoInmediato = 0L;
-        long countPagaraDespues = 0L;
-        long countPendienteConfirmacion = 0L;
-
         // Valores que la plantilla espera (nombres exactos)
         long countTotalRegistrados = 0L;
         long countConfirmadosPorAsistencia = 0L;
         long countConfirmadosPorPago = 0L;
         long countPagoInmediato = 0L;
+        long countPagaraDespues = 0L;
         long countPagosMarcados = 0L;
+        long countPendienteConfirmacion = 0L;
         long countSinMarcar = 0L;
         int percentConfirmed = 0;
         long totalPlayersApp = 0L;
@@ -129,10 +134,10 @@ public class AdminPanelController {
             // 3) fusionar: por cada elemento de rawConfirmados extraigo username, nombre, posicion, equipo
             for (Object r : rawConfirmados) {
                 if (r == null) continue;
-                String userName = extractString(r, "getUserName", "getUserName", "getUser");
-                String nombreCompleto = extractString(r, "getNombreCompleto", "getNombre", "getName");
+                String userName = extractString(r, "getUserName", "getUserName", "getUser", "getUsername");
+                String nombreCompleto = extractString(r, "getNombreCompleto", "getNombre", "getName", "getFullName");
                 String posicion = extractString(r, "getPosicionDeJuego", "getPosicion", "getPosition");
-                String equipo = extractString(r, "getEquipo", "getTeam", "getEquipoNombre");
+                String equipo = extractString(r, "getEquipo", "getTeam", "getEquipoNombre", "getTeamName");
 
                 if (userName == null) userName = ""; // evitar NPEs
                 String key = userName.toLowerCase();
@@ -155,6 +160,53 @@ public class AdminPanelController {
                 row.put("pagaraDespues", pay.isPagaraDespues());
                 row.put("confirmadoPorAdmin", pay.isConfirmadoPorAdmin());
 
+                // --- NUEVO: consultar comprobante activo usando paymentProofRepository ---
+                Long playerId = extractPlayerId(r);
+
+                // fallback: intentar buscar id por username vía playerService si extractPlayerId falla
+                if (playerId == null && userName != null && !userName.isBlank()) {
+                    try {
+                        PlayerDTO pDto = playerService.findByUsername(userName);
+                        if (pDto != null) {
+                            try {
+                                Method idM = pDto.getClass().getMethod("getId");
+                                Object idVal = idM.invoke(pDto);
+                                if (idVal instanceof Number) playerId = ((Number) idVal).longValue();
+                            } catch (NoSuchMethodException ignored) {
+                                // si no tiene getId(), no hacemos nada
+                            }
+                        }
+                    } catch (Exception ex) {
+                        log.debug("fallback playerService.findByUsername fallo para {}: {}", userName, ex.getMessage());
+                    }
+                }
+
+                if (playerId != null) {
+                    try {
+                        // Usa el método derivado correcto del repo (findFirstBy...)
+                        Optional<PaymentProofEntity> proofOpt =
+                                paymentProofRepository.findFirstByMatchIdAndPlayerIdAndActiveTrue(match.getId(), playerId);
+
+                        if (proofOpt.isPresent()) {
+                            PaymentProofEntity proof = proofOpt.get();
+                            String path = proof.getImagePath();
+                            if (path != null && !path.startsWith("/") && !path.startsWith("http")) {
+                                path = "/uploads/" + path;
+                            }
+                            row.put("hasPaymentProof", true);
+                            row.put("paymentProofPath", path);
+                            row.put("paymentProofUploadedAt", proof.getUploadedAt());
+                        } else {
+                            row.put("hasPaymentProof", false);
+                        }
+                    } catch (Exception ex) {
+                        log.warn("No se pudo consultar comprobante para {} (playerId={}): {}", userName, playerId, ex.getMessage());
+                        row.put("hasPaymentProof", false);
+                    }
+                } else {
+                    row.put("hasPaymentProof", false);
+                }
+
                 jugadoresConfirmadosView.add(row);
             }
 
@@ -172,7 +224,6 @@ public class AdminPanelController {
             }
 
             if (stats != null) {
-                // Asignar a variables con los nombres que la vista espera
                 countTotalRegistrados = stats.getTotalRegistrados();
                 countConfirmadosPorAsistencia = stats.getConfirmadosPorAsistencia();
                 countConfirmadosPorPago = stats.getConfirmadosPorPago();
@@ -182,13 +233,12 @@ public class AdminPanelController {
                 countPendienteConfirmacion = stats.getPendientesConfirmacion();
                 countSinMarcar = stats.getSinMarcar();
             } else {
-                // Fallback: contar desde jugadoresConfirmadosView / paymentDto si no hay stats
+                // fallback razonable
                 countTotalRegistrados = jugadoresConfirmadosView.size();
                 countPagoInmediato = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagoInmediato"))).count();
                 countPagaraDespues = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagaraDespues"))).count();
                 countPendienteConfirmacion = jugadoresConfirmadosView.stream().filter(m -> !Boolean.TRUE.equals(m.get("confirmadoPorAdmin"))).count();
                 countPagosMarcados = countPagoInmediato + countPagaraDespues;
-                // confirmadosPorAsistencia/porPago hard to infer reliably; dejamos 0 o use paymentDto
                 if (paymentDto != null && paymentDto.getJugadores() != null) {
                     countTotalRegistrados = paymentDto.getJugadores().size();
                     countPagoInmediato = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato).count();
@@ -204,14 +254,12 @@ public class AdminPanelController {
                 }
             }
 
-            // percentConfirmed sobre totalRegistrados
             if (countTotalRegistrados > 0) {
                 percentConfirmed = (int) Math.round((countConfirmadosPorAsistencia * 100.0) / countTotalRegistrados);
             } else {
                 percentConfirmed = 0;
             }
 
-            // totalPlayersApp
             try {
                 totalPlayersApp = paymentService.countTotalPlayersApp();
             } catch (Exception ex) {
@@ -219,10 +267,9 @@ public class AdminPanelController {
                 totalPlayersApp = 0L;
             }
 
-            // También dejamos en modelo el DTO y la lista de jugadores original para usos posteriores
+            // Exponer DTO y lista de jugadores original si la vista los necesita
             if (paymentDto != null) {
                 model.addAttribute("matchPayment", paymentDto);
-                // si quieres exponer "jugadores" como la lista original de DTOs:
                 model.addAttribute("jugadores", paymentDto.getJugadores());
             }
         } else {
@@ -231,7 +278,6 @@ public class AdminPanelController {
 
         // PASAR AL MODEL (nombres esperados por la vista)
         model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
-
         model.addAttribute("countTotalRegistrados", countTotalRegistrados);
         model.addAttribute("countConfirmadosPorAsistencia", countConfirmadosPorAsistencia);
         model.addAttribute("countConfirmadosPorPago", countConfirmadosPorPago);
@@ -240,19 +286,17 @@ public class AdminPanelController {
         model.addAttribute("countPagosMarcados", countPagosMarcados);
         model.addAttribute("countPendientesConfirmacion", countPendienteConfirmacion);
         model.addAttribute("countSinMarcar", countSinMarcar);
-
         model.addAttribute("percentConfirmed", percentConfirmed);
         model.addAttribute("totalPlayersApp", totalPlayersApp);
-
         model.addAttribute("fotoCanchapath", fotoPath);
         model.addAttribute("cierreDTO", new EncuentroCierreDTO());
         model.addAttribute("jugadoresParaRegistro", matchService.listarConfirmadosDelEncuentroActual());
-
         model.addAttribute("jugadores", playerService.findAll());
-        PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
-        model.addAttribute("usuarioActual", admin);
+        if (userDetails != null) {
+            PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
+            model.addAttribute("usuarioActual", admin);
+        }
 
-        // Debug logs
         log.info("ADMIN PANEL STATS -> totalReg={}, confirmadosAsist={}, confirmadosPago={}, inmediato={}, despues={}, marcados={}, pendientes={}, sinMarcar={}, percent={}, totalApp={}",
                 countTotalRegistrados, countConfirmadosPorAsistencia, countConfirmadosPorPago,
                 countPagoInmediato, countPagaraDespues, countPagosMarcados, countPendienteConfirmacion,
@@ -263,8 +307,8 @@ public class AdminPanelController {
 
 
     /**
-         * Helper reflection: intenta invocar varios getters y devuelve el valor como String (primer no-nulo).
-         */
+     * Helper reflection: intenta invocar varios getters y devuelve el valor como String (primer no-nulo).
+     */
     private String extractString(Object obj, String... getters) {
         if (obj == null) return null;
         for (String g : getters) {
@@ -275,12 +319,73 @@ public class AdminPanelController {
             } catch (NoSuchMethodException ignored) {
                 // siguiente getter candidato
             } catch (Exception e) {
-                // no fallamos: intentamos siguiente getter
                 log.debug("extractString: fallo invocando {} en {}: {}", g, obj.getClass().getSimpleName(), e.getMessage());
             }
         }
         return null;
     }
+
+    /**
+     * Extrae playerId de un objeto (varias formas): busca getters convencionales,
+     * intenta extraer un objeto jugador y su getId(), o getters directos de id.
+     */
+    private Long extractPlayerId(Object r) {
+        if (r == null) return null;
+        try {
+            // 1) intentar obtener un sub-objeto jugador y luego su id
+            for (String mName : new String[]{"getJugador", "getPlayer", "getUser", "getUserDto"}) {
+                try {
+                    Method m = r.getClass().getMethod(mName);
+                    Object playerObj = m.invoke(r);
+                    if (playerObj == null) continue;
+                    // si el objeto tiene getId()
+                    try {
+                        Method idM = playerObj.getClass().getMethod("getId");
+                        Object idVal = idM.invoke(playerObj);
+                        if (idVal instanceof Number) return ((Number) idVal).longValue();
+                    } catch (NoSuchMethodException ignored) {}
+                    if (playerObj instanceof Number) return ((Number) playerObj).longValue();
+                } catch (NoSuchMethodException ignored) {}
+            }
+
+            // 2) intentos directos que retornen id
+            for (String idGetter : new String[]{"getJugadorId","getPlayerId","getUserId","getId"}) {
+                try {
+                    Method m = r.getClass().getMethod(idGetter);
+                    Object val = m.invoke(r);
+                    if (val instanceof Number) return ((Number) val).longValue();
+                } catch (NoSuchMethodException ignored) {}
+            }
+        } catch (Exception e) {
+            log.debug("extractPlayerId fallo: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------------
+    // Resto de endpoints (crear/editar/estadísticas) los mantengo como estaban
+    // (si necesitas los métodos POST/GET exactos pégalos aquí desde tu controlador original).
+    // ---------------------------------------------------------------------
+
+
+
+
+/* ------------------------------------------------------------------
+   SUGERENCIA: PaymentProofRepository mínimo (añádelo en tu package de repositorios)
+   ------------------------------------------------------------------ */
+
+// public interface PaymentProofRepository extends JpaRepository<PaymentProofEntity, Long> {
+//     // adaptarlo a los nombres de campos de tu entidad
+//     Optional<PaymentProofEntity> findFirstByMatchIdAndPlayerIdAndActiveTrue(Long matchId, Long playerId);
+//     // wrapper si prefieres el nombre usado en el controller
+//     default Optional<PaymentProofEntity> findActiveByMatchAndPlayer(Long matchId, Long playerId) {
+//         return findFirstByMatchIdAndPlayerIdAndActiveTrue(matchId, playerId);
+//     }
+// }
+
+    /**
+         * Helper reflection: intenta invocar varios getters y devuelve el valor como String (primer no-nulo).
+         */
 
 
     @GetMapping ("/encuentros")

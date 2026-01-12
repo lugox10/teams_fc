@@ -22,6 +22,6 @@ public class SeeCurrentMeetingDTO {
     private String fotoCancha;
     private String observaciones;
 
-    // 🚀 aquí ya no es un DTO interno, sino tu TeamDTO completo
+
     private List<TeamDTO> equipos;
 }

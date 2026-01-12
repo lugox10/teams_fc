@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -71,6 +72,9 @@ public class Match {
 
     @Column(name = "qr_path")
     private String qrPath;
+
+    @Column(name = "qr_updated_at")
+    private LocalDateTime qrUpdatedAt;
 
     @Transient
     @JsonIgnore
