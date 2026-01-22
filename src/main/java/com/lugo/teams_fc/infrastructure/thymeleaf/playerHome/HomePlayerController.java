@@ -7,6 +7,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import com.lugo.teams_fc.application.service.PlayerStatsService;
     import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
     import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
+    import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
     import com.lugo.teams_fc.domain.model.Match;
     import com.lugo.teams_fc.security.UserDetailsImpl;
     import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import org.springframework.web.multipart.MultipartFile;
     import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+    import java.time.LocalDateTime;
     import java.util.Collections;
     import java.util.List;
     import java.util.Optional;
@@ -37,19 +39,22 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
         private final MatchService matchService;
         private final ParticipationService participationService;
         private final PaymentService paymentService; // <- nueva dependencia
+        private final QrStorageService qrStorageService;
+
 
         public HomePlayerController(PlayerServiceImpl playerServiceImpl,
                                     PlayerService playerService,
                                     PlayerStatsService statsService,
                                     MatchService matchService,
                                     ParticipationService participationService,
-                                    PaymentService paymentService) { // inyectar
+                                    PaymentService paymentService, QrStorageService qrStorageService) { // inyectar
             this.playerServiceImpl = playerServiceImpl;
             this.playerService = playerService;
             this.statsService = statsService;
             this.matchService = matchService;
             this.participationService = participationService;
             this.paymentService = paymentService;
+            this.qrStorageService = qrStorageService;
         }
 
 
@@ -147,6 +152,27 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                 model.addAttribute("stats", new PlayerStatsDTO());
             }
 
+// --- QR global (normalizar ruta para Thymeleaf)
+            String qrGlobalPath = null;
+            LocalDateTime qrUpdatedAt = null;
+            try {
+                qrGlobalPath = qrStorageService.getGlobalQrPath();
+                qrUpdatedAt = qrStorageService.getGlobalQrUpdatedAt();
+            } catch (Exception ex) {
+                logger.debug("No se pudo obtener QR global: {}", ex.getMessage());
+            }
+
+// Normalizar para que Thymeleaf @{...} funcione (leading slash si es relativo)
+            if (qrGlobalPath != null && !qrGlobalPath.isBlank()) {
+                if (!qrGlobalPath.startsWith("http") && !qrGlobalPath.startsWith("/")) {
+                    qrGlobalPath = "/uploads/" + qrGlobalPath;
+                }
+            } else {
+                qrGlobalPath = null;
+            }
+
+            model.addAttribute("qrWebPath", qrGlobalPath);
+            model.addAttribute("qrUpdatedAt", qrUpdatedAt);
 
             return "player/home-player";
         }

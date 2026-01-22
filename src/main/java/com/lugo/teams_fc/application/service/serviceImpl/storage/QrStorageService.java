@@ -1,157 +1,134 @@
 package com.lugo.teams_fc.application.service.serviceImpl.storage;
 
-import com.lugo.teams_fc.domain.model.Match;
-import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.time.LocalDateTime;
-import java.util.Optional;
+import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.UUID;
 
 @Service
 public class QrStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(QrStorageService.class);
-    private final MatchRepository matchRepository;
+
+    /** Subdirectorio relativo a uploads/ */
+    private static final String QR_SUB_DIR = "qr/global";
+
+    /** Prefijo WEB que Spring sirve */
+    private static final String WEB_PREFIX = "/uploads/";
+
     private final FileStorageService fileStorageService;
 
-    private static final String QR_SUB_DIR = "qr";
-
-    public QrStorageService(MatchRepository matchRepository, FileStorageService fileStorageService) {
-        this.matchRepository = matchRepository;
+    public QrStorageService(FileStorageService fileStorageService) {
         this.fileStorageService = fileStorageService;
     }
 
     /**
-     * Sube un nuevo QR para un match, borrando el anterior si existe
+     * Sube / reemplaza el QR GLOBAL
      */
-    public String uploadQrForMatch(Long matchId, MultipartFile file) throws IOException {
-        Optional<Match> matchOpt = matchRepository.findById(matchId);
-        if (matchOpt.isEmpty()) {
-            throw new IllegalArgumentException("Match no encontrado: " + matchId);
-        }
+    public String uploadGlobalQr(MultipartFile file) throws IOException {
 
-        Match match = matchOpt.get();
+        deleteExistingGlobalQr();
 
-        // Borrar QR anterior si existe
-        deleteOldQr(match);
+        String filename = "qr_global_" + System.currentTimeMillis()
+                + "_" + UUID.randomUUID().toString().substring(0, 8);
 
-        // Generar nombre único para el nuevo QR
-        String qrName = generateQrName(matchId);
+        // guarda en filesystem → devuelve path RELATIVO
+        String relativePath = fileStorageService.guardarArchivo(
+                file,
+                QR_SUB_DIR,
+                filename
+        );
 
-        // Guardar el nuevo QR
-        String qrPath = fileStorageService.guardarArchivo(file, QR_SUB_DIR, qrName);
+        String webPath = WEB_PREFIX + relativePath.replace("\\", "/");
 
-        // Actualizar el match con la nueva ruta
-        match.setQrPath(qrPath);
-        match.setQrUpdatedAt(LocalDateTime.now());
-        matchRepository.save(match);
-
-        log.info("QR actualizado para match {}: {}", matchId, qrPath);
-        return qrPath;
+        log.info("✅ QR GLOBAL actualizado → {}", webPath);
+        return webPath;
     }
 
     /**
-     * Borra el QR anterior de un match
+     * Obtiene el QR GLOBAL actual (ruta WEB)
      */
-    private void deleteOldQr(Match match) {
-        if (match.getQrPath() != null && !match.getQrPath().isEmpty()) {
-            try {
-                boolean deleted = fileStorageService.borrarArchivo(match.getQrPath());
-                if (deleted) {
-                    log.info("QR anterior borrado para match {}: {}", match.getId(), match.getQrPath());
-                }
-            } catch (Exception e) {
-                log.warn("No se pudo borrar el QR anterior del match {}: {}", match.getId(), e.getMessage());
-            }
-        }
-    }
+    public String getGlobalQrPath() {
+        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_SUB_DIR);
 
-    /**
-     * Genera un nombre único para el QR
-     */
-    private String generateQrName(Long matchId) {
-        String timestamp = String.valueOf(System.currentTimeMillis());
-        String uuid = UUID.randomUUID().toString().substring(0, 8);
-        return "qr_match_" + matchId + "_" + timestamp + "_" + uuid;
-    }
+        if (!Files.exists(dir)) return null;
 
-    /**
-     * Obtiene la ruta del QR de un match
-     */
-    public String getQrPathForMatch(Long matchId) {
-        return matchRepository.findById(matchId)
-                .map(Match::getQrPath)
-                .orElse(null);
-    }
-
-    /**
-     * Borra todos los QR antiguos (ejecutar periódicamente)
-     */
-    public void cleanupOldQrFiles(int daysToKeep) {
         try {
-            Path qrDir = Paths.get(fileStorageService.getBaseDir(), QR_SUB_DIR);
+            return Files.list(dir)
+                    .filter(Files::isRegularFile)
+                    .max(Comparator.comparingLong(this::lastModified))
+                    .map(p -> WEB_PREFIX + QR_SUB_DIR + "/" + p.getFileName())
+                    .map(path -> path.replace("\\", "/"))
+                    .orElse(null);
 
-            if (!Files.exists(qrDir)) {
-                return;
-            }
+        } catch (IOException e) {
+            log.error("❌ Error leyendo QR GLOBAL", e);
+            return null;
+        }
+    }
 
-            LocalDateTime cutoffDate = LocalDateTime.now().minusDays(daysToKeep);
+    /**
+     * Borra QR GLOBAL anterior
+     */
+    private void deleteExistingGlobalQr() {
+        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_SUB_DIR);
 
-            Files.list(qrDir)
+        if (!Files.exists(dir)) return;
+
+        try {
+            Files.list(dir)
                     .filter(Files::isRegularFile)
                     .forEach(file -> {
-                        try {
-                            LocalDateTime lastModified = Files.getLastModifiedTime(file).toInstant()
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDateTime();
-
-                            if (lastModified.isBefore(cutoffDate)) {
-                                String relativePath = QR_SUB_DIR + "/" + file.getFileName().toString();
-                                boolean deleted = fileStorageService.borrarArchivo(relativePath);
-                                if (deleted) {
-                                    log.info("QR antiguo borrado: {}", file.getFileName());
-                                }
-                            }
-                        } catch (Exception e) {
-                            log.error("Error procesando archivo QR: {}", file.getFileName(), e);
-                        }
+                        String relative = QR_SUB_DIR + "/" + file.getFileName();
+                        fileStorageService.borrarArchivo(relative);
+                        log.info("🗑️ QR GLOBAL anterior borrado: {}", file.getFileName());
                     });
 
-        } catch (Exception e) {
-            log.error("Error limpiando QR antiguos: {}", e.getMessage());
+        } catch (IOException e) {
+            log.warn("⚠️ No se pudo limpiar QR GLOBAL anterior", e);
         }
     }
 
-    /**
-     * Borra el QR de un match específico
-     */
-    public boolean deleteMatchQr(Long matchId) {
-        Optional<Match> matchOpt = matchRepository.findById(matchId);
-        if (matchOpt.isEmpty()) {
-            return false;
+    private long lastModified(Path p) {
+        try {
+            return Files.getLastModifiedTime(p).toMillis();
+        } catch (IOException e) {
+            return 0;
         }
-
-        Match match = matchOpt.get();
-        boolean deleted = false;
-
-        if (match.getQrPath() != null && !match.getQrPath().isEmpty()) {
-            deleted = fileStorageService.borrarArchivo(match.getQrPath());
-            if (deleted) {
-                match.setQrPath(null);
-                match.setQrUpdatedAt(null);
-                matchRepository.save(match);
-                log.info("QR borrado para match {}", matchId);
-            }
-        }
-
-        return deleted;
     }
+
+    public LocalDateTime getGlobalQrUpdatedAt() {
+        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_SUB_DIR);
+
+        if (!Files.exists(dir)) return null;
+
+        try {
+            return Files.list(dir)
+                    .filter(Files::isRegularFile)
+                    .max(Comparator.comparingLong(this::lastModified))
+                    .map(p -> {
+                        try {
+                            return LocalDateTime.ofInstant(
+                                    Files.getLastModifiedTime(p).toInstant(),
+                                    ZoneId.systemDefault()
+                            );
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    })
+                    .orElse(null);
+
+        } catch (IOException e) {
+            log.error("❌ Error leyendo QR GLOBAL", e);
+            return null;
+        }
+    }
+
 }

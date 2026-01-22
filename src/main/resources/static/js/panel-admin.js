@@ -1,516 +1,317 @@
-// panel-admin.js - VERSIÓN CORREGIDA
-document.addEventListener('DOMContentLoaded', function() {
-    console.log("🚀 panel-admin.js cargado");
+// panel-admin.js - Versión final (completa, segura y compatible)
+document.addEventListener('DOMContentLoaded', function () {
+    console.log('🚀 panel-admin.js cargado (versión completa)');
 
-    // Obtener el contexto de la aplicación (context path)
+    // ---- Helpers ----
     function getContextPath() {
         const path = window.location.pathname;
         const contextEnd = path.indexOf('/', 1);
-        if (contextEnd > 0) {
-            return path.substring(0, contextEnd);
-        }
+        if (contextEnd > 0) return path.substring(0, contextEnd);
         return '';
     }
     const contextPath = getContextPath();
 
-    /* ==================================================
-       VARIABLES GLOBALES DEL MODAL
-    ================================================== */
-    let paymentModal = null;
-    let modalImage = null;
-    let modalUsername = null;
-    let modalDate = null;
-    let confirmForm = null;
-
-    /* ==================================================
-       1) Payment Modal: para ver comprobantes de pago
-    ================================================== */
-    (function setupPaymentModal() {
-        console.log("🔍 Buscando modal...");
-        paymentModal = document.getElementById("modalPaymentProof");
-
-        if (!paymentModal) {
-            console.error("❌ No se encontró el modal con id 'modalPaymentProof'");
-            return;
-        }
-
-        console.log("✅ Modal encontrado");
-
-        // Elementos del modal
-        modalImage = document.getElementById("pp-image");
-        modalUsername = document.getElementById("pp-username");
-        modalDate = document.getElementById("pp-date");
-        confirmForm = document.getElementById("confirmPaymentForm");
-
-        // Verificar que todos los elementos existen
-        if (!modalImage || !modalUsername || !modalDate || !confirmForm) {
-            console.error("❌ Faltan elementos en el modal");
-            return;
-        }
-
-        console.log("🔍 Buscando botones...");
-        const botones = document.querySelectorAll(".btn-ver-comprobante");
-        console.log(`✅ Encontrados ${botones.length} botones con clase 'btn-ver-comprobante'`);
-
-        // Agregar event listeners a todos los botones de ver comprobante
-        botones.forEach((btn, index) => {
-            console.log(`🔗 Conectando botón ${index + 1}:`, btn);
-
-            btn.addEventListener("click", function(e) {
-                // Prevenir comportamiento por defecto
-                e.preventDefault();
-                e.stopPropagation();
-
-                console.log("🟡 Botón clickeado:", this);
-
-                // Obtener datos de los atributos
-                const username = this.getAttribute("data-username");
-                const imgPath = this.getAttribute("data-img");
-                const date = this.getAttribute("data-date");
-                const matchId = this.getAttribute("data-match-id");
-
-                console.log("📊 Datos obtenidos del botón:", {
-                    username,
-                    imgPath,
-                    date,
-                    matchId
-                });
-
-                // Actualizar contenido del modal
-                modalUsername.textContent = username || "--";
-                modalDate.textContent = date || "--";
-
-                // Actualizar imagen
-                if (imgPath) {
-                    // Construir la ruta completa
-                    let fullImagePath = imgPath;
-
-                    // Si la ruta no empieza con /, añadir /uploads/
-                    if (!fullImagePath.startsWith('/') && !fullImagePath.startsWith('http')) {
-                        fullImagePath = '/uploads/' + fullImagePath;
-                    }
-
-                    // Si tenemos contexto, añadirlo
-                    if (contextPath && !fullImagePath.startsWith(contextPath)) {
-                        fullImagePath = contextPath + fullImagePath;
-                    }
-
-                    console.log("🖼️ Cargando imagen desde:", fullImagePath);
-
-                    // Mostrar imagen cargada
-                    document.getElementById('image-loading')?.classList.add('d-none');
-                    document.getElementById('image-loaded')?.classList.remove('d-none');
-                    document.getElementById('no-image')?.classList.add('d-none');
-
-                    // Configurar eventos de carga
-                    modalImage.onload = function() {
-                        console.log("✅ Imagen cargada exitosamente");
-                    };
-
-                    modalImage.onerror = function() {
-                        console.error("❌ Error al cargar la imagen:", fullImagePath);
-                        document.getElementById('image-loaded')?.classList.add('d-none');
-                        document.getElementById('no-image')?.classList.remove('d-none');
-                    };
-
-                    modalImage.src = fullImagePath;
-                    modalImage.alt = "Comprobante de pago de " + username;
-                } else {
-                    // No hay imagen
-                    document.getElementById('image-loading')?.classList.add('d-none');
-                    document.getElementById('image-loaded')?.classList.add('d-none');
-                    document.getElementById('no-image')?.classList.remove('d-none');
-                }
-
-                // Actualizar formulario de confirmación
-                const usernameInput = confirmForm.querySelector("input[name='username']");
-                if (usernameInput) {
-                    usernameInput.value = username || "";
-                }
-
-                // Actualizar acción del formulario con el matchId correcto
-                confirmForm.action = `${contextPath}/web/payments/admin/${matchId}/player/confirmar`;
-
-                // Mostrar el modal
-                try {
-                    const bsModal = new bootstrap.Modal(paymentModal, {
-                        backdrop: true,
-                        keyboard: true,
-                        focus: true
-                    });
-                    bsModal.show();
-                    console.log("✅ Modal abierto exitosamente");
-                } catch (error) {
-                    console.error("❌ Error al abrir modal:", error);
-                }
-            });
-        });
-
-        // Configurar el modal para limpiar la imagen al cerrar
-        paymentModal.addEventListener('hidden.bs.modal', function() {
-            console.log("🟡 Modal cerrado");
-
-            // Limpiar imagen
-            if (modalImage) {
-                modalImage.src = "";
-                modalImage.onload = null;
-                modalImage.onerror = null;
-            }
-
-            // Limpiar formulario
-            if (confirmForm) {
-                const usernameInput = confirmForm.querySelector("input[name='username']");
-                if (usernameInput) {
-                    usernameInput.value = "";
-                }
-            }
-
-            // Resetear estados
-            document.getElementById('image-loading')?.classList.add('d-none');
-            document.getElementById('image-loaded')?.classList.add('d-none');
-            document.getElementById('no-image')?.classList.add('d-none');
-
-            // Asegurar que el backdrop se elimine
-            const backdrop = document.querySelector('.modal-backdrop');
-            if (backdrop) {
-                backdrop.remove();
-            }
-
-            // Restaurar el scroll del body
-            document.body.classList.remove('modal-open');
-            document.body.style.paddingRight = '';
-        });
-
-        // Manejar clic en botón de cerrar personalizado
-        document.querySelectorAll('[data-bs-dismiss="modal"]').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const modalInstance = bootstrap.Modal.getInstance(paymentModal);
-                if (modalInstance) {
-                    modalInstance.hide();
-                }
-            });
-        });
-
-        console.log("✅ Modal configurado correctamente");
-    })();
-
-    /* ==================================================
-       2) Manejar envío del formulario de confirmación
-    ================================================== */
-    (function setupConfirmPaymentForm() {
-        if (!confirmForm) {
-            console.error("❌ No se encontró formulario con id 'confirmPaymentForm'");
-            return;
-        }
-
-        console.log("✅ Formulario de confirmación encontrado");
-
-        confirmForm.addEventListener("submit", function(e) {
-            e.preventDefault();
-            console.log("🟡 Formulario enviado");
-
-            const formData = new FormData(this);
-            const username = formData.get("username");
-            const actionUrl = this.action;
-
-            console.log("📤 Enviando confirmación a:", actionUrl);
-            console.log("📤 con username:", username);
-
-            if (!username) {
-                console.error("❌ Error: No se pudo obtener el username");
-                showToast("❌ Error: No se pudo obtener el username del jugador", 3000);
-                return;
-            }
-
-            // Mostrar indicador de carga
-            const confirmBtn = this.querySelector('button[type="submit"]');
-            const originalText = confirmBtn.innerHTML;
-            confirmBtn.disabled = true;
-            confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Confirmando...';
-
-            // Enviar la confirmación
-            fetch(actionUrl, {
-                method: "POST",
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                body: new URLSearchParams(formData)
-            })
-            .then(response => {
-                console.log("📥 Respuesta del servidor:", response.status, response.statusText);
-
-                // Restaurar botón siempre
-                confirmBtn.disabled = false;
-                confirmBtn.innerHTML = originalText;
-
-                if (response.ok) {
-                    console.log("✅ Pago confirmado exitosamente");
-
-                    // Cerrar modal de forma segura
-                    closeModalSafely();
-
-                    // Mostrar mensaje de éxito
-                    showToast("✅ Pago confirmado correctamente", 3000);
-
-                    // Recargar la página después de 1.5 segundos
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
-                } else {
-                    return response.text().then(text => {
-                        console.error("❌ Error en la respuesta:", text);
-                        throw new Error(`Error ${response.status}: ${response.statusText}`);
-                    });
-                }
-            })
-            .catch(error => {
-                console.error('❌ Error en la solicitud:', error);
-
-                // Restaurar botón
-                confirmBtn.disabled = false;
-                confirmBtn.innerHTML = originalText;
-
-                showToast("❌ Error al confirmar el pago: " + error.message, 5000);
-            });
-        });
-    })();
-
-    /* ==================================================
-       3) Función para cerrar el modal de forma segura
-    ================================================== */
-    function closeModalSafely() {
-        if (!paymentModal) return;
-
-        // Obtener instancia de Bootstrap
-        const modalInstance = bootstrap.Modal.getInstance(paymentModal);
-
-        if (modalInstance) {
-            modalInstance.hide();
-        } else {
-            // Fallback: cerrar manualmente
-            paymentModal.classList.remove('show');
-            paymentModal.style.display = 'none';
-
-            // Eliminar backdrop
-            const backdrop = document.querySelector('.modal-backdrop');
-            if (backdrop) backdrop.remove();
-
-            // Restaurar scroll del body
-            document.body.classList.remove('modal-open');
-            document.body.style.overflow = '';
-            document.body.style.paddingRight = '';
-        }
-
-        console.log("🔒 Modal cerrado de forma segura");
-    }
-
-    /* ==================================================
-       4) Toggle QR
-    ================================================== */
-    (function setupQrToggle() {
-        const qrToggleBtn = document.getElementById("toggleQrBtn");
-        const qrContainer = document.getElementById("qrContainer");
-
-        if (!qrToggleBtn || !qrContainer) return;
-
-        qrToggleBtn.addEventListener("click", () => {
-            const isHidden = qrContainer.classList.contains("d-none");
-            qrContainer.classList.toggle("d-none", !isHidden);
-            qrToggleBtn.textContent = isHidden ? "Ocultar QR" : "Mostrar QR";
-        });
-    })();
-
-    /* ==================================================
-       5) Helper: Mostrar toast notifications
-    ================================================== */
     function showToast(message, duration = 3000) {
-        // Crear contenedor si no existe
-        let toastContainer = document.getElementById('toast-container-panel');
-        if (!toastContainer) {
-            toastContainer = document.createElement('div');
-            toastContainer.id = 'toast-container-panel';
-            toastContainer.style.position = 'fixed';
-            toastContainer.style.top = '20px';
-            toastContainer.style.right = '20px';
-            toastContainer.style.zIndex = '9999';
-            document.body.appendChild(toastContainer);
+        let container = document.getElementById('toast-container-panel');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'toast-container-panel';
+            container.style.position = 'fixed';
+            container.style.top = '18px';
+            container.style.right = '18px';
+            container.style.zIndex = '11000';
+            document.body.appendChild(container);
         }
-
-        // Crear toast
         const toast = document.createElement('div');
         toast.className = 'toast show';
         const isError = message.includes('❌');
         toast.style.cssText = `
-            background-color: ${isError ? '#dc3545' : '#28a745'};
-            color: white;
-            padding: 12px 20px;
-            border-radius: 4px;
-            margin-bottom: 10px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            min-width: 250px;
-            max-width: 350px;
-            animation: fadeIn 0.3s;
+            min-width: 220px;
+            max-width: 420px;
+            color: #fff;
+            background: ${isError ? '#dc3545' : '#28a745'};
+            padding: 10px 14px;
+            border-radius: 6px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+            margin-bottom: 8px;
         `;
+        toast.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><div style="flex:1">${message}</div><button class="btn-close btn-close-white" style="margin-left:10px"></button></div>`;
+        container.appendChild(toast);
+        toast.querySelector('.btn-close')?.addEventListener('click', () => toast.remove());
+        setTimeout(() => toast.remove(), duration);
+    }
 
-        toast.innerHTML = `
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-                <span>${message}</span>
-                <button type="button" class="btn-close btn-close-white" style="filter: invert(1); margin-left: 10px;"></button>
-            </div>
-        `;
+    function closeModalSafely(modalEl) {
+        if (!modalEl) return;
+        try {
+            const modalInstance = bootstrap.Modal.getInstance(modalEl);
+            if (modalInstance) modalInstance.hide();
+            // fallback cleanup
+            modalEl.classList.remove('show');
+            modalEl.style.display = 'none';
+            document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+        } catch (err) {
+            console.warn('closeModalSafely fallback error', err);
+        }
+    }
 
-        toastContainer.appendChild(toast);
+    // ---- Elementos del DOM ----
+    const paymentModal = document.getElementById('modalPaymentProof');
+    const modalImage = document.getElementById('pp-image');
+    const modalUsername = document.getElementById('pp-username');
+    const modalDate = document.getElementById('pp-date');
+    const confirmForm = document.getElementById('confirmPaymentForm');
+    const imageLoading = document.getElementById('image-loading');
+    const imageLoaded = document.getElementById('image-loaded');
+    const noImage = document.getElementById('no-image');
 
-        // Agregar funcionalidad para cerrar
-        const closeBtn = toast.querySelector('.btn-close');
-        closeBtn.addEventListener('click', () => {
-            toast.remove();
-        });
+    if (!paymentModal) {
+        console.warn('⚠️ modalPaymentProof no encontrado — omitiendo lógica modal.');
+        return;
+    }
 
-        // Auto-remover después de la duración
-        setTimeout(() => {
-            if (toast.parentNode) {
-                toast.remove();
+    // ---- show.bs.modal: poblar datos desde el botón que abrió el modal (relatedTarget) ----
+    paymentModal.addEventListener('show.bs.modal', function (event) {
+        try {
+            const trigger = event.relatedTarget; // botón que disparó el modal
+            if (!trigger) {
+                console.warn('show.bs.modal sin relatedTarget (trigger desconocido).');
+                return;
             }
-        }, duration);
-    }
 
-    /* ==================================================
-       6) Añadir estilos CSS para las notificaciones
-    ================================================== */
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+            const username = trigger.getAttribute('data-username') || '--';
+            const imgPath = trigger.getAttribute('data-img') || null;
+            const date = trigger.getAttribute('data-date') || '--';
+            const matchId = trigger.getAttribute('data-match-id') || '';
 
-        #toast-container-panel .toast {
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
+            // Poner textos
+            if (modalUsername) modalUsername.textContent = username;
+            if (modalDate) modalDate.textContent = date;
 
-        #toast-container-panel .toast.show {
-            opacity: 1;
-        }
-    `;
-    document.head.appendChild(style);
+            // Configurar action del form confirm (si existe)
+            if (confirmForm) {
+                const action = `${contextPath || ''}/web/payments/admin/${matchId}/player/confirmar`;
+                confirmForm.action = action;
+                const usernameInput = confirmForm.querySelector("input[name='username']");
+                if (usernameInput) usernameInput.value = username;
+            }
 
-    console.log("✅ panel-admin.js cargado correctamente");
-});
+            // Reset visual states
+            imageLoading?.classList.add('d-none');
+            imageLoaded?.classList.add('d-none');
+            noImage?.classList.add('d-none');
 
-// src/main/resources/static/js/admin/admin-panel.js
-
-class AdminPanel {
-    constructor() {
-        this.qrManager = null;
-        this.init();
-    }
-
-    init() {
-        // Inicializar componentes cuando el DOM esté listo
-        document.addEventListener('DOMContentLoaded', () => {
-            this.initQRManager();
-            this.initEventListeners();
-            this.initComponents();
-        });
-    }
-
-    initQRManager() {
-        // Buscar el matchId en la página (puedes pasarlo de diferentes formas)
-        const matchId = this.getMatchId();
-        if (matchId) {
-            this.qrManager = window.initQRManager(matchId);
-        }
-    }
-
-    getMatchId() {
-        // Opción 1: Buscar en el formulario
-        const form = document.getElementById('qrUploadForm');
-        if (form && form.action) {
-            const matchId = form.action.split('/').pop();
-            return matchId ? parseInt(matchId) : null;
-        }
-
-        // Opción 2: Data attribute en el contenedor
-        const qrBlock = document.querySelector('.admin-qr-block');
-        if (qrBlock && qrBlock.dataset.matchId) {
-            return parseInt(qrBlock.dataset.matchId);
-        }
-
-        return null;
-    }
-
-    initEventListeners() {
-        // Limpiar archivo seleccionado
-        document.querySelectorAll('.btn-outline-secondary').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const form = e.target.closest('form');
-                const fileInput = form?.querySelector('input[type="file"]');
-                if (fileInput) {
-                    fileInput.value = '';
-                    const previewContainer = form.querySelector('#qrPreviewContainer');
-                    if (previewContainer) {
-                        previewContainer.classList.add('d-none');
-                    }
+            // Cargar imagen si existe
+            if (imgPath && modalImage) {
+                // construir ruta completa
+                let fullImagePath = imgPath;
+                if (!fullImagePath.startsWith('/') && !fullImagePath.startsWith('http')) {
+                    fullImagePath = '/uploads/' + fullImagePath;
                 }
+                if (contextPath && fullImagePath.startsWith('/') && !fullImagePath.startsWith(contextPath)) {
+                    fullImagePath = contextPath + fullImagePath;
+                }
+
+                // mostrar loader
+                imageLoading?.classList.remove('d-none');
+
+                // set handlers
+                modalImage.onload = function () {
+                    imageLoading?.classList.add('d-none');
+                    imageLoaded?.classList.remove('d-none');
+                    noImage?.classList.add('d-none');
+                    console.log('✅ Imagen cargada:', fullImagePath);
+                };
+                modalImage.onerror = function () {
+                    imageLoading?.classList.add('d-none');
+                    imageLoaded?.classList.add('d-none');
+                    noImage?.classList.remove('d-none');
+                    console.error('❌ Error cargando imagen:', fullImagePath);
+                };
+
+                // asignar src (dispara onload/onerror)
+                modalImage.src = fullImagePath;
+                modalImage.alt = `Comprobante de ${username}`;
+            } else {
+                // no hay imagen
+                imageLoading?.classList.add('d-none');
+                imageLoaded?.classList.add('d-none');
+                noImage?.classList.remove('d-none');
+                if (modalImage) modalImage.src = '';
+                if (modalImage) modalImage.alt = 'Sin comprobante';
+            }
+        } catch (err) {
+            console.error('❌ Error en show.bs.modal:', err);
+        }
+    });
+
+    // ---- hidden.bs.modal: limpieza completa y segura ----
+    paymentModal.addEventListener('hidden.bs.modal', function () {
+        try {
+            console.log('🟡 modalPaymentProof hidden - limpiando estado');
+            if (modalImage) {
+                modalImage.src = '';
+                modalImage.onload = null;
+                modalImage.onerror = null;
+            }
+            if (modalUsername) modalUsername.textContent = '--';
+            if (modalDate) modalDate.textContent = '--';
+            if (confirmForm) {
+                confirmForm.reset();
+                const usernameInput = confirmForm.querySelector("input[name='username']");
+                if (usernameInput) usernameInput.value = '';
+                confirmForm.action = '';
+            }
+            imageLoading?.classList.add('d-none');
+            imageLoaded?.classList.add('d-none');
+            noImage?.classList.add('d-none');
+            document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+        } catch (err) {
+            console.error('❌ Error limpiando modal:', err);
+        }
+    });
+
+    // ---- Envío del formulario de confirmación (AJAX) ----
+    if (confirmForm) {
+        confirmForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const submitBtn = confirmForm.querySelector('button[type="submit"]');
+            const originalHtml = submitBtn ? submitBtn.innerHTML : null;
+
+            const formData = new FormData(confirmForm);
+            const action = confirmForm.action;
+            if (!action) {
+                showToast('❌ Acción inválida. Recarga la página e intenta de nuevo.', 4000);
+                return;
+            }
+            const username = formData.get('username') || '';
+            if (!username) {
+                showToast('❌ No se encontró username del jugador.', 3000);
+                return;
+            }
+
+            // UI bloqueo
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Confirmando...';
+            }
+
+            // Enviar como application/x-www-form-urlencoded (backend espera formulario)
+            const body = new URLSearchParams();
+            for (const pair of formData.entries()) {
+                body.append(pair[0], pair[1]);
+            }
+
+            fetch(action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            })
+            .then(resp => {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    if (originalHtml) submitBtn.innerHTML = originalHtml;
+                }
+                if (resp.ok) {
+                    showToast('✅ Pago confirmado correctamente', 1800);
+                    // cerrar modal y recargar para refrescar tabla
+                    closeModalSafely(paymentModal);
+                    setTimeout(() => window.location.reload(), 900);
+                } else {
+                    return resp.text().then(text => {
+                        console.error('Respuesta error:', resp.status, text);
+                        showToast('❌ Error al confirmar: ' + (text || resp.status), 4000);
+                    });
+                }
+            })
+            .catch(err => {
+                console.error('❌ Fetch confirm error:', err);
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    if (originalHtml) submitBtn.innerHTML = originalHtml;
+                }
+                showToast('❌ Error de red al confirmar. Reintenta.', 4000);
             });
         });
+    } else {
+        console.warn('⚠️ confirmPaymentForm no encontrado — no se manejarán confirmaciones AJAX');
+    }
 
-        // Validación del buscador
-        const searchForm = document.querySelector('form[action*="/web/stats/buscar"]');
-        if (searchForm) {
-            searchForm.addEventListener('submit', (e) => {
-                const input = e.target.querySelector('input[name="userName"]');
-                if (!input.value.trim()) {
-                    e.preventDefault();
-                    this.showToast('Ingresa un nombre o username para buscar', 'warning');
-                }
-            });
+    // ---- Compatibilidad: si por algún motivo hay botones sin data-bs-toggle (fallback) ----
+    // Esto permite que botones que no usan data-bs-toggle aún funcionen (menos recomendado).
+    document.body.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('.btn-ver-comprobante');
+        if (!btn) return;
+        // Si el botón ya usa bootstrap (data-bs-toggle), no hacemos nada: bootstrap disparará show.bs.modal
+        const hasToggle = btn.getAttribute('data-bs-toggle');
+        if (hasToggle) return;
+        // Si no tiene data-bs-toggle, prevenimos navegación y abrimos modal manualmente (poblamos datos y mostramos)
+        ev.preventDefault();
+        ev.stopPropagation();
+
+        // construir un evento fake similar a show.bs.modal.relatedTarget
+        const username = btn.getAttribute('data-username') || '--';
+        const imgPath = btn.getAttribute('data-img') || null;
+        const date = btn.getAttribute('data-date') || '--';
+        const matchId = btn.getAttribute('data-match-id') || '';
+
+        // Poblar manualmente (reusar lógica)
+        if (modalUsername) modalUsername.textContent = username;
+        if (modalDate) modalDate.textContent = date;
+        if (confirmForm) {
+            const action = `${contextPath || ''}/web/payments/admin/${matchId}/player/confirmar`;
+            confirmForm.action = action;
+            const usernameInput = confirmForm.querySelector("input[name='username']");
+            if (usernameInput) usernameInput.value = username;
         }
-    }
 
-    initComponents() {
-        // Inicializar tooltips de Bootstrap si están disponibles
-        if (typeof bootstrap !== 'undefined') {
-            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
+        // cargar imagen (igual que en show.bs.modal)
+        imageLoading?.classList.remove('d-none');
+        imageLoaded?.classList.add('d-none');
+        noImage?.classList.add('d-none');
+
+        if (imgPath && modalImage) {
+            let fullImagePath = imgPath;
+            if (!fullImagePath.startsWith('/') && !fullImagePath.startsWith('http')) fullImagePath = '/uploads/' + fullImagePath;
+            if (contextPath && fullImagePath.startsWith('/') && !fullImagePath.startsWith(contextPath)) fullImagePath = contextPath + fullImagePath;
+
+            modalImage.onload = function () {
+                imageLoading?.classList.add('d-none');
+                imageLoaded?.classList.remove('d-none');
+            };
+            modalImage.onerror = function () {
+                imageLoading?.classList.add('d-none');
+                imageLoaded?.classList.add('d-none');
+                noImage?.classList.remove('d-none');
+            };
+            modalImage.src = fullImagePath;
+            modalImage.alt = `Comprobante de ${username}`;
+        } else {
+            imageLoading?.classList.add('d-none');
+            imageLoaded?.classList.add('d-none');
+            noImage?.classList.remove('d-none');
+            if (modalImage) modalImage.src = '';
         }
-    }
 
-    showToast(message, type = 'info') {
-        // Crear toast de Bootstrap
-        const toastId = 'toast-' + Date.now();
-        const toastHtml = `
-            <div id="${toastId}" class="toast align-items-center text-bg-${type} border-0" role="alert">
-                <div class="d-flex">
-                    <div class="toast-body">
-                        ${message}
-                    </div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
-            </div>
-        `;
+        // abrir modal manualmente con bootstrap API
+        try {
+            const bsModal = new bootstrap.Modal(paymentModal, { backdrop: true, keyboard: true, focus: true });
+            bsModal.show();
+        } catch (err) {
+            console.error('❌ Error abriendo modal manual:', err);
+        }
+    });
 
-        const container = document.querySelector('.toast-container') || this.createToastContainer();
-        container.insertAdjacentHTML('beforeend', toastHtml);
-
-        const toastElement = document.getElementById(toastId);
-        const toast = new bootstrap.Toast(toastElement, { delay: 3000 });
-        toast.show();
-    }
-
-    createToastContainer() {
-        const container = document.createElement('div');
-        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
-        document.body.appendChild(container);
-        return container;
-    }
-}
-
-// Inicializar cuando se carga la página
-document.addEventListener('DOMContentLoaded', () => {
-    window.adminPanel = new AdminPanel();
+    console.log('✅ panel-admin.js inicializado correctamente (archivo completo)');
 });

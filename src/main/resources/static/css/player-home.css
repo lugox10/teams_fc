@@ -72,3 +72,27 @@
     border-radius: 0.8rem;
     box-shadow: 0 8px 24px rgba(0,0,0,0.2);
 }
+/* Mejoras QR / columnas */
+.qr-col #player-qr-img {
+  width: 100%;
+  max-width: 280px; /* más ancho en desktop */
+  height: auto;
+}
+
+/* Asegura que las columnas se vean equilibradas */
+.positions-col .card, .qr-col .card, .actions-col .card {
+  min-height: 320px;
+}
+
+/* En pantallas pequeñas hacemos el QR un poco menor */
+@media (max-width: 767.98px) {
+  .qr-col #player-qr-img { max-width: 200px; }
+}
+
+/* Pequeño ajuste para que badges y tooltips no se solapen */
+.qr-col .badge { pointer-events: none; }
+
+/* Espacio visual entre acción y posiciones en desktop */
+@media (min-width: 992px) {
+  .actions-col .card { margin-left: 0; }
+}

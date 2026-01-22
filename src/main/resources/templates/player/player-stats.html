@@ -80,9 +80,12 @@
 
                     <!-- Bloque QR -->
                     <div id="qrContainer" class="admin-hero-qr d-none mt-3 text-center">
-                        <img th:src="@{/images/qr.jpeg}" alt="Código QR"
+                        <img th:src="${qrWebPath != null} ? ${qrWebPath} : @{/images/qr.jpeg}"
+                             alt="Código QR"
                              style="width: 150px; height: auto; border-radius: 0.4rem; transition: transform 0.3s;"
-                             class="qr-hover"/>
+                             class="qr-hover"
+                             id="qrPlayerImage"/>
+
                     </div>
                     <button id="toggleQrBtn" class="btn btn-sm btn-secondary mt-2">Mostrar QR</button>
                 </div>

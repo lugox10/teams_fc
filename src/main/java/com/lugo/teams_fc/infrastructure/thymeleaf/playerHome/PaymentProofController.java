@@ -21,14 +21,30 @@ public class PaymentProofController {
             @RequestParam("username") String username,
             RedirectAttributes redirect
     ) {
-        paymentProofService.uploadImmediatePayment(username, matchId, file);
-        redirect.addFlashAttribute(
-                "flash_success",
-                "📸 Comprobante enviado. El admin lo validará pronto."
-        );
-        return "redirect:/teams-fc/web/player/home-player";
+
+        if (file == null || file.isEmpty()) {
+            redirect.addFlashAttribute(
+                    "flash_error",
+                    "⚠️ Debes seleccionar un comprobante"
+            );
+            return "redirect:/web/player/home";
+        }
+
+        try {
+            paymentProofService.uploadImmediatePayment(username, matchId, file);
+
+            redirect.addFlashAttribute(
+                    "flash_success",
+                    "📸 Comprobante enviado. El admin lo validará pronto."
+            );
+
+        } catch (Exception e) {
+            redirect.addFlashAttribute(
+                    "flash_error",
+                    "❌ No se pudo enviar el comprobante. Intenta nuevamente."
+            );
+        }
+
+        return "redirect:/web/player/home";
     }
-
-    // Asegúrate de tener este método en tu controller
-
 }

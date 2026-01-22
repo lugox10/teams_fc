@@ -1,384 +1,369 @@
-    <!DOCTYPE html>
-    <html xmlns:th="http://www.thymeleaf.org" lang="es"
-          th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
-    <head>
-        <title th:fragment="titulo">Player Crack</title>
-        <link rel="stylesheet" th:href="@{/css/player-home.css}">
-    </head>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+<head>
+    <title th:fragment="titulo">Player Crack</title>
+    <link rel="stylesheet" th:href="@{/css/player-home.css}">
+</head>
 
-    <body>
-    <section th:fragment="section">
-        <!-- flash messages -->
-        <div th:if="${session.flash_error != null}" class="container mt-3">
-            <div class="alert alert-danger" th:text="${session.flash_error}"></div>
+<body>
+<section th:fragment="section">
+    <!-- flash messages -->
+    <div th:if="${session.flash_error != null}" class="container mt-3">
+        <div class="alert alert-danger" th:text="${session.flash_error}"></div>
+    </div>
+    <div th:if="${session.flash_success != null}" class="container mt-3">
+        <div class="alert alert-success" th:text="${session.flash_success}"></div>
+    </div>
+
+
+    <!-- HERO CON TARJETA ENCIMA -->
+    <div class="position-relative rounded overflow-hidden shadow mb-5">
+        <img class="img-fluid w-100" style="filter: brightness(85%); max-height: 500px; object-fit: cover;"
+             th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
+             alt="Foto de la cancha">
+
+        <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
+             style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
+            <h1 class="display-6 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">5</span></h1>
+            <p><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${match.ubicacion}">UPB</span></p>
+            <p><i class="bi bi-calendar-event-fill me-1"></i> <span
+                    th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">20/08/2025</span></p>
+            <p><i class="bi bi-clock-fill me-1"></i> <span
+                    th:text="${#temporals.format(match.fecha, 'HH:mm')}">19:51</span></p>
+            <p><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}">60</span> min</p>
+            <p><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">Sintética</span></p>
+            <p><i class="bi bi-check-circle-fill text-success me-1"></i> <strong
+                    th:text="${match.estado}">ACTIVO</strong></p>
+            <p>👥 Confirmados:
+                <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span>
+            </p>
+            <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
+                <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
+            </a>
         </div>
-        <div th:if="${session.flash_success != null}" class="container mt-3">
-            <div class="alert alert-success" th:text="${session.flash_success}"></div>
-        </div>
+    </div>
+    <div th:if="${flash_success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${flash_success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
 
+    <!-- Sin encuentro -->
+    <div th:if="${match == null}" class="alert alert-info text-center my-5">
+        No hay encuentro activo actualmente.
+    </div>
 
-        <!-- HERO CON TARJETA ENCIMA -->
-        <div class="position-relative rounded overflow-hidden shadow mb-5">
-            <img class="img-fluid w-100" style="filter: brightness(85%); max-height: 500px; object-fit: cover;"
-                 th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
-                 alt="Foto de la cancha">
+    <!-- CONTENEDOR PRINCIPAL: mantengo la fila pero ahora la parte derecha depende de match -->
+    <!-- ======================
+        CONTENEDOR PRINCIPAL REFACTORIZADO
+        ====================== -->
+    <div class="container my-6">
+        <div class="row g-4 align-items-start">
 
-            <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
-                 style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
-                <h1 class="display-6 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">5</span></h1>
-                <p><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${match.ubicacion}">UPB</span></p>
-                <p><i class="bi bi-calendar-event-fill me-1"></i> <span
-                        th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">20/08/2025</span></p>
-                <p><i class="bi bi-clock-fill me-1"></i> <span
-                        th:text="${#temporals.format(match.fecha, 'HH:mm')}">19:51</span></p>
-                <p><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}">60</span> min</p>
-                <p><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">Sintética</span></p>
-                <p><i class="bi bi-check-circle-fill text-success me-1"></i> <strong
-                        th:text="${match.estado}">ACTIVO</strong></p>
-                <p>👥 Confirmados:
-                    <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span>
-                </p>
-                <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
-                    <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
-                </a>
-            </div>
-        </div>
+            <!-- LEFT: QR (columna) -->
+            <div class="col-12 col-md-5 col-lg-4">
+                <div class="card h-100 qr-card shadow-sm">
+                    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-qr-code-scan"></i>
+                            <strong class="mb-0">QR de Pago</strong>
+                        </div>
+                        <small class="opacity-75"><i class="bi bi-info-circle me-1"></i>Escanea para pagar</small>
+                    </div>
 
-        <!-- Sin encuentro -->
-        <div th:if="${match == null}" class="alert alert-info text-center my-5">
-            No hay encuentro activo actualmente.
-        </div>
+                    <div class="card-body d-flex flex-column align-items-center text-center p-5">
+                        <!-- QR image -->
+                        <div class="position-relative mb-2" style="line-height:0;">
+                            <img
+                                    th:src="${qrWebPath != null} ? @{${qrWebPath}} : @{/images/qr.jpeg}"
+                                    alt="QR de pago"
+                                    id="player-qr-img"
+                                    class="rounded border shadow-sm mb-2"
+                                    style="width:200px; height:auto; cursor:pointer; transition:transform .25s;"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-placement="top"
+                                    title="Escanea este QR para pagar"
+                                    onmouseover="this.style.transform='scale(1.35)';"
+                                    onmouseout="this.style.transform='scale(1)';" />
 
-        <div class="container my-5">
-            <div th:if="${match != null}"
-                 class="d-flex flex-column flex-lg-row align-items-start justify-content-center gap-4 p-3 rounded shadow-sm"
-                 style="background-color: rgba(0,0,0,0.05);">
+                            <!-- status badge: no bloquea hover -->
 
-                <!-- QR + Botones: 40% -->
-                <!-- ===================== PAGO DEL PARTIDO (HERO) ===================== -->
+                        </div>
 
-                    <div class="p-3 rounded text-center flex-shrink-0"
-                         style="background-color: rgba(0,0,0,0.05); min-width:250px;"><h5
-                            class="text-white mb-3 p-1 px-3 rounded d-inline-block"
-                            style="background-color: rgba(0,0,0,0.5);"> 📲 QR de Pago </h5>
+                        <!-- Última actualización -->
+                        <div class="small text-muted mb-3 w-100">
+                            <i class="bi bi-clock-history me-1"></i>
+                            Última actualización:
+                            <span th:if="${qrUpdatedAt != null}" th:text="${#temporals.format(qrUpdatedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                            <span th:unless="${qrUpdatedAt != null}">Nunca</span>
+                            <span
+                                    class="position-absolute top-0 end-0 translate-middle badge rounded-pill"
+                                    style="pointer-events:none;"
+                                    th:classappend="${qrWebPath != null} ? ' bg-success' : ' bg-warning'"
+                                    th:text="${qrWebPath != null} ? 'Activo' : 'Por defecto'"></span>
+                        </div>
 
-
-                    <!-- QR de pago -->
-                        <div class="card qr-card shadow-sm">
-                            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
-                                <h6 class="mb-0">
-                                    <i class="bi bi-qr-code-scan me-2"></i>
-                                    QR de Pago
-                                </h6>
-                                <small class="opacity-75">
-                                    <i class="bi bi-info-circle me-1"></i>
-                                    Escanea para pagar
-                                </small>
+                        <!-- Estado / botones de pago (si corresponde) -->
+                        <div th:if="${matchPayment != null and matchPayment.matchId != -1}" class="w-100">
+                            <!-- badges solo si el usuario marcó algo -->
+                            <div th:if="${miPago != null and (miPago.pagoInmediato or miPago.pagaraDespues)}" class="mb-2 text-center">
+                                <span th:if="${miPago.pagoInmediato and miPago.confirmadoPorAdmin}" class="badge bg-success me-1">💳 confirmar la jugada y la posicion antes de pagar</span>
+                                <span th:if="${miPago.pagoInmediato and not miPago.confirmadoPorAdmin}" class="badge bg-info text-dark me-1">💳 Pago Confirmado (pendiente por verificacion de admin)</span>
+                                <span th:if="${miPago.pagaraDespues}" class="badge bg-warning text-dark">⏳ Pagare después estoy sin plata</span>
                             </div>
 
-                            <div class="card-body text-center p-3">
-                                <!-- Contenedor principal del QR -->
-                                <div class="position-relative d-inline-block qr-container">
-                                    <!-- QR Actual (dinámico) -->
-                                    <img id="current-qr-image"
-                                         th:if="${match.qrPath != null}"
-                                         th:src="@{${match.qrPath} + '?t=' + ${#dates.createNow().getTime()}}"
-                                         alt="QR de pago"
-                                         class="qr-image"
-                                         data-bs-toggle="tooltip"
-                                         data-bs-placement="top"
-                                         title="Escanea este QR para realizar tu pago"/>
+                            <!-- botones siempre visibles para acción rápida -->
+                            <div class="d-grid gap-2">
+                                <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
+                                      method="post" class="d-grid">
+                                    <input type="hidden" name="pagoInmediato" value="true"/>
+                                    <input type="hidden" name="pagaraDespues" value="false"/>
+                                    <button type="submit" class="btn btn-primary btn-lg">💳 Ya Confirme mi Puesto y ya Pague la Cancha, No me para nadie</button>
+                                </form>
 
-                                    <!-- QR por defecto -->
-                                    <img id="current-qr-image"
-                                         th:unless="${match.qrPath != null}"
-                                         th:src="@{/images/qr.jpeg + '?t=' + ${#dates.createNow().getTime()}}"
-                                         alt="QR por defecto"
-                                         class="qr-image"
-                                         data-bs-toggle="tooltip"
-                                         data-bs-placement="top"
-                                         title="QR por defecto - Sube el QR oficial del encuentro"/>
-
-                                    <!-- Badge de estado -->
-                                    <span class="position-absolute top-0 end-0 translate-middle badge rounded-pill"
-                                          th:classappend="${match.qrPath != null} ? 'bg-success' : 'bg-warning'"
-                                          th:text="${match.qrPath != null} ? 'Activo' : 'Por defecto'">
-            </span>
-                                </div>
-
-                                <!-- Información del QR -->
-                                <div class="mt-3">
-                                    <!-- Fecha de actualización -->
-                                    <div class="mb-2">
-                                        <small class="text-muted">
-                                            <i class="bi bi-clock-history me-1"></i>
-                                            Última actualización:
-                                            <span id="qr-updated-text">
-                        <span th:if="${match.qrUpdatedAt != null}"
-                              th:text="${#temporals.format(match.qrUpdatedAt, 'dd/MM/yyyy HH:mm')}">
-                        </span>
-                        <span th:unless="${match.qrUpdatedAt != null}">
-                            Nunca
-                        </span>
-                    </span>
-                                        </small>
-                                    </div>
-
-                                    <!-- Formulario de actualización -->
-                                    <div class="qr-upload-section">
-                                        <form th:action="@{'/web/admin/qr/upload/' + ${match.id}}"
-                                              method="post"
-                                              enctype="multipart/form-data"
-                                              id="qrUploadForm"
-                                              class="needs-validation" novalidate>
-
-                                            <div class="input-group input-group-sm mb-2">
-                                                <input type="file"
-                                                       name="file"
-                                                       id="qrFileInput"
-                                                       accept="image/*"
-                                                       class="form-control form-control-sm"
-                                                       required
-                                                       onchange="window.adminPanel?.qrManager?.previewQrImage(this)">
-                                                <button type="button"
-                                                        class="btn btn-outline-secondary btn-sm"
-                                                        onclick="window.adminPanel?.qrManager?.clearFile()"
-                                                        title="Limpiar selección">
-                                                    <i class="bi bi-x"></i>
-                                                </button>
-                                            </div>
-
-                                            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
-                                                <button type="submit"
-                                                        class="btn btn-primary btn-sm flex-fill"
-                                                        id="qrUploadBtn">
-                                                    <i class="bi bi-upload me-1"></i>
-                                                    Actualizar QR
-                                                </button>
-
-                                                <button th:if="${match.qrPath != null}"
-                                                        type="button"
-                                                        class="btn btn-outline-danger btn-sm flex-fill"
-                                                        onclick="window.adminPanel?.qrManager?.deleteQr()">
-                                                    <i class="bi bi-trash me-1"></i>
-                                                    Borrar QR
-                                                </button>
-                                            </div>
-                                        </form>
-
-                                        <!-- Vista previa -->
-                                        <div id="qrPreviewContainer" class="mt-3 d-none">
-                                            <small class="text-muted d-block mb-1">
-                                                <i class="bi bi-eye me-1"></i>
-                                                Vista previa del nuevo QR:
-                                            </small>
-                                            <img id="qrPreview"
-                                                 src=""
-                                                 alt="Preview QR"
-                                                 class="qr-preview-image">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pie del card con estadísticas -->
-                            <div class="card-footer bg-transparent border-top-0 pt-0">
-                                <div class="row text-center">
-                                    <div class="col-6">
-                                        <small class="text-muted d-block">Visualizaciones</small>
-                                        <span class="small fw-bold" th:text="${qrStats?.views ?: 0}">0</span>
-                                    </div>
-                                    <div class="col-6">
-                                        <small class="text-muted d-block">Pagos escaneados</small>
-                                        <span class="small fw-bold" th:text="${qrStats?.scans ?: 0}">0</span>
-                                    </div>
-                                </div>
+                                <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
+                                      method="post" class="d-grid">
+                                    <input type="hidden" name="pagoInmediato" value="false"/>
+                                    <input type="hidden" name="pagaraDespues" value="true"/>
+                                    <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagar después</button>
+                                </form>
                             </div>
                         </div>
-                </div>
 
-
-
-                <!-- Columna derecha: 60% (Buscador + Disponibilidad) -->
-                <div class="d-flex flex-column gap-3 flex-grow-1" style="flex: 0 0 60%;">
-                    <div class="card shadow-sm mb-3">
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title"><i class="bi bi-search me-2"></i> Buscar jugador</h5>
-                            <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2 flex-grow-1">
-                                <input type="text" name="userName" class="form-control"
-                                       placeholder="Ingresa username o nombre..." required>
-                                <button type="submit" class="btn btn-outline-primary">
-                                    <i class="bi bi-search"></i> Buscar
-                                </button>
+                        <!-- Subir comprobante -->
+                        <div class="w-100 mt-3" th:if="${match != null}">
+                            <form th:action="@{/web/payments/{matchId}/player/upload-proof(matchId=${match.id})}"
+                                  method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                                <input type="hidden" name="username" th:value="${userName}"/>
+                                <input type="file" name="file" accept="image/*" class="form-control form-control-sm" required />
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">📸 Enviar</button>
                             </form>
+                            <small class="text-muted d-block mt-1">Sube la foto del comprobante tras pagar con el QR.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Buscador + Disponibilidad (columna) -->
+            <div class="col-12 col-md-7 col-lg-8">
+                <div class="row g-3">
+
+                    <!-- Buscador -->
+                    <div class="col-12">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title"><i class="bi bi-search me-2"></i> Buscar jugador</h5>
+                                <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2">
+                                    <input type="text" name="userName" class="form-control" placeholder="username, nombre o apellido..." aria-label="Buscar jugador" required />
+                                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+                                </form>
+                                <small class="text-muted mt-2">Busca por username, nombre o apellido.</small>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Disponibilidad -->
-                    <div class="card glass-card p-3 text-center">
-                        <div class="card-header text-white" th:classappend="' bg-' + (${ocupacionNivel})">
-                            <h5 class="mb-0">📌 Disponibilidad por Posiciones</h5>
-                        </div>
-                        <div class="card-body">
-                            <p>Total de cupos: <strong th:text="${totalCupos}">0</strong></p>
-                            <p>Ocupados: <strong th:text="${totalOcupados}">0</strong></p>
-                            <p>Disponibles: <strong th:text="${totalCupos - totalOcupados}">0</strong></p>
-                        </div>
-                    </div>
-
-                </div> <!-- fin columna derecha -->
-
-            </div> <!-- fin fila principal -->
-        </div>
-
-
-        <!-- CONFIRMAR PARTICIPACIÓN -->
-        <div class="row justify-content-center mt-4">
-            <div class="col-md-8">
-                <div class="card glass-card text-center p-4 border-success shadow-sm">
-                    <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
-                    <div class="d-grid gap-3">
-                        <!-- Botón que abre modal -->
-                        <button type="button" class="btn btn-success btn-lg fw-bold py-3 btn-glow" data-bs-toggle="modal"
-                                data-bs-target="#confirmarModal">
-                            <i class="bi bi-check-circle-fill me-2"></i> Confirmar Mi Participación
-                        </button>
-
-                        <!-- Modal -->
-                        <div class="modal fade" id="confirmarModal" tabindex="-1" aria-labelledby="confirmarModalLabel"
-                             aria-hidden="true">
-                            <div class="modal-dialog">
-                                <div class="modal-content glass-card p-4">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title" id="confirmarModalLabel">Confirmar Participación</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                                aria-label="Cerrar"></button>
+                    <!-- Disponibilidad por posiciones -->
+                    <div class="col-12">
+                        <div class="card glass-card h-100">
+                            <div class="card-header text-white d-flex justify-content-between align-items-center"
+                                 th:classappend="' bg-' + (${ocupacionNivel})">
+                                <h6 class="mb-0">📌 Disponibilidad</h6>
+                                <small class="text-white-50">Nivel: <strong th:text="${ocupacionNivel}">-</strong></small>
+                            </div>
+                            <div class="card-body">
+                                <div class="row gy-2">
+                                    <div class="col-6 col-sm-4">
+                                        <div class="small text-muted">Total cupos</div>
+                                        <div class="h5 fw-bold" th:text="${totalCupos}">0</div>
                                     </div>
-                                    <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}"
-                                          th:object="${participacion}" method="post">
-                                        <div class="modal-body">
-                                            <label for="posicionSelect" class="form-label">Elegí tu posición:</label>
-                                            <select id="posicionSelect" class="form-select" th:field="*{posicion}" required>
-                                                <option value="" disabled selected>-- Seleccioná una posición --</option>
-                                                <option th:each="pos : ${posicionesDisponibles}" th:value="${pos.posicion}"
-                                                        th:text="${pos.posicion}"></option>
-                                            </select>
+                                    <div class="col-6 col-sm-4">
+                                        <div class="small text-muted">Ocupados</div>
+                                        <div class="h5 text-primary fw-bold" th:text="${totalOcupados}">0</div>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <div class="small text-muted">Disponibles</div>
+                                        <div class="h5 fw-bold" th:text="${totalCupos - totalOcupados}">0</div>
+                                    </div>
+                                </div>
 
-                                            <div class="invalid-feedback" th:if="${#fields.hasErrors('posicion')}"
-                                                 th:errors="*{posicion}"></div>
-
-                                            <!-- Mensajes de validación locales -->
-                                            <div class="invalid-feedback">
-                                                Por favor elegí una posición.
+                                <!-- lista compacta de posiciones (responsive) -->
+                                <div class="mt-3">
+                                    <ul class="list-group list-group-flush">
+                                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                                            th:each="pos : ${posicionesDisponibles}">
+                                            <div>
+                                                <strong th:text="${pos.posicion}">POS</strong>
+                                                <div class="small text-muted">Total: <span th:text="${pos.total}">0</span></div>
                                             </div>
-
-                                            <div id="formMessage" class="mt-3"></div>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar
-                                            </button>
-                                            <button type="submit" class="btn btn-success">Confirmar</button>
-                                        </div>
-                                    </form>
+                                            <div class="text-end">
+                                                <div class="small">Ocupados: <span th:text="${pos.ocupados}">0</span></div>
+                                                <div class="small">Disp: <span th:text="${pos.disponibles}">0</span></div>
+                                            </div>
+                                        </li>
+                                        <li class="list-group-item text-center small text-muted" th:if="${#lists.isEmpty(posicionesDisponibles)}">
+                                            No hay posiciones disponibles por ahora.
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        <!-- Cancelar participación -->
-                        <button type="button" class="btn btn-danger btn-lg fw-bold py-3" data-bs-toggle="modal"
-                                data-bs-target="#cancelarModal">
-                            <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
-                        </button>
+                </div> <!-- end inner row -->
+            </div> <!-- end right col -->
 
-                        <!-- Modal Cancelar -->
-                        <div class="modal fade" id="cancelarModal" tabindex="-1" aria-labelledby="cancelarModalLabel"
-                             aria-hidden="true">
-                            <div class="modal-dialog">
-                                <div class="modal-content glass-card">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title" id="cancelarModalLabel">Cancelar participación</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                                aria-label="Cerrar"></button>
-                                    </div>
+        </div> <!-- end main row -->
+    </div>
+    <!-- ====================== end refactorizado ====================== -->
+
+
+    <!-- CONFIRMAR PARTICIPACIÓN -->
+    <div class="row justify-content-center mt-4">
+        <div class="col-md-8">
+            <div class="card glass-card text-center p-4 border-success shadow-sm">
+                <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
+                <div class="d-grid gap-3">
+                    <!-- Botón que abre modal -->
+                    <button type="button" class="btn btn-success btn-lg fw-bold py-3 btn-glow" data-bs-toggle="modal"
+                            data-bs-target="#confirmarModal">
+                        <i class="bi bi-check-circle-fill me-2"></i> Confirmar Mi Participación
+                    </button>
+
+                    <!-- Modal -->
+                    <div class="modal fade" id="confirmarModal" tabindex="-1" aria-labelledby="confirmarModalLabel"
+                         aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content glass-card p-4">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="confirmarModalLabel">Confirmar Participación</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                            aria-label="Cerrar"></button>
+                                </div>
+                                <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}"
+                                      th:object="${participacion}" method="post">
                                     <div class="modal-body">
-                                        <p>⚠️Mostro... pero de cara ¿Seguro que quieres cancelar tu participación?</p>
-                                        <p class="text-danger">pilas ps que igual te toca pagar la cancha, o consigue
-                                            reemplazo</p>
+                                        <label for="posicionSelect" class="form-label">Elegí tu posición:</label>
+                                        <select id="posicionSelect" class="form-select" th:field="*{posicion}" required>
+                                            <option value="" disabled selected>-- Seleccioná una posición --</option>
+                                            <option th:each="pos : ${posicionesDisponibles}" th:value="${pos.posicion}"
+                                                    th:text="${pos.posicion}"></option>
+                                        </select>
+
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('posicion')}"
+                                             th:errors="*{posicion}"></div>
+
+                                        <!-- Mensajes de validación locales -->
+                                        <div class="invalid-feedback">
+                                            Por favor elegí una posición.
+                                        </div>
+
+                                        <div id="formMessage" class="mt-3"></div>
                                     </div>
                                     <div class="modal-footer">
                                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar
                                         </button>
-                                        <form th:action="@{/web/player/participacion/cancelar}" method="post"
-                                              id="formCancelarParticipacionSimple">
-                                            <button type="submit" class="btn btn-danger">Cancelar Participación Simple
-                                            </button>
-                                        </form>
+                                        <button type="submit" class="btn btn-success">Confirmar</button>
                                     </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cancelar participación -->
+                    <button type="button" class="btn btn-danger btn-lg fw-bold py-3" data-bs-toggle="modal"
+                            data-bs-target="#cancelarModal">
+                        <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
+                    </button>
+
+                    <!-- Modal Cancelar -->
+                    <div class="modal fade" id="cancelarModal" tabindex="-1" aria-labelledby="cancelarModalLabel"
+                         aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content glass-card">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="cancelarModalLabel">Cancelar participación</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                            aria-label="Cerrar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>⚠️Mostro... pero de cara ¿Seguro que quieres cancelar tu participación?</p>
+                                    <p class="text-danger">pilas ps que igual te toca pagar la cancha, o consigue
+                                        reemplazo</p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar
+                                    </button>
+                                    <form th:action="@{/web/player/participacion/cancelar}" method="post"
+                                          id="formCancelarParticipacionSimple">
+                                        <button type="submit" class="btn btn-danger">Cancelar Participación Simple
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Posiciones detalle toggle -->
-                        <button class="btn btn-outline-warning btn-lg"
-                                type="button"
-                                onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
-                            <i class="bi bi-list-ul me-1"></i> Ver posiciones disponibles
-                        </button>
                     </div>
+
+                    <!-- Posiciones detalle toggle -->
+                    <button class="btn btn-outline-warning btn-lg"
+                            type="button"
+                            onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
+                        <i class="bi bi-list-ul me-1"></i> Ver posiciones disponibles
+                    </button>
                 </div>
             </div>
         </div>
-        </div>
+    </div>
+    </div>
 
-        <!-- POSICIONES DETALLE -->
-        <div id="posicionesDetalle" class="mt-3 d-none container">
-            <ul class="list-group glass-card p-3" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
-                <li class="list-group-item d-flex justify-content-between align-items-center"
-                    th:each="pos : ${posicionesDisponibles}">
-                    <span th:text="${pos.posicion}">DELANTERO</span>
-                    <span>
+    <!-- POSICIONES DETALLE -->
+    <div id="posicionesDetalle" class="mt-3 d-none container">
+        <ul class="list-group glass-card p-3" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
+            <li class="list-group-item d-flex justify-content-between align-items-center"
+                th:each="pos : ${posicionesDisponibles}">
+                <span th:text="${pos.posicion}">DELANTERO</span>
+                <span>
                         <span class="badge bg-danger me-1">Ocupados: <span th:text="${pos.ocupados}">0</span></span>
                         <span class="badge bg-success me-1">Disponibles: <span th:text="${pos.disponibles}">0</span></span>
                         <span class="badge bg-info">Total: <span th:text="${pos.total}">0</span></span>
                     </span>
-                </li>
-            </ul>
-        </div>
+            </li>
+        </ul>
+    </div>
 
-        <!-- SECCIÓN FINAL -->
-        <div class="container my-5">
-            <div class="row justify-content-center">
-                <div class="col-lg-10">
-                    <div class="card glass-card">
-                        <div class="card-body text-center">
-                            <h1 class="display-5 text-success fw-bold mb-3">¡Pasión en la cancha!</h1>
-                            <p class="lead mb-4">Explora tu perfil, estadísticas y encuentros históricos.</p>
-                            <div class="d-flex flex-wrap justify-content-center gap-3">
-                                <a th:href="@{/web/player/perfil}" class="btn btn-outline-primary btn-lg">
-                                    <i class="bi bi-person-circle me-1"></i> Mi Perfil
-                                </a>
-                                <a th:href="@{/web/player/stats}" class="btn btn-outline-warning btn-lg">
-                                    <i class="bi bi-graph-up-arrow me-1"></i> Mis Estadísticas
-                                </a>
-                                <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
-                                   class="btn btn-outline-secondary btn-lg">
-                                    <i class="bi bi-calendar3 me-1"></i> Historial de Partidos
-                                </a>
-                            </div>
+    <!-- SECCIÓN FINAL -->
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card glass-card">
+                    <div class="card-body text-center">
+                        <h1 class="display-5 text-success fw-bold mb-3">¡Pasión en la cancha!</h1>
+                        <p class="lead mb-4">Explora tu perfil, estadísticas y encuentros históricos.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-3">
+                            <a th:href="@{/web/player/perfil}" class="btn btn-outline-primary btn-lg">
+                                <i class="bi bi-person-circle me-1"></i> Mi Perfil
+                            </a>
+                            <a th:href="@{/web/player/stats}" class="btn btn-outline-warning btn-lg">
+                                <i class="bi bi-graph-up-arrow me-1"></i> Mis Estadísticas
+                            </a>
+                            <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
+                               class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-calendar3 me-1"></i> Historial de Partidos
+                            </a>
                         </div>
-                        <div class="card-footer text-end bg-light small text-muted">
-                            Estás logueado como jugador. ¡A romperla en la cancha! ⚽🔥
-                        </div>
+                    </div>
+                    <div class="card-footer text-end bg-light small text-muted">
+                        Estás logueado como jugador. ¡A romperla en la cancha! ⚽🔥
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 
-    </section>
+</section>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/participacion-modal.js"></script>
-    <script src="/js/participacion-cancelar.js"></script>
-    <script src="/js/homePlayer.js"></script>
-    </body>
-    </html>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/participacion-modal.js"></script>
+<script src="/js/participacion-cancelar.js"></script>
+<script src="/js/homePlayer.js"></script>
+</body>
+</html>

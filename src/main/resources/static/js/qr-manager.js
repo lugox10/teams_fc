@@ -1,326 +1,207 @@
-// src/main/resources/static/js/admin/qr-manager.js - VERSIÓN ACTUALIZADA
+// src/main/resources/static/js/admin/qr-manager.js
+// QR Manager – versión final estable (Teams FC)
 
 class QRManager {
-    constructor(matchId) {
-        this.matchId = matchId;
-        this.form = document.getElementById('qrUploadForm');
+
+    /* ================= CONSTRUCTOR ================= */
+
+    constructor() {
+        this.form = document.getElementById('qrForm');
         this.fileInput = document.getElementById('qrFileInput');
-        this.qrPreview = document.getElementById('qrPreview');
+        this.uploadBtn = document.getElementById('uploadQrBtn');
+        this.deleteBtn = document.getElementById('deleteQrBtn');
+
+        this.qrImage = document.getElementById('qrCurrentImage');
+        this.qrPreview = document.getElementById('qrPreviewImage');
         this.qrPreviewContainer = document.getElementById('qrPreviewContainer');
-        this.qrImage = document.getElementById('current-qr-image');
-        this.qrUpdatedText = document.getElementById('qr-updated-text');
-        this.uploadBtn = document.getElementById('qrUploadBtn');
 
-        this.baseQrPath = '/uploads/qr/'; // Ruta base donde se almacenan los QR
-        this.defaultQrPath = '/images/qr.jpeg'; // Ruta del QR por defecto
-
-        this.init();
+        this.defaultQrPath = '/images/qr.jpeg';
     }
+
+    /* ================= INIT ================= */
 
     init() {
         if (this.form) {
             this.form.addEventListener('submit', (e) => this.handleSubmit(e));
         }
 
-        // Inicializar tooltips de Bootstrap para el QR
-        this.initTooltips();
-
-        // Agregar evento de clic para ver QR en pantalla completa
-        if (this.qrImage) {
-            this.qrImage.addEventListener('click', () => this.showQrFullscreen());
-        }
-    }
-
-    initTooltips() {
-        if (typeof bootstrap !== 'undefined' && this.qrImage) {
-            const tooltip = new bootstrap.Tooltip(this.qrImage, {
-                trigger: 'hover',
-                placement: 'top',
-                customClass: 'qr-tooltip'
+        if (this.fileInput) {
+            this.fileInput.addEventListener('change', () => {
+                this.previewQrImage(this.fileInput);
             });
         }
+
+        if (this.deleteBtn) {
+            this.deleteBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.deleteQr();
+            });
+        }
+
+        // Fallback seguro si el QR no existe (404)
+        if (this.qrImage) {
+            this.qrImage.addEventListener('error', () => {
+                console.warn('⚠️ QR no encontrado, usando default');
+                this.qrImage.src = this.defaultQrPath;
+            });
+        }
+
+        console.log('✅ QRManager inicializado');
     }
 
-    previewQrImage(input) {
-        if (input.files && input.files[0]) {
-            const file = input.files[0];
+    /* ================= HELPERS ================= */
 
-            // Validaciones
-            if (!file.type.startsWith('image/')) {
-                this.showAlert('Por favor, selecciona una imagen válida', 'danger');
-                this.clearFile();
-                return;
-            }
+    normalizeWebPath(path) {
+        if (!path) return null;
 
-            if (file.size > 5 * 1024 * 1024) {
-                this.showAlert('La imagen no debe superar los 5MB', 'warning');
-                this.clearFile();
-                return;
-            }
+        // 🔥 BLOQUEO TOTAL A LEGACY
+        if (path.startsWith('/qr/')) return null;
 
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                this.qrPreview.src = e.target.result;
-                this.qrPreviewContainer.classList.remove('d-none');
-            };
-            reader.readAsDataURL(file);
+        if (path.startsWith('http')) return path;
+        if (path.startsWith('/uploads/')) return path;
+        if (path.startsWith('uploads/')) return '/' + path;
+
+        return '/uploads/' + path;
+    }
+
+    setImageSrcSafe(src) {
+        if (!this.qrImage || !src) return;
+
+        const normalized = this.normalizeWebPath(src);
+        if (!normalized) return;
+
+        const safeSrc = normalized + '?t=' + Date.now();
+
+        if (this.qrImage.src !== safeSrc) {
+            this.qrImage.src = safeSrc;
+            console.log('🖼️ QR actualizado ->', safeSrc);
         }
     }
 
-    clearFile() {
-        this.fileInput.value = '';
-        this.qrPreviewContainer.classList.add('d-none');
-        this.qrPreview.src = '';
+    /* ================= PREVIEW ================= */
+
+    previewQrImage(input) {
+        if (!input.files || !input.files[0]) return;
+
+        const file = input.files[0];
+
+        if (!file.type.startsWith('image/')) {
+            this.showAlert('Selecciona una imagen válida', 'danger');
+            input.value = '';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            this.showAlert('La imagen no puede superar 5MB', 'warning');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            if (this.qrPreview) {
+                this.qrPreview.src = e.target.result;
+            }
+            if (this.qrPreviewContainer) {
+                this.qrPreviewContainer.classList.remove('d-none');
+            }
+        };
+        reader.readAsDataURL(file);
     }
+
+    /* ================= SUBMIT ================= */
 
     async handleSubmit(event) {
         event.preventDefault();
 
-        const file = this.fileInput.files[0];
-        if (!file) {
-            this.showAlert('Por favor, selecciona una imagen de QR', 'warning');
+        if (!this.fileInput || !this.fileInput.files[0]) {
+            this.showAlert('Selecciona un QR primero', 'warning');
             return;
         }
 
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', this.fileInput.files[0]);
 
-        // Mostrar estado de carga
         this.setLoadingState(true);
 
         try {
-            const response = await fetch(`/web/admin/qr/upload/${this.matchId}`, {
+            const response = await fetch('/web/adminHome/admin/upload-qr', {
                 method: 'POST',
-                body: formData
+                body: formData,
+                credentials: 'same-origin'
             });
 
-            const result = await response.json();
-
-            if (result.success) {
-                // Actualizar la imagen del QR
-                await this.updateQrImage(result.qrPath, result.lastUpdated);
-                this.showAlert('QR actualizado correctamente', 'success');
-                this.resetForm();
-            } else {
-                this.showAlert(result.message || 'Error al subir el QR', 'danger');
+            if (!response.ok) {
+                throw new Error('Error al subir QR');
             }
-        } catch (error) {
-            console.error('Error:', error);
-            this.showAlert('Error de conexión. Intenta nuevamente.', 'danger');
+
+            // Redirección clásica (Thymeleaf)
+            window.location.reload();
+
+        } catch (err) {
+            console.error(err);
+            this.showAlert('Error subiendo el QR', 'danger');
         } finally {
             this.setLoadingState(false);
+            this.resetForm();
         }
     }
 
-    async updateQrImage(qrPath, lastUpdated) {
-        if (!this.qrImage) return;
-
-        // Agregar timestamp para evitar caché
-        const timestamp = new Date().getTime();
-        const newSrc = `${qrPath}?t=${timestamp}`;
-
-        // Añadir efecto de transición
-        this.qrImage.classList.add('qr-loading');
-
-        // Actualizar imagen
-        this.qrImage.src = newSrc;
-        this.qrImage.alt = "QR de pago actualizado";
-
-        // Actualizar tooltip
-        if (typeof bootstrap !== 'undefined') {
-            const tooltip = bootstrap.Tooltip.getInstance(this.qrImage);
-            if (tooltip) {
-                tooltip.dispose();
-                this.qrImage.setAttribute('title', 'Escanea este QR para realizar tu pago');
-                new bootstrap.Tooltip(this.qrImage);
-            }
-        }
-
-        // Actualizar fecha
-        if (this.qrUpdatedText) {
-            this.qrUpdatedText.textContent = lastUpdated || new Date().toLocaleDateString('es-ES', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-        }
-
-        // Remover efecto de carga después de 1 segundo
-        setTimeout(() => {
-            this.qrImage.classList.remove('qr-loading');
-        }, 1000);
-    }
+    /* ================= DELETE ================= */
 
     async deleteQr() {
-        if (!confirm('¿Estás seguro de que quieres borrar el QR personalizado? Se restaurará la imagen por defecto.')) {
-            return;
-        }
+        if (!confirm('¿Eliminar QR actual y volver al default?')) return;
 
         try {
-            const response = await fetch(`/web/admin/qr/delete/${this.matchId}`, {
-                method: 'DELETE'
+            const response = await fetch('/web/admin/qr/delete-global', {
+                method: 'DELETE',
+                credentials: 'same-origin'
             });
 
             const result = await response.json();
 
             if (result.success) {
-                // Restaurar QR por defecto
-                await this.restoreDefaultQr();
-                this.showAlert('QR borrado correctamente', 'success');
+                this.setImageSrcSafe(this.defaultQrPath);
+                this.showAlert('QR eliminado', 'success');
             } else {
-                this.showAlert(result.message || 'Error al borrar el QR', 'danger');
+                this.showAlert(result.message || 'No se pudo eliminar', 'danger');
             }
-        } catch (error) {
-            console.error('Error:', error);
-            this.showAlert('Error de conexión. Intenta nuevamente.', 'danger');
+
+        } catch (err) {
+            console.error(err);
+            this.showAlert('Error de conexión', 'danger');
         }
     }
 
-    async restoreDefaultQr() {
-        if (!this.qrImage) return;
+    /* ================= UI ================= */
 
-        const timestamp = new Date().getTime();
-        const defaultSrc = `${this.defaultQrPath}?t=${timestamp}`;
+    setLoadingState(loading) {
+        if (!this.uploadBtn || !this.fileInput) return;
 
-        // Efecto de transición
-        this.qrImage.classList.add('qr-loading');
-
-        // Restaurar imagen por defecto
-        this.qrImage.src = defaultSrc;
-        this.qrImage.alt = "QR por defecto";
-
-        // Actualizar tooltip
-        if (typeof bootstrap !== 'undefined') {
-            const tooltip = bootstrap.Tooltip.getInstance(this.qrImage);
-            if (tooltip) {
-                tooltip.dispose();
-                this.qrImage.setAttribute('title', 'QR por defecto - Sube el QR oficial del encuentro');
-                new bootstrap.Tooltip(this.qrImage);
-            }
-        }
-
-        // Actualizar fecha
-        if (this.qrUpdatedText) {
-            this.qrUpdatedText.textContent = 'Nunca';
-        }
-
-        // Remover efecto de carga
-        setTimeout(() => {
-            this.qrImage.classList.remove('qr-loading');
-        }, 1000);
-    }
-
-    showQrFullscreen() {
-        if (!this.qrImage) return;
-
-        const modalHtml = `
-            <div class="modal fade" id="qrFullscreenModal" tabindex="-1">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content bg-transparent border-0">
-                        <div class="modal-header border-0">
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body text-center p-0">
-                            <img src="${this.qrImage.src}"
-                                 alt="${this.qrImage.alt}"
-                                 class="img-fluid rounded">
-                            <div class="mt-3 text-white">
-                                <small>Escanea el código QR para realizar tu pago</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        // Eliminar modal existente
-        const existingModal = document.getElementById('qrFullscreenModal');
-        if (existingModal) {
-            existingModal.remove();
-        }
-
-        // Agregar nuevo modal
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-
-        // Mostrar modal
-        const modal = new bootstrap.Modal(document.getElementById('qrFullscreenModal'), {
-            backdrop: 'static',
-            keyboard: true
-        });
-        modal.show();
-
-        // Estilizar modal para modo oscuro
-        const modalElement = document.getElementById('qrFullscreenModal');
-        if (modalElement) {
-            modalElement.addEventListener('shown.bs.modal', () => {
-                modalElement.querySelector('.modal-content').style.backgroundColor = 'rgba(0,0,0,0.9)';
-            });
-        }
-    }
-
-    setLoadingState(isLoading) {
-        if (!this.uploadBtn) return;
-
-        if (isLoading) {
+        if (loading) {
             this.uploadBtn.disabled = true;
-            this.uploadBtn.innerHTML = `
-                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                Subiendo...
-            `;
             this.fileInput.disabled = true;
         } else {
             this.uploadBtn.disabled = false;
-            this.uploadBtn.innerHTML = '<i class="bi bi-upload me-1"></i> Actualizar QR';
             this.fileInput.disabled = false;
         }
     }
 
     resetForm() {
-        if (this.form) {
-            this.form.reset();
+        if (this.fileInput) this.fileInput.value = '';
+        if (this.qrPreviewContainer) {
+            this.qrPreviewContainer.classList.add('d-none');
         }
-        this.qrPreviewContainer.classList.add('d-none');
-        this.qrPreview.src = '';
-        this.fileInput.value = '';
     }
 
-    showAlert(message, type) {
-        // Eliminar alertas anteriores
-        const existingAlerts = document.querySelectorAll('.qr-alert');
-        existingAlerts.forEach(alert => alert.remove());
-
-        // Crear nueva alerta
-        const alertDiv = document.createElement('div');
-        alertDiv.className = `alert alert-${type} qr-alert alert-dismissible fade show mt-3`;
-        alertDiv.innerHTML = `
-            <div class="d-flex align-items-center">
-                <i class="bi ${type === 'success' ? 'bi-check-circle' : 'bi-exclamation-triangle'} me-2"></i>
-                <div>${message}</div>
-                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
-            </div>
-        `;
-
-        // Insertar después del contenedor del QR
-        const qrContainer = document.querySelector('.qr-card .card-body');
-        if (qrContainer) {
-            qrContainer.appendChild(alertDiv);
-        }
-
-        // Auto-eliminar después de 5 segundos
-        setTimeout(() => {
-            if (alertDiv.parentNode) {
-                const bsAlert = new bootstrap.Alert(alertDiv);
-                bsAlert.close();
-            }
-        }, 5000);
+    showAlert(message, type = 'info') {
+        alert(message); // simple, estable, sin dependencias
     }
 }
 
-// Exportar para uso global
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = QRManager;
-} else {
-    window.QRManager = QRManager;
-}
+/* ================= BOOTSTRAP ================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+    const qrManager = new QRManager();
+    qrManager.init();
+});

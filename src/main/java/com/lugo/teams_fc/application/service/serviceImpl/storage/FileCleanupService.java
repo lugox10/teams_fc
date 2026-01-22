@@ -34,15 +34,7 @@ public class FileCleanupService {
         this.qrStorageService = qrStorageService;
     }
 
-    @Scheduled(cron = "0 0 2 * * 0") // Cada domingo a las 2 AM
-    public void cleanupOldQrFiles() {
-        try {
-            qrStorageService.cleanupOldQrFiles(30); // Mantener QR por 30 días
-            System.out.println("✅ Limpieza de QR antiguos completada");
-        } catch (Exception e) {
-            System.err.println("❌ Error limpiando QR antiguos: " + e.getMessage());
-        }
-    }
+
 
     /**
      * Ejecuta limpieza automática cada día a las 3 AM

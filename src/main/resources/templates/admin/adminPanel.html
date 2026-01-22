@@ -40,16 +40,6 @@
             </div>
         </div>
 
-        <!-- QR toggle -->
-        <div class="d-flex justify-content-center mb-3 gap-2">
-            <div id="qrContainer" class="admin-hero-qr d-none text-center">
-                <img th:src="${match != null && match.qrPath != null} ? @{${match.qrPath}} : @{/images/qr.jpeg}"
-                     alt="Código QR"
-                     style="width:150px; height:auto; border-radius:0.4rem; transition: transform .3s;"
-                     class="qr-hover"/>
-            </div>
-            <button id="toggleQrBtn" class="btn btn-sm btn-secondary mt-2">Mostrar QR</button>
-        </div>
 
         <!-- botones rápidos -->
         <div class="d-flex justify-content-center flex-wrap gap-2 my-3">
@@ -93,576 +83,549 @@
                 </a>
             </div>
 
-            <!-- cuando hay encuentro -->
-            <div th:if="${match != null}" class="mb-4">
 
-                <!-- QR y buscador lado a lado -->
+            <!-- QR y buscador lado a lado -->
+            <div th:if="${match != null}">
+            <div class="d-flex flex-wrap justify-content-center align-items-start gap-4 mb-4">
+
+                <!-- ===== QR y buscador lado a lado ===== -->
                 <div class="d-flex flex-wrap justify-content-center align-items-start gap-4 mb-4">
-                    <!-- QR Section - Mejorada -->
-                    <div class="admin-qr-block p-4 rounded text-center flex-shrink-0">
-                        <div class="qr-title mb-3">
-                            <h6 class="mb-1">📲 QR de Pago</h6>
-                            <small class="text-muted d-block">
-                                Última actualización:
-                                <span th:if="${match.qrUpdatedAt != null}"
-                                      th:text="${#temporals.format(match.qrUpdatedAt, 'dd/MM/yyyy HH:mm')}">
-                                    --
-                                </span>
-                                <span th:unless="${match.qrUpdatedAt != null}">
-                                    Nunca
-                                </span>
-                            </small>
+
+                    <!-- QR PANEL GLOBAL -->
+                    <div class="p-4 rounded shadow-sm border flex-shrink-0" style="background-color: #f8f9fa; min-width:280px; max-width:360px;">
+                        <div class="text-center mb-3">
+                            <h5 class="text-dark mb-2">📲 QR de Pago Global</h5>
+                            <small class="text-muted">Los jugadores verán este QR en su home</small>
                         </div>
 
-                        <!-- QR Image -->
-                        <div class="mb-3">
-                            <img th:if="${match.qrPath != null}"
-                                 th:src="@{${match.qrPath}}"
+                        <div class="text-center mb-3">
+                            <img th:src="${qrWebPath != null} ? @{${qrWebPath}} : @{/images/qr.jpeg}"
                                  alt="QR de pago"
-                                 class="admin-qr-img qr-hover"/>
-                            <img th:unless="${match.qrPath != null}"
-                                 th:src="@{/images/qr.jpeg}"
-                                 alt="QR por defecto"
-                                 class="admin-qr-img qr-hover"/>
+                                 id="qrCurrentImage"
+                                 class="qr-image rounded border shadow-sm mb-2"
+                                 style="width:200px;height:auto;cursor:pointer;"
+                                 data-bs-toggle="modal"
+                                 data-bs-target="#qrPreviewModal" />
+
                         </div>
 
-                        <!-- QR Info -->
-                        <div class="mb-3">
-                            <p class="small text-muted mb-1">
-                                Los jugadores verán este QR en su home
-                            </p>
-                            <div th:if="${match.qrUpdatedAt != null}"
-                                 class="badge bg-success bg-opacity-25 text-success">
-                                <i class="bi bi-check-circle me-1"></i>
-                                Actualizado
-                            </div>
-                            <div th:unless="${match.qrUpdatedAt != null}"
-                                 class="badge bg-warning bg-opacity-25 text-warning">
-                                <i class="bi bi-exclamation-triangle me-1"></i>
-                                Usando QR por defecto
-                            </div>
+                        <div class="text-center mb-2">
+                                  <span th:if="${qrExists}" class="badge bg-success">
+                                      <i class="bi bi-check-circle me-1"></i> QR activo
+                                  </span>
+                                       <span th:unless="${qrExists}" class="badge bg-warning text-dark">
+                                           <i class="bi bi-exclamation-triangle me-1"></i> QR por defecto
+                                       </span>
                         </div>
 
-                        <!-- QR Upload Form -->
-                        <form th:action="@{'/web/admin/qr/upload/' + ${match.id}}"
-                              method="post"
-                              enctype="multipart/form-data"
-                              id="qrUploadForm"
-                              class="qr-upload-form">
-                            <div class="input-group input-group-sm mb-2">
-                                <input type="file"
-                                       name="file"
-                                       id="qrFileInput"
-                                       accept="image/*"
-                                       class="form-control"
-                                       required
-                                       onchange="previewQrImage(this)">
-                                <button type="button"
-                                        class="btn btn-outline-secondary"
-                                        onclick="clearQrFile()">
-                                    <i class="bi bi-x"></i>
-                                </button>
-                            </div>
 
-                            <div class="d-flex gap-2 justify-content-center">
-                                <button type="submit"
-                                        class="btn btn-warning btn-sm"
-                                        id="qrUploadBtn">
-                                    <i class="bi bi-upload me-1"></i>
-                                    Actualizar QR
-                                </button>
+                        <div class="text-center small text-muted mb-3">
+                            <i class="bi bi-calendar me-1"></i>
+                            <span th:text="${qrExists && qrUpdatedAt != null ?
+                                 #temporals.format(qrUpdatedAt, 'dd/MM/yyyy HH:mm') : 'Nunca actualizado'}">
+                                Última actualización: 01/01/2024 12:00
+                            </span>
 
-                                <button th:if="${match.qrPath != null}"
-                                        type="button"
-                                        class="btn btn-outline-danger btn-sm"
-                                        onclick="deleteQr(${match.id})">
-                                    <i class="bi bi-trash me-1"></i>
-                                    Borrar QR
-                                </button>
-                            </div>
+                        </div>
 
-                            <!-- Preview -->
-                            <div id="qrPreviewContainer" class="mt-3 d-none">
-                                <p class="small text-muted mb-1">Vista previa:</p>
-                                <img id="qrPreview"
-                                     src=""
-                                     alt="Preview QR"
-                                     class="admin-qr-img"
-                                     style="width: 100px;">
-                            </div>
 
-                            <!-- Upload Progress -->
-                            <div id="qrUploadProgress" class="progress mt-2 d-none" style="height: 5px;">
-                                <div id="qrProgressBar" class="progress-bar"
-                                     role="progressbar" style="width: 0%"></div>
-                            </div>
-                        </form>
+                        <div class="mt-3">
+                            <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+                            <div th:if="${errorGeneral}" class="alert alert-danger" th:text="${errorGeneral}"></div>
+
+                            <form th:action="@{/web/adminHome/admin/upload-qr}"
+                                  method="post"
+                                  enctype="multipart/form-data">
+                                <div class="mb-2">
+                                    <input type="file" id="qrFileInput" name="file" accept="image/*" class="form-control form-control-sm" required />
+                                    <div class="form-text">Si subes una nueva imagen, reemplazará la actual.</div>
+                                </div>
+                                <div class="d-grid mb-2">
+                                    <button type="submit" class="btn btn-warning btn-sm">
+                                        <i class="bi bi-upload me-1"></i> Actualizar QR
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
+                    <!-- /QR PANEL -->
 
-                    <!-- buscador -->
+                    <!-- ===== BUSCADOR ===== -->
                     <div class="flex-grow-1 min-w-250">
                         <div class="card shadow-sm h-100">
                             <div class="card-body d-flex flex-column">
                                 <h5 class="card-title"><i class="bi bi-search me-2"></i> Buscar jugador</h5>
+                                <p class="text-muted small mb-3">Busca por username, nombre o apellido para ver estadísticas detalladas.</p>
+
                                 <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2 flex-grow-1">
-                                    <input type="text" name="userName" class="form-control"
-                                           placeholder="Ingresa username o nombre..." required>
-                                    <button type="submit" class="btn btn-outline-primary">
-                                        <i class="bi bi-search"></i> Buscar
-                                    </button>
+                                    <div class="input-group">
+                                        <input type="text" name="userName" class="form-control" placeholder="Ingresa username, nombre o apellido..." required aria-label="Buscar jugador">
+                                        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i> Buscar</button>
+                                    </div>
                                 </form>
+
+                                <div class="mt-3 pt-3 border-top">
+                                    <h6 class="small text-muted mb-2">🔍 Consejos de búsqueda de un mostro pero de cara:</h6>
+                                    <ul class="small text-muted mb-0 ps-3">
+                                        <li>Puedes buscar por username (ej: "lugo123")</li>
+                                        <li>O por nombre completo (ej: "andres Lugo")</li>
+                                        <li>También por apellido (ej: "Lugo")</li>
+                                    </ul>
+                                </div>
+
                             </div>
                         </div>
-                    </div>
+                    </div> <!-- /BUSCADOR -->
 
-                </div>
+                </div> <!-- /d-flex principal -->
 
                 <!-- =========================
            RESUMEN DE PAGOS (cards)
            ========================= -->
-                <div class="row g-3 mb-4">
+                    <div class="row g-3 mb-4">
 
-                    <!-- tarjeta grande resumen + progress -->
-                    <div class="col-12 col-xl-5">
-                        <div class="card shadow-sm h-100">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <div>
-                                        <h6 class="mb-1">📋 Resumen del Encuentro</h6>
-                                        <div class="small text-muted">Información consolidada para el admin</div>
-                                    </div>
-                                    <div class="text-end">
-                                        <div class="small text-muted">Progreso confirmados</div>
-                                        <!-- usar literal para evitar ParseException -->
-                                        <div class="fw-bold fs-5" th:text="|${percentConfirmed}%|">0%</div>
-                                    </div>
-                                </div>
-
-                                <div class="my-3">
-                                    <div class="d-flex gap-3 flex-wrap">
-                                        <div class="me-2">
-                                            <div class="small text-muted">Registrados (encuentro)</div>
-                                            <div class="h5 fw-bold" th:text="${countTotalRegistrados != null ? countTotalRegistrados : 0}">0</div>
-                                        </div>
-
+                        <!-- tarjeta grande resumen + progress -->
+                        <div class="col-12 col-xl-5">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
                                         <div>
-                                            <div class="small text-muted">Confirmados (asistencia)</div>
-                                            <div class="h5 text-primary fw-bold" th:text="${countConfirmadosPorAsistencia != null ? countConfirmadosPorAsistencia : 0}">0</div>
+                                            <h6 class="mb-1">📋 Resumen del Encuentro</h6>
+                                            <div class="small text-muted">Información consolidada para el admin</div>
                                         </div>
-
-                                        <div>
-                                            <div class="small text-muted">Confirmados (pago/admin)</div>
-                                            <div class="h5 text-success fw-bold" th:text="${countConfirmadosPorPago != null ? countConfirmadosPorPago : 0}">0</div>
-                                        </div>
-
-                                        <div>
-                                            <div class="small text-muted">Total jugadores (app)</div>
-                                            <div class="h5 fw-bold" th:text="${totalPlayersApp != null ? totalPlayersApp : '-'}">-</div>
+                                        <div class="text-end">
+                                            <div class="small text-muted">Progreso confirmados</div>
+                                            <!-- usar literal para evitar ParseException -->
+                                            <div class="fw-bold fs-5" th:text="|${percentConfirmed}%|">0%</div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div class="progress" style="height:12px;">
-                                    <div class="progress-bar" role="progressbar"
-                                         th:style="|width: ${percentConfirmed != null ? percentConfirmed : 0}%|"
-                                         th:attr="aria-valuenow=${percentConfirmed != null ? percentConfirmed : 0}"
-                                         aria-valuemin="0" aria-valuemax="100"></div>
+                                    <div class="my-3">
+                                        <div class="d-flex gap-3 flex-wrap">
+                                            <div class="me-2">
+                                                <div class="small text-muted">Registrados (encuentro)</div>
+                                                <div class="h5 fw-bold" th:text="${countTotalRegistrados != null ? countTotalRegistrados : 0}">0</div>
+                                            </div>
+
+                                            <div>
+                                                <div class="small text-muted">Confirmados (asistencia)</div>
+                                                <div class="h5 text-primary fw-bold" th:text="${countConfirmadosPorAsistencia != null ? countConfirmadosPorAsistencia : 0}">0</div>
+                                            </div>
+
+                                            <div>
+                                                <div class="small text-muted">Confirmados (pago/admin)</div>
+                                                <div class="h5 text-success fw-bold" th:text="${countConfirmadosPorPago != null ? countConfirmadosPorPago : 0}">0</div>
+                                            </div>
+
+                                            <div>
+                                                <div class="small text-muted">Total jugadores (app)</div>
+                                                <div class="h5 fw-bold" th:text="${totalPlayersApp != null ? totalPlayersApp : '-'}">-</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="progress" style="height:12px;">
+                                        <div class="progress-bar" role="progressbar"
+                                             th:style="|width: ${percentConfirmed != null ? percentConfirmed : 0}%|"
+                                             th:attr="aria-valuenow=${percentConfirmed != null ? percentConfirmed : 0}"
+                                             aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- tarjetas pequeñas con flags -->
-                    <div class="col-12 col-xl-7">
-                        <div class="row g-3">
+                        <!-- tarjetas pequeñas con flags -->
+                        <div class="col-12 col-xl-7">
+                            <div class="row g-3">
 
-                            <div class="col-6 col-md-4">
-                                <div class="card h-100 shadow-sm">
-                                    <div class="card-body d-flex flex-column justify-content-center align-items-start">
-                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                            <div class="small text-muted">💰 Pago Inmediato</div>
-                                            <div class="h6 mb-0" th:text="${countPagoInmediato != null ? countPagoInmediato : 0}">0</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body d-flex flex-column justify-content-center align-items-start">
+                                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                                <div class="small text-muted">💰 Pago Inmediato</div>
+                                                <div class="h6 mb-0" th:text="${countPagoInmediato != null ? countPagoInmediato : 0}">0</div>
+                                            </div>
+                                            <div class="small text-muted">Jugadores que marcaron pago ahora</div>
                                         </div>
-                                        <div class="small text-muted">Jugadores que marcaron pago ahora</div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div class="col-6 col-md-4">
-                                <div class="card h-100 shadow-sm">
-                                    <div class="card-body d-flex flex-column justify-content-center align-items-start">
-                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                            <div class="small text-muted">⌛ Pagará Después</div>
-                                            <div class="h6 mb-0" th:text="${countPagaraDespues != null ? countPagaraDespues : 0}">0</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body d-flex flex-column justify-content-center align-items-start">
+                                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                                <div class="small text-muted">⌛ Pagará Después</div>
+                                                <div class="h6 mb-0" th:text="${countPagaraDespues != null ? countPagaraDespues : 0}">0</div>
+                                            </div>
+                                            <div class="small text-muted">Jugadores que indicaron pagar más tarde</div>
                                         </div>
-                                        <div class="small text-muted">Jugadores que indicaron pagar más tarde</div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div class="col-6 col-md-4">
-                                <div class="card h-100 shadow-sm">
-                                    <div class="card-body d-flex flex-column justify-content-center align-items-start">
-                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                            <div class="small text-muted">✅ Pagos marcados</div>
-                                            <div class="h6 mb-0" th:text="${countPagosMarcados != null ? countPagosMarcados : 0}">0</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body d-flex flex-column justify-content-center align-items-start">
+                                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                                <div class="small text-muted">✅ Pagos marcados</div>
+                                                <div class="h6 mb-0" th:text="${countPagosMarcados != null ? countPagosMarcados : 0}">0</div>
+                                            </div>
+                                            <div class="small text-muted">Total: inmediato + pagará después</div>
                                         </div>
-                                        <div class="small text-muted">Total: inmediato + pagará después</div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div class="col-6 col-md-4">
-                                <div class="card h-100 shadow-sm">
-                                    <div class="card-body d-flex flex-column justify-content-center align-items-start">
-                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                            <div class="small text-muted">❌ Pendientes verificación</div>
-                                            <div class="h6 mb-0" th:text="${countPendientesConfirmacion != null ? countPendientesConfirmacion : 0}">0</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body d-flex flex-column justify-content-center align-items-start">
+                                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                                <div class="small text-muted">❌ Pendientes verificación</div>
+                                                <div class="h6 mb-0" th:text="${countPendientesConfirmacion != null ? countPendientesConfirmacion : 0}">0</div>
+                                            </div>
+                                            <div class="small text-muted">Pago marcado pero no confirmado por admin</div>
                                         </div>
-                                        <div class="small text-muted">Pago marcado pero no confirmado por admin</div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div class="col-6 col-md-4">
-                                <div class="card h-100 shadow-sm">
-                                    <div class="card-body d-flex flex-column justify-content-center align-items-start">
-                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                            <div class="small text-muted">❔ Sin respuesta</div>
-                                            <div class="h6 mb-0" th:text="${countSinMarcar != null ? countSinMarcar : 0}">0</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body d-flex flex-column justify-content-center align-items-start">
+                                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                                <div class="small text-muted">❔ Sin respuesta</div>
+                                                <div class="h6 mb-0" th:text="${countSinMarcar != null ? countSinMarcar : 0}">0</div>
+                                            </div>
+                                            <div class="small text-muted">No eligieron ninguna opción de pago</div>
                                         </div>
-                                        <div class="small text-muted">No eligieron ninguna opción de pago</div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div class="col-6 col-md-4">
-                                <div class="card h-100 shadow-sm">
-                                    <div class="card-body d-flex flex-column justify-content-center align-items-start">
-                                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                            <div class="small text-muted">🔵 Confirmados (asistencia)</div>
-                                            <div class="h6 mb-0" th:text="${countConfirmadosPorAsistencia != null ? countConfirmadosPorAsistencia : 0}">0</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body d-flex flex-column justify-content-center align-items-start">
+                                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                                <div class="small text-muted">🔵 Confirmados (asistencia)</div>
+                                                <div class="h6 mb-0" th:text="${countConfirmadosPorAsistencia != null ? countConfirmadosPorAsistencia : 0}">0</div>
+                                            </div>
+                                            <div class="small text-muted">Jugadores confirmados en el encuentro</div>
                                         </div>
-                                        <div class="small text-muted">Jugadores confirmados en el encuentro</div>
                                     </div>
                                 </div>
-                            </div>
 
-                        </div> <!-- end row inside right col -->
-                    </div> <!-- end right col -->
+                            </div> <!-- end row inside right col -->
+                        </div> <!-- end right col -->
 
-                </div> <!-- end row -->
-                <!-- END RESUMEN DE PAGOS -->
-
+                    </div> <!-- end row -->
+                    <!-- END RESUMEN DE PAGOS -->
 
 
 
-                <!-- PARTICIPANTES: TABLA MODERNA Y RESPONSIVE -->
-                <div class="card mt-2">
-                    <div class="card-header bg-secondary text-white">Participantes del Encuentro</div>
-                    <div class="card-body p-3">
-                        <ul class="nav nav-tabs mb-3" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <a id="tab-confirmados" class="nav-link active"
-                                   data-bs-toggle="tab" href="#confirmados" role="tab"
-                                   aria-controls="confirmados" aria-selected="true">
-                                    ✅ Confirmados
-                                </a>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <a id="tab-todos" class="nav-link"
-                                   data-bs-toggle="tab" href="#todos" role="tab"
-                                   aria-controls="todos" aria-selected="false">
-                                    👥 Todos los Registrados
-                                </a>
-                            </li>
-                        </ul>
 
-                        <div class="tab-content">
+                    <!-- PARTICIPANTES: TABLA MODERNA Y RESPONSIVE -->
+                    <div class="card mt-2">
+                        <div class="card-header bg-secondary text-white">Participantes del Encuentro</div>
+                        <div class="card-body p-3">
+                            <ul class="nav nav-tabs mb-3" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <a id="tab-confirmados" class="nav-link active"
+                                       data-bs-toggle="tab" href="#confirmados" role="tab"
+                                       aria-controls="confirmados" aria-selected="true">
+                                        ✅ Confirmados
+                                    </a>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <a id="tab-todos" class="nav-link"
+                                       data-bs-toggle="tab" href="#todos" role="tab"
+                                       aria-controls="todos" aria-selected="false">
+                                        👥 Todos los Registrados
+                                    </a>
+                                </li>
+                            </ul>
 
-                            <!-- Confirmados -->
-                            <div class="tab-pane fade show active" id="confirmados">
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-striped align-middle text-center mb-0">
-                                        <thead class="table-light">
-                                        <tr>
-                                            <th>User-Name</th>
-                                            <th>Nombre</th>
-                                            <th>Posición</th>
-                                            <th>Equipo</th>
-                                            <th>Pago Inmediato</th>
-                                            <th>Pago Después</th>
-                                            <th>Confirmación</th>
-                                            <th>Acciones Admin</th>
-                                            <th>Comprobante</th>
+                            <div class="tab-content">
 
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        <tr th:each="j, iterStat : ${jugadoresConfirmados}">
-                                            <td th:text="${j.userName}">user</td>
-                                            <td th:text="${j.nombreCompleto}">nombre</td>
-                                            <td th:text="${j.posicionDeJuego}">posición</td>
-                                            <!-- Equipo (falla seguro si j.equipo es null) -->
-                                            <td th:text="${j.equipo != null ? j.equipo : '-'}">equipo</td>
+                                <!-- Confirmados -->
+                                <div class="tab-pane fade show active" id="confirmados">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-striped align-middle text-center mb-0">
+                                            <thead class="table-light">
+                                            <tr>
+                                                <th>User-Name</th>
+                                                <th>Nombre</th>
+                                                <th>Posición</th>
+                                                <th>Equipo</th>
+                                                <th>Pago Inmediato</th>
+                                                <th>Pago Después</th>
+                                                <th>Confirmación</th>
+                                                <th>Acciones Admin</th>
+                                                <th>Comprobante</th>
 
-                                            <!-- Pago Inmediato: badge verde si el player marcó pago inmediato -->
-                                            <td>
-                                                <span th:if="${j.pagoInmediato}" class="badge bg-success">Pago Inmediato</span>
-                                                <span th:unless="${j.pagoInmediato}" class="text-muted">-</span>
-                                            </td>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            <tr th:each="j, iterStat : ${jugadoresConfirmados}">
+                                                <td th:text="${j.userName}">user</td>
+                                                <td th:text="${j.nombreCompleto}">nombre</td>
+                                                <td th:text="${j.posicionDeJuego}">posición</td>
+                                                <!-- Equipo (falla seguro si j.equipo es null) -->
+                                                <td th:text="${j.equipo != null ? j.equipo : '-'}">equipo</td>
 
-                                            <!-- Paga Después: badge amarillo si el player marcó pagará después -->
-                                            <td>
-                                                <span th:if="${j.pagaraDespues}" class="badge bg-warning text-dark">Paga Después</span>
-                                                <span th:unless="${j.pagaraDespues}" class="text-muted">-</span>
-                                            </td>
+                                                <!-- Pago Inmediato: badge verde si el player marcó pago inmediato -->
+                                                <td>
+                                                    <span th:if="${j.pagoInmediato}" class="badge bg-success">Pago Inmediato</span>
+                                                    <span th:unless="${j.pagoInmediato}" class="text-muted">-</span>
+                                                </td>
 
-                                            <!-- Confirmación: muestra estado de confirmación por admin -->
-                                            <td>
-                                                <span th:if="${j.confirmadoPorAdmin}" class="badge bg-success">Confirmado</span>
-                                                <span th:unless="${j.confirmadoPorAdmin}" class="badge bg-secondary">Pendiente</span>
-                                            </td>
+                                                <!-- Paga Después: badge amarillo si el player marcó pagará después -->
+                                                <td>
+                                                    <span th:if="${j.pagaraDespues}" class="badge bg-warning text-dark">Paga Después</span>
+                                                    <span th:unless="${j.pagaraDespues}" class="text-muted">-</span>
+                                                </td>
 
-                                            <!-- Acciones Admin -->
-                                            <td class="d-flex justify-content-center gap-1">
+                                                <!-- Confirmación: muestra estado de confirmación por admin -->
+                                                <td>
+                                                    <span th:if="${j.confirmadoPorAdmin}" class="badge bg-success">Confirmado</span>
+                                                    <span th:unless="${j.confirmadoPorAdmin}" class="badge bg-secondary">Pendiente</span>
+                                                </td>
 
-                                                <!-- Marcar / Desmarcar Pago Inmediato (admin) -->
-                                                <form th:action="@{/web/payments/admin/{matchId}/player/marcar-pago-inmediato(matchId=${match.id})}"
-                                                      method="post" class="d-inline">
-                                                    <input type="hidden" name="username" th:value="${j.userName}" />
-                                                    <!-- Si se envía 'true' el service marcará pagoInmediato y dejará confirmado=false -->
-                                                    <input type="hidden" name="setTo" th:value="${!j.pagoInmediato}" />
+                                                <!-- Acciones Admin -->
+                                                <td class="d-flex justify-content-center gap-1">
 
-                                                    <button type="submit"
-                                                            class="btn btn-sm"
-                                                            th:classappend="${j.pagoInmediato} ? ' btn-outline-danger' : ' btn-outline-primary'">
-                                                        <span th:text="${j.pagoInmediato} ? 'Desmarcar Pago' : 'Marcar Pago'">Marcar/Desmarcar</span>
-                                                    </button>
-                                                </form>
+                                                    <!-- Marcar / Desmarcar Pago Inmediato (admin) -->
+                                                    <form th:action="@{/web/payments/admin/{matchId}/player/marcar-pago-inmediato(matchId=${match.id})}"
+                                                          method="post" class="d-inline">
+                                                        <input type="hidden" name="username" th:value="${j.userName}" />
+                                                        <!-- Si se envía 'true' el service marcará pagoInmediato y dejará confirmado=false -->
+                                                        <input type="hidden" name="setTo" th:value="${!j.pagoInmediato}" />
 
-                                                <!-- Marcar / Desmarcar Paga Después (admin) -->
-                                                <form th:action="@{/web/payments/admin/{matchId}/player/marcar-pagara-despues(matchId=${match.id})}"
-                                                      method="post" class="d-inline">
-                                                    <input type="hidden" name="username" th:value="${j.userName}" />
-                                                    <input type="hidden" name="setTo" th:value="${!j.pagaraDespues}" />
+                                                        <button type="submit"
+                                                                class="btn btn-sm"
+                                                                th:classappend="${j.pagoInmediato} ? ' btn-outline-danger' : ' btn-outline-primary'">
+                                                            <span th:text="${j.pagoInmediato} ? 'Desmarcar Pago' : 'Marcar Pago'">Marcar/Desmarcar</span>
+                                                        </button>
+                                                    </form>
 
-                                                    <button type="submit"
-                                                            class="btn btn-sm"
-                                                            th:classappend="${j.pagaraDespues} ? ' btn-outline-danger' : ' btn-outline-warning'">
-                                                        <span th:text="${j.pagaraDespues} ? 'Desmarcar PagaDespués' : 'Marcar PagaDespués'">PagaDesp</span>
-                                                    </button>
-                                                </form>
+                                                    <!-- Marcar / Desmarcar Paga Después (admin) -->
+                                                    <form th:action="@{/web/payments/admin/{matchId}/player/marcar-pagara-despues(matchId=${match.id})}"
+                                                          method="post" class="d-inline">
+                                                        <input type="hidden" name="username" th:value="${j.userName}" />
+                                                        <input type="hidden" name="setTo" th:value="${!j.pagaraDespues}" />
 
-                                                <!-- Confirmar: solo se muestra si EL PLAYER marcó pagoInmediato y aún NO está confirmado -->
-                                                <form th:if="${j.pagoInmediato and !j.confirmadoPorAdmin}"
-                                                      th:action="@{/web/payments/admin/{matchId}/player/confirmar(matchId=${match.id})}"
-                                                      method="post" class="d-inline">
-                                                    <input type="hidden" name="username" th:value="${j.userName}" />
+                                                        <button type="submit"
+                                                                class="btn btn-sm"
+                                                                th:classappend="${j.pagaraDespues} ? ' btn-outline-danger' : ' btn-outline-warning'">
+                                                            <span th:text="${j.pagaraDespues} ? 'Desmarcar PagaDespués' : 'Marcar PagaDespués'">PagaDesp</span>
+                                                        </button>
+                                                    </form>
 
-                                                    <button type="submit" class="btn btn-sm btn-success">Confirmar</button>
-                                                </form>
+                                                    <!-- Confirmar: solo se muestra si EL PLAYER marcó pagoInmediato y aún NO está confirmado -->
+                                                    <form th:if="${j.pagoInmediato and !j.confirmadoPorAdmin}"
+                                                          th:action="@{/web/payments/admin/{matchId}/player/confirmar(matchId=${match.id})}"
+                                                          method="post" class="d-inline">
+                                                        <input type="hidden" name="username" th:value="${j.userName}" />
 
-                                                <!-- Revertir confirmación: solo si ya está confirmado -->
-                                                <form th:if="${j.confirmadoPorAdmin}"
-                                                      th:action="@{/web/payments/admin/{matchId}/player/revertir-confirmacion(matchId=${match.id})}"
-                                                      method="post" class="d-inline">
-                                                    <input type="hidden" name="username" th:value="${j.userName}" />
+                                                        <button type="submit" class="btn btn-sm btn-success">Confirmar</button>
+                                                    </form>
 
-                                                    <button type="submit" class="btn btn-sm btn-warning">Revertir</button>
-                                                </form>
+                                                    <!-- Revertir confirmación: solo si ya está confirmado -->
+                                                    <form th:if="${j.confirmadoPorAdmin}"
+                                                          th:action="@{/web/payments/admin/{matchId}/player/revertir-confirmacion(matchId=${match.id})}"
+                                                          method="post" class="d-inline">
+                                                        <input type="hidden" name="username" th:value="${j.userName}" />
 
-                                            </td>
-                                            <td>
+                                                        <button type="submit" class="btn btn-sm btn-warning">Revertir</button>
+                                                    </form>
+
+                                                </td>
+                                                <td>
                                                 <span th:if="${!j.hasPaymentProof}" class="badge bg-light text-muted">
                                                     Sin capture
                                                 </span>
 
-                                                <button th:if="${j.hasPaymentProof}"
-                                                        type="button"
-                                                        class="btn btn-sm btn-outline-info btn-ver-comprobante"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#modalPaymentProof"
-                                                        th:attr="
+                                                    <button th:if="${j.hasPaymentProof}"
+                                                            type="button"
+                                                            class="btn btn-sm btn-outline-info btn-ver-comprobante"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#modalPaymentProof"
+                                                            th:attr="
                                                                  data-username=${j.userName},
                                                                  data-img=${j.paymentProofPath},
                                                                  data-date=${#temporals.format(j.paymentProofUploadedAt, 'dd/MM/yyyy HH:mm')},
                                                                 data-match-id=${match.id}
                                                                 ">
-                                                    👁 Ver capture de pago
-                                                </button>
-                                            </td>
+                                                        👁 Ver capture de pago
+                                                    </button>
+                                                </td>
 
-                                        </tr>
-                                        </tbody>
-                                    </table>
+                                            </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <!-- Todos los registrados -->
-                            <div class="tab-pane fade" id="todos" role="tabpanel">
-                                <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead>
-                                        <tr>
-                                            <th>User-Name</th>
-                                            <th>Nombre</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        <tr th:each="p : ${jugadores}">
-                                            <td th:text="${p.userName}">user</td>
-                                            <td th:text="${p.name} + ' ' + ${p.lastName}">nombre</td>
-                                        </tr>
-                                        </tbody>
-                                    </table>
+                                <!-- Todos los registrados -->
+                                <div class="tab-pane fade" id="todos" role="tabpanel">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                            <tr>
+                                                <th>User-Name</th>
+                                                <th>Nombre</th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            <tr th:each="p : ${jugadores}">
+                                                <td th:text="${p.userName}">user</td>
+                                                <td th:text="${p.name} + ' ' + ${p.lastName}">nombre</td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
-                            </div>
 
 
-                        </div> <!-- end tab-content -->
+                            </div> <!-- end tab-content -->
 
-                    </div> <!-- card-body -->
-                </div> <!-- card -->
+                        </div> <!-- card-body -->
+                    </div> <!-- card -->
 
-            </div> <!-- if match != null -->
+                </div> <!-- if match != null -->
 
-        </div> <!-- container my-5 -->
+            </div> <!-- container my-5 -->
 
-        <!-- MODAL ESTADÍSTICAS (recomendado) -->
-        <div th:if="${match != null}" class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-xl">
-                <form th:action="@{/web/adminHome/admin/procesar-estadisticas}"
-                      method="post"
-                      class="modal-content"
-                      id="form-estadisticas">
-                    <input type="hidden" name="encuentroId" th:value="${match.id}"/>
+            <!-- MODAL ESTADÍSTICAS (recomendado) -->
+            <div th:if="${match != null}" class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-xl">
+                    <form th:action="@{/web/adminHome/admin/procesar-estadisticas}"
+                          method="post"
+                          class="modal-content"
+                          id="form-estadisticas">
+                        <input type="hidden" name="encuentroId" th:value="${match.id}"/>
 
-                    <div class="modal-header bg-warning text-dark">
-                        <h5 class="modal-title">📝 Registrar Estadísticas del Encuentro</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-
-                    <div class="modal-body">
-                        <!-- Totales / observaciones -->
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label> Goles Marcados
-                                    <span th:text="${match.equipoA != null ? match.equipoA.nombre : 'Equipo A'}">Equipo A</span>
-                                    <span class="badge bg-primary ms-2">A</span>
-                                </label>
-                                <input type="number" min="0" class="form-control" name="golesEquipoA"/>
-                            </div>
-                            <div class="col-md-6">
-                                <label> Goles Marcados
-                                    <span th:text="${match.equipoB != null ? match.equipoB.nombre : 'Equipo B'}">Equipo B</span>
-                                    <span class="badge bg-success ms-2">B</span>
-                                </label>
-                                <input type="number" min="0" class="form-control" name="golesEquipoB"/>
-                            </div>
+                        <div class="modal-header bg-warning text-dark">
+                            <h5 class="modal-title">📝 Registrar Estadísticas del Encuentro</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                         </div>
 
-                        <div class="mb-3">
-                            <label>Observaciones Generales Del Encuentro</label>
-                            <textarea class="form-control" name="observacionesGenerales"></textarea>
-                        </div>
-
-                        <h6 class="mt-4">👥 Estadísticas de los craks que jugaron </h6>
-
-                        <!-- Dos columnas: Equipo A (izq) / Equipo B (der) -->
-                        <div class="row">
-                            <!-- EQUIPO A -->
-                            <div class="col-md-6">
-                                <div class="card mb-3">
-                                    <div class="card-header">
+                        <div class="modal-body">
+                            <!-- Totales / observaciones -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label> Goles Marcados
                                         <span th:text="${match.equipoA != null ? match.equipoA.nombre : 'Equipo A'}">Equipo A</span>
                                         <span class="badge bg-primary ms-2">A</span>
-                                    </div>
-                                    <div class="card-body" style="max-height: 60vh; overflow:auto;">
-                                        <!-- iteramos toda la lista pero sólo mostramos si pertenece a equipoA -->
-                                        <div th:each="jugador, stat : ${jugadoresParaRegistro}">
-                                            <div th:if="${match.equipoA != null and jugador.equipoId != null and jugador.equipoId == match.equipoA.id}"
-                                                 class="border rounded p-2 mb-2">
-                                                <div class="d-flex justify-content-between">
-                                                    <div>
-                                                        <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
-                                                        <p class="mb-0 small text-muted">
-                                                            <span th:text="${jugador.userName}">username</span>
-                                                            <span th:if="${jugador.posicionDeJuego != null}"> — <strong th:text="${jugador.posicionDeJuego}">Pos</strong></span>
-                                                        </p>
-                                                        <p class="mb-0 mt-1">
-                                                            <span class="badge bg-primary text-white" th:text="${jugador.equipoNombre}">Equipo A</span>
-                                                        </p>
-                                                    </div>
-                                                    <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
-                                                </div>
-
-                                                <!-- hidden + inputs (usamos stat.index para mantener índice único) -->
-                                                <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
-                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
-                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
-
-                                                <div class="row g-2 mt-2">
-                                                    <div class="col-4">
-                                                        <label>Goles</label>
-                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label>Asistencias</label>
-                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
-                                                    </div>
-                                                    <div class="col-4 d-flex align-items-end">
-                                                        <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    </label>
+                                    <input type="number" min="0" class="form-control" name="golesEquipoA"/>
                                 </div>
-                            </div>
-
-                            <!-- EQUIPO B -->
-                            <div class="col-md-6">
-                                <div class="card mb-3">
-                                    <div class="card-header">
+                                <div class="col-md-6">
+                                    <label> Goles Marcados
                                         <span th:text="${match.equipoB != null ? match.equipoB.nombre : 'Equipo B'}">Equipo B</span>
                                         <span class="badge bg-success ms-2">B</span>
-                                    </div>
-                                    <div class="card-body" style="max-height: 60vh; overflow:auto;">
-                                        <!-- iteramos toda la lista pero sólo mostramos si pertenece a equipoB -->
-                                        <div th:each="jugador, stat : ${jugadoresParaRegistro}">
-                                            <div th:if="${match.equipoB != null and jugador.equipoId != null and jugador.equipoId == match.equipoB.id}"
-                                                 class="border rounded p-2 mb-2">
-                                                <div class="d-flex justify-content-between">
-                                                    <div>
-                                                        <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
-                                                        <p class="mb-0 small text-muted">
-                                                            <span th:text="${jugador.userName}">username</span>
-                                                            <span th:if="${jugador.posicionDeJuego != null}"> — <strong th:text="${jugador.posicionDeJuego}">Pos</strong></span>
-                                                        </p>
-                                                        <p class="mb-0 mt-1">
-                                                            <span class="badge bg-success text-white" th:text="${jugador.equipoNombre}">Equipo B</span>
-                                                        </p>
+                                    </label>
+                                    <input type="number" min="0" class="form-control" name="golesEquipoB"/>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label>Observaciones Generales Del Encuentro</label>
+                                <textarea class="form-control" name="observacionesGenerales"></textarea>
+                            </div>
+
+                            <h6 class="mt-4">👥 Estadísticas de los craks que jugaron </h6>
+
+                            <!-- Dos columnas: Equipo A (izq) / Equipo B (der) -->
+                            <div class="row">
+                                <!-- EQUIPO A -->
+                                <div class="col-md-6">
+                                    <div class="card mb-3">
+                                        <div class="card-header">
+                                            <span th:text="${match.equipoA != null ? match.equipoA.nombre : 'Equipo A'}">Equipo A</span>
+                                            <span class="badge bg-primary ms-2">A</span>
+                                        </div>
+                                        <div class="card-body" style="max-height: 60vh; overflow:auto;">
+                                            <!-- iteramos toda la lista pero sólo mostramos si pertenece a equipoA -->
+                                            <div th:each="jugador, stat : ${jugadoresParaRegistro}">
+                                                <div th:if="${match.equipoA != null and jugador.equipoId != null and jugador.equipoId == match.equipoA.id}"
+                                                     class="border rounded p-2 mb-2">
+                                                    <div class="d-flex justify-content-between">
+                                                        <div>
+                                                            <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
+                                                            <p class="mb-0 small text-muted">
+                                                                <span th:text="${jugador.userName}">username</span>
+                                                                <span th:if="${jugador.posicionDeJuego != null}"> — <strong th:text="${jugador.posicionDeJuego}">Pos</strong></span>
+                                                            </p>
+                                                            <p class="mb-0 mt-1">
+                                                                <span class="badge bg-primary text-white" th:text="${jugador.equipoNombre}">Equipo A</span>
+                                                            </p>
+                                                        </div>
+                                                        <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
                                                     </div>
-                                                    <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
+
+                                                    <!-- hidden + inputs (usamos stat.index para mantener índice único) -->
+                                                    <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
+                                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
+                                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
+
+                                                    <div class="row g-2 mt-2">
+                                                        <div class="col-4">
+                                                            <label>Goles</label>
+                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                                        </div>
+                                                        <div class="col-4">
+                                                            <label>Asistencias</label>
+                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                                        </div>
+                                                        <div class="col-4 d-flex align-items-end">
+                                                            <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                                        </div>
+                                                    </div>
                                                 </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
-                                                <!-- hidden + inputs -->
-                                                <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
-                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
-                                                <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
+                                <!-- EQUIPO B -->
+                                <div class="col-md-6">
+                                    <div class="card mb-3">
+                                        <div class="card-header">
+                                            <span th:text="${match.equipoB != null ? match.equipoB.nombre : 'Equipo B'}">Equipo B</span>
+                                            <span class="badge bg-success ms-2">B</span>
+                                        </div>
+                                        <div class="card-body" style="max-height: 60vh; overflow:auto;">
+                                            <!-- iteramos toda la lista pero sólo mostramos si pertenece a equipoB -->
+                                            <div th:each="jugador, stat : ${jugadoresParaRegistro}">
+                                                <div th:if="${match.equipoB != null and jugador.equipoId != null and jugador.equipoId == match.equipoB.id}"
+                                                     class="border rounded p-2 mb-2">
+                                                    <div class="d-flex justify-content-between">
+                                                        <div>
+                                                            <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
+                                                            <p class="mb-0 small text-muted">
+                                                                <span th:text="${jugador.userName}">username</span>
+                                                                <span th:if="${jugador.posicionDeJuego != null}"> — <strong th:text="${jugador.posicionDeJuego}">Pos</strong></span>
+                                                            </p>
+                                                            <p class="mb-0 mt-1">
+                                                                <span class="badge bg-success text-white" th:text="${jugador.equipoNombre}">Equipo B</span>
+                                                            </p>
+                                                        </div>
+                                                        <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
+                                                    </div>
 
-                                                <div class="row g-2 mt-2">
-                                                    <div class="col-4">
-                                                        <label>Goles</label>
-                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label>Asistencias</label>
-                                                        <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
-                                                    </div>
-                                                    <div class="col-4 d-flex align-items-end">
-                                                        <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                                    <!-- hidden + inputs -->
+                                                    <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
+                                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
+                                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
+
+                                                    <div class="row g-2 mt-2">
+                                                        <div class="col-4">
+                                                            <label>Goles</label>
+                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                                        </div>
+                                                        <div class="col-4">
+                                                            <label>Asistencias</label>
+                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                                        </div>
+                                                        <div class="col-4 d-flex align-items-end">
+                                                            <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
@@ -670,154 +633,134 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Jugadores sin equipo (si existen) -->
-                        <div class="mt-3">
-                            <h6>Jugadores sin equipo</h6>
-                            <div th:each="jugador, stat : ${jugadoresParaRegistro}">
-                                <div th:if="${jugador.equipoId == null or jugador.equipoId == 0}" class="border rounded p-2 mb-2">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
-                                            <p class="mb-0 small text-muted" th:text="${jugador.userName}">username</p>
+                            <!-- Jugadores sin equipo (si existen) -->
+                            <div class="mt-3">
+                                <h6>Jugadores sin equipo</h6>
+                                <div th:each="jugador, stat : ${jugadoresParaRegistro}">
+                                    <div th:if="${jugador.equipoId == null or jugador.equipoId == 0}" class="border rounded p-2 mb-2">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <p class="fw-bold mb-0" th:text="${jugador.nombreCompleto}">Nombre</p>
+                                                <p class="mb-0 small text-muted" th:text="${jugador.userName}">username</p>
+                                            </div>
+                                            <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
                                         </div>
-                                        <div class="text-end"><small class="text-muted">#<span th:text="${stat.index + 1}">1</span></small></div>
-                                    </div>
 
-                                    <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
-                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
-                                    <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
+                                        <input type="hidden" th:name="|estadisticas[${stat.index}].userName|" th:value="${jugador.userName}"/>
+                                        <input type="hidden" th:name="|estadisticas[${stat.index}].equipoId|" th:value="${jugador.equipoId}"/>
+                                        <input type="hidden" th:name="|estadisticas[${stat.index}].equipoNombre|" th:value="${jugador.equipoNombre}"/>
 
-                                    <div class="row g-2 mt-2">
-                                        <div class="col-4">
-                                            <label>Goles</label>
-                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
-                                        </div>
-                                        <div class="col-4">
-                                            <label>Asistencias</label>
-                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
-                                        </div>
-                                        <div class="col-4 d-flex align-items-end">
-                                            <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                        <div class="row g-2 mt-2">
+                                            <div class="col-4">
+                                                <label>Goles</label>
+                                                <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                            </div>
+                                            <div class="col-4">
+                                                <label>Asistencias</label>
+                                                <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                            </div>
+                                            <div class="col-4 d-flex align-items-end">
+                                                <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+
                         </div>
 
-                    </div>
-
-                    <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-success" name="accion" value="guardar">💾 Guardar Estadísticas (sin cerrar)</button>
-                            <button type="submit" class="btn btn-danger" name="accion" value="cerrar">🛑 Sí, cerrar</button>
-                            <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
+                        <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success" name="accion" value="guardar">💾 Guardar Estadísticas (sin cerrar)</button>
+                                <button type="submit" class="btn btn-danger" name="accion" value="cerrar">🛑 Sí, cerrar</button>
+                                <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
+                            </div>
+                            <a th:href="@{/web/public/encuentro/actual(from='admin')}" class="btn btn-outline-info">📊 Ver Detalle del Encuentro</a>
                         </div>
-                        <a th:href="@{/web/public/encuentro/actual(from='admin')}" class="btn btn-outline-info">📊 Ver Detalle del Encuentro</a>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
-        </div>
-        <!-- MODAL: Comprobante de Pago (admin) -->
-        <!-- MODAL: Comprobante de Pago (admin) -->
-        <!-- MODAL: Comprobante de Pago (admin) -->
-        <!-- MODAL: Comprobante de Pago (admin) - VERSIÓN MEJORADA -->
-        <!-- MODAL: Comprobante de Pago (admin) -->
-        <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header bg-dark text-white">
-                        <h5 class="modal-title">🧾 Comprobante de Pago</h5>
-                        <button type="button" class="btn-close btn-close-white"
-                                data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                    </div>
-
-                    <div class="modal-body">
-                        <!-- Información del jugador -->
-                        <div class="text-center mb-4">
-                            <div class="d-flex align-items-center justify-content-center mb-2">
-                                <span class="badge bg-primary me-2">👤</span>
-                                <h5 class="mb-0" id="pp-username">--</h5>
-                            </div>
-                            <p class="text-muted small mb-0">
-                                <i class="bi bi-calendar me-1"></i>
-                                Subido el <span id="pp-date">--</span>
-                            </p>
+            <!-- MODAL: Comprobante de Pago (admin) -->
+            <!-- MODAL: Comprobante de Pago (admin) -->
+            <!-- MODAL: Comprobante de Pago (admin) -->
+            <!-- MODAL: Comprobante de Pago (admin) - VERSIÓN MEJORADA -->
+            <!-- MODAL: Comprobante de Pago (admin) -->
+            <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-dark text-white">
+                            <h5 class="modal-title">🧾 Comprobante de Pago</h5>
+                            <button type="button" class="btn-close btn-close-white"
+                                    data-bs-dismiss="modal" aria-label="Cerrar"></button>
                         </div>
 
-                        <!-- Contenedor de imagen con estados -->
-                        <div class="image-container mb-4">
-                            <!-- Estado: Cargando -->
-                            <div id="image-loading" class="text-center d-none">
-                                <div class="spinner-border text-primary" role="status">
-                                    <span class="visually-hidden">Cargando imagen...</span>
+                        <div class="modal-body">
+                            <!-- Información del jugador -->
+                            <div class="text-center mb-4">
+                                <div class="d-flex align-items-center justify-content-center mb-2">
+                                    <span class="badge bg-primary me-2">👤</span>
+                                    <h5 class="mb-0" id="pp-username">--</h5>
                                 </div>
-                                <p class="mt-2 text-muted">Cargando comprobante...</p>
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-calendar me-1"></i>
+                                    Subido el <span id="pp-date">--</span>
+                                </p>
                             </div>
 
-                            <!-- Estado: Imagen cargada -->
-                            <div id="image-loaded" class="d-none">
-                                <img id="pp-image"
-                                     src=""
-                                     class="img-fluid rounded shadow-lg border"
-                                     alt="Comprobante de pago"
-                                     style="max-height: 400px;">
-                            </div>
+                            <!-- Contenedor de imagen con estados -->
+                            <div class="image-container mb-4">
+                                <!-- Estado: Cargando -->
+                                <div id="image-loading" class="text-center d-none">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Cargando imagen...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">Cargando comprobante...</p>
+                                </div>
 
-                            <!-- Estado: Sin imagen -->
-                            <div id="no-image" class="text-center d-none">
-                                <div class="alert alert-warning mb-0">
-                                    <i class="bi bi-exclamation-triangle me-2"></i>
-                                    No hay comprobante disponible
+                                <!-- Estado: Imagen cargada -->
+                                <div id="image-loaded" class="d-none">
+                                    <img id="pp-image"
+                                         src=""
+                                         class="img-fluid rounded shadow-lg border"
+                                         alt="Comprobante de pago"
+                                         style="max-height: 400px;">
+                                </div>
+
+                                <!-- Estado: Sin imagen -->
+                                <div id="no-image" class="text-center d-none">
+                                    <div class="alert alert-warning mb-0">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>
+                                        No hay comprobante disponible
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="modal-footer justify-content-between">
-                        <form id="confirmPaymentForm"
-                              method="post"
-                              class="d-inline">
-                            <input type="hidden" name="username" id="pp-username-input"/>
-                            <button type="submit" class="btn btn-success" id="confirm-btn">
-                                <i class="bi bi-check-circle me-2"></i>
-                                Confirmar pago con fecha correcta
+                        <div class="modal-footer justify-content-between">
+                            <form id="confirmPaymentForm"
+                                  method="post"
+                                  class="d-inline">
+                                <input type="hidden" name="username" id="pp-username-input"/>
+                                <button type="submit" class="btn btn-success" id="confirm-btn">
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    Confirmar pago con fecha correcta
+                                </button>
+                            </form>
+
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                <i class="bi bi-x-circle me-2"></i>
+                                Cerrar si no es el comprobante correcto
                             </button>
-                        </form>
-
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                            <i class="bi bi-x-circle me-2"></i>
-                            Cerrar si no es el comprobante correcto
-                        </button>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-
-
-    </div> <!-- container my-7 -->
+        </div> <!-- container my-7 -->
 
 
 </section>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-<!-- Inicialización automática -->
-<script th:inline="javascript">
-    /*<![CDATA[*/
-    document.addEventListener('DOMContentLoaded', function() {
-        // El AdminPanel se inicializa automáticamente
-        console.log('Panel Admin inicializado correctamente');
-
-        // Opcional: Configuraciones adicionales
-        if (window.adminPanel && window.adminPanel.qrManager) {
-            console.log('QR Manager inicializado para match ID:', window.adminPanel.qrManager.matchId);
-        }
-    });
-    /*]]>*/
-</script>
-<script th:src="@{/js/panel-admin.js}"></script>
-<script th:src="@{/js/admin/qr-manager.js}"></script>
 </body>
 </html>

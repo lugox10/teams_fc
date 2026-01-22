@@ -42,15 +42,15 @@
                                         <div class="small">Pos: <span class="pos-label" th:text="${p.posicionDeJuego}">POS</span></div>
                                     </div>
 
-                                    <div class="text-end">
-                                        <select class="form-select form-select-sm mb-2 position-select" th:attr="data-participation-id=${p.id}">
-                                            <option th:value="ARQUERO">ARQUERO</option>
-                                            <option th:value="DEFENSA">DEFENSA</option>
-                                            <option th:value="VOLANTE">VOLANTE</option>
-                                            <option th:value="MEDIOCAMPISTA">MEDIOCAMPISTA</option>
-                                            <option th:value="DELANTERO">DELANTERO</option>
-                                            <option th:value="THE_BEST_PLAYER">THE_BEST_PLAYER</option>
-                                        </select>
+                                 <-- <div class="text-end">
+                                  <select class="form-select form-select-sm mb-2 position-select" th:attr="data-participation-id=${p.id}">
+                                          <option th:value="ARQUERO">ARQUERO</option>
+                                        <option th:value="DEFENSA">DEFENSA</option>
+                                          <option th:value="VOLANTE">VOLANTE</option>
+                                        <option th:value="MEDIOCAMPISTA">MEDIOCAMPISTA</option>
+                                          <option th:value="DELANTERO">DELANTERO</option>
+                                         <option th:value="THE_BEST_PLAYER">THE_BEST_PLAYER</option>
+                                     </select>      -->
 
                                         <div class="d-flex gap-1">
                                             <!-- A -> enviar equipo B -->
@@ -58,15 +58,6 @@
                                                   method="post" class="d-inline">
                                                 <input type="hidden" name="nuevoEquipoId" th:value="${match.equipoB != null ? match.equipoB.id : 0}" />
                                                 <button type="submit" class="btn btn-sm btn-outline-primary">Cambiar equipo</button>
-                                            </form>
-
-                                            <button type="button" class="btn btn-sm btn-outline-secondary ajax-change-team"
-                                                    th:attr="data-participation-id=${p.id},data-target-team-id=${match.equipoB != null ? match.equipoB.id : 0}">
-                                                Ajax → Mover
-                                            </button>
-
-                                            <form th:action="@{/web/adminHome/admin/participaciones/{participationId}/remove(participationId=${p.id})}" method="post" class="d-inline">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
                                             </form>
                                         </div>
                                     </div>
@@ -118,14 +109,6 @@
                                                 <button type="submit" class="btn btn-sm btn-outline-primary">Cambiar equipo</button>
                                             </form>
 
-                                            <button type="button" class="btn btn-sm btn-outline-secondary ajax-change-team"
-                                                    th:attr="data-participation-id=${p.id},data-target-team-id=${match.equipoA != null ? match.equipoA.id : 0}">
-                                                Ajax → Mover
-                                            </button>
-
-                                            <form th:action="@{/web/adminHome/admin/participaciones/{participationId}/remove(participationId=${p.id})}" method="post" class="d-inline">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
-                                            </form>
                                         </div>
                                     </div>
                                 </div>

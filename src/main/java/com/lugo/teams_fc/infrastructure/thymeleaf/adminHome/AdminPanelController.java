@@ -8,6 +8,7 @@ import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.application.service.TeamService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
+import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
@@ -34,6 +35,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.function.Function;
@@ -52,6 +54,8 @@ public class AdminPanelController {
     private final MatchMapper matchMapper;
     private final PaymentService paymentService;
     private final PaymentProofRepository paymentProofRepository;
+    private final QrStorageService qrStorageService;
+
 
     public AdminPanelController(MatchService matchService,
                                 FileStorageService fileStorageService,
@@ -60,7 +64,7 @@ public class AdminPanelController {
                                 TeamService teamService,
                                 MatchMapper matchMapper,
                                 PaymentService paymentService,
-                                PaymentProofRepository paymentProofRepository) {
+                                PaymentProofRepository paymentProofRepository, QrStorageService qrStorageService) {
         this.matchService = matchService;
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
@@ -68,6 +72,7 @@ public class AdminPanelController {
         this.matchMapper = matchMapper;
         this.paymentService = paymentService;
         this.paymentProofRepository = paymentProofRepository;
+        this.qrStorageService = qrStorageService;
     }
 
 
@@ -93,7 +98,13 @@ public class AdminPanelController {
 
         if (optionalMatch.isPresent()) {
             Match match = optionalMatch.get();
+            // ---------- Normalizar ruta QR para la vista (Asegura leading slash y /uploads/) ----------
+            // ---------- Normalizar ruta QR para la vista ----------
+
+
+
             model.addAttribute("match", match);
+
 
             // Construir fotoCanchapath (robusto)
             if (match.getFotoCancha() != null
@@ -301,6 +312,17 @@ public class AdminPanelController {
                 countTotalRegistrados, countConfirmadosPorAsistencia, countConfirmadosPorPago,
                 countPagoInmediato, countPagaraDespues, countPagosMarcados, countPendienteConfirmacion,
                 countSinMarcar, percentConfirmed, totalPlayersApp);
+
+
+        // Qr global
+        String qrGlobalPath = qrStorageService.getGlobalQrPath();
+        LocalDateTime qrUpdatedAt = qrStorageService.getGlobalQrUpdatedAt();
+
+        model.addAttribute("qrWebPath", qrGlobalPath);
+        model.addAttribute("qrExists", qrGlobalPath != null && !qrGlobalPath.isBlank());
+        model.addAttribute("qrUpdatedAt", qrUpdatedAt);
+
+
 
         return "admin/adminPanel";
     }

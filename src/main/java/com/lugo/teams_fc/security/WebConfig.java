@@ -12,20 +12,17 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // Obtener la ruta absoluta del directorio 'uploads' en el directorio actual
-        String currentDir = System.getProperty("user.dir");
-        Path uploadDir = Paths.get(currentDir, "uploads");
-        String uploadPath = uploadDir.toFile().getAbsolutePath();
 
-        System.out.println("📁 Configurando recursos estáticos desde: " + uploadPath);
+        String projectDir = System.getProperty("user.dir");
+        Path uploadDir = Paths.get(projectDir, "uploads");
 
-        // Mapear /uploads/** a file:[ruta_absoluta]/uploads/
+        String uploadPath = uploadDir.toAbsolutePath().toString();
+
+        System.out.println("📁 Sirviendo uploads desde: " + uploadPath);
+
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations("file:" + uploadPath + "/")
-                .addResourceLocations("/uploads/qr/**");
+                .addResourceLocations("file:" + uploadPath + "/");
 
-
-        // También servir recursos desde classpath por si acaso
         registry.addResourceHandler("/static/**")
                 .addResourceLocations("classpath:/static/");
     }
