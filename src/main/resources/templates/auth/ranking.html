@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="fragments/layout :: layout('Ranking de Cracks — Teams FC', ~{::section})">
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+
+
 <head>
     <title>Ranking de Cracks — Teams FC</title>
 </head>
@@ -63,36 +65,48 @@
                     <th style="width:70px">#</th>
                     <th>Jugador</th>
                     <th class="text-center">Goles</th>
-                    <th class="text-center">Asist.</th>
-                    <th class="text-center">Part.</th>
+                    <th class="text-center">Asistencias</th>
+                    <th class="text-center">Participaciones</th>
                     <th>Posición</th>
                     <th class="text-center">Puntaje</th>
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="p, iter : ${rank}">
-                    <td>
-                        <div th:classappend="${rankingHelper.getColorClassForIndex(iter.index)}">
+                <tr th:each="p, iter : ${rank}"
+                    th:if="${iter.index < 5}">
+
+                <td>
+                        <div th:classappend="${rankingHelper != null ? rankingHelper.getColorClassForIndex(iter.index) : ''}">
                             <div><strong th:text="${iter.index + 1}">1</strong></div>
-                            <div th:utext="${rankingHelper.getMedalEmoji(iter.index)}"></div>
+                            <div th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"></div>
                         </div>
                     </td>
                     <td>
                         <div class="d-flex align-items-center">
-                            <img class="rounded-circle me-2" style="width:48px;height:48px;object-fit:cover;"
-                                 th:src="${p.photo != null} ? @{/uploads/{file}(file=${p.photo})} : @{/images/default-avatar.png}"
+                            <img th:if="${p.photo != null && !#strings.isEmpty(p.photo)}"
+                                 th:src="@{/uploads/{file}(file=${p.photo})}"
+                                 class="rounded-circle me-2"
+                                 style="width:48px;height:48px;object-fit:cover;"
                                  th:alt="${p.userName}" />
+
+                            <img th:unless="${p.photo != null && !#strings.isEmpty(p.photo)}"
+                                 th:src="@{/images/messi2.jpg}"
+                                 class="rounded-circle me-2"
+                                 style="width:48px;height:48px;object-fit:cover;"
+                                 th:alt="${p.userName}" />
+
+
                             <div>
                                 <div class="fw-bold" th:text="${p.userName}">usuario</div>
-                                <div class="text-muted small" th:text="${p.posicionFrecuente}">Posición</div>
+                                <div class="text-muted small" th:text="${p.posicionFrecuente != null ? p.posicionFrecuente.name() : 'N/A'}">Posición</div>
                             </div>
                         </div>
                     </td>
-                    <td class="text-center" th:text="${p.totalGoles}">0</td>
-                    <td class="text-center" th:text="${p.totalAsistencias}">0</td>
-                    <td class="text-center" th:text="${p.totalParticipaciones}">0</td>
-                    <td th:text="${p.posicionFrecuente}">N/A</td>
-                    <td class="text-center" th:text="${p.puntaje}">0</td>
+                    <td class="text-center" th:text="${p.totalGoles ?: 0}">0</td>
+                    <td class="text-center" th:text="${p.totalAsistencias ?: 0}">0</td>
+                    <td class="text-center" th:text="${p.totalParticipaciones ?: 0}">0</td>
+                    <td th:text="${p.posicionFrecuente != null ? p.posicionFrecuente.name() : 'N/A'}">N/A</td>
+                    <td class="text-center" th:text="${p.puntaje ?: 0}">0</td>
                 </tr>
                 </tbody>
             </table>
@@ -104,27 +118,49 @@
         <div th:if="${!#lists.isEmpty(goleadores)}" class="table-responsive mb-4">
             <table class="table table-sm align-middle">
                 <thead class="table-light">
-                <tr><th>#</th><th>Jugador</th><th class="text-center">Goles</th><th class="text-center">Asist.</th></tr>
+                <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Jugador</th>
+                    <th class="text-center">Goles</th>
+                    <th class="text-center">Asistencias</th>
+                    <th class="text-center">Participaciones</th>
+                </tr>
                 </thead>
+
+
                 <tbody>
                 <tr th:each="p, iter : ${goleadores}">
                     <td>
-                        <div th:classappend="${rankingHelper.getColorClassForIndex(iter.index)}">
+                        <div th:classappend="${rankingHelper != null ? rankingHelper.getColorClassForIndex(iter.index) : ''}">
                             <span th:text="${iter.index + 1}">1</span>
-                            <span th:utext="${rankingHelper.getMedalEmoji(iter.index)}"></span>
+                            <span th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"></span>
                         </div>
                     </td>
                     <td class="d-flex align-items-center">
-                        <img class="rounded-circle me-2" style="width:36px;height:36px;object-fit:cover;"
-                             th:src="${p.photo != null} ? @{/uploads/{file}(file=${p.photo})} : @{/images/default-avatar.png}"
+                        <img th:if="${p.photo != null && !#strings.isEmpty(p.photo)}"
+                             th:src="@{/uploads/{file}(file=${p.photo})}"
+                             class="rounded-circle me-2"
+                             style="width:48px;height:48px;object-fit:cover;"
                              th:alt="${p.userName}" />
+
+                        <img th:unless="${p.photo != null && !#strings.isEmpty(p.photo)}"
+                             th:src="@{/images/cristiano.jpg}"
+                             class="rounded-circle me-2"
+                             style="width:48px;height:48px;object-fit:cover;"
+                             th:alt="${p.userName}" />
+
+
+
+
                         <div>
                             <div th:text="${p.userName}">usuario</div>
-                            <div class="text-muted small" th:text="${p.posicionFrecuente}">Pos</div>
+                            <div class="text-muted small" th:text="${p.posicionFrecuente != null ? p.posicionFrecuente.name() : 'N/A'}">Pos</div>
                         </div>
                     </td>
-                    <td class="text-center" th:text="${p.totalGoles}">0</td>
-                    <td class="text-center" th:text="${p.totalAsistencias}">0</td>
+                    <td class="text-center" th:text="${p.totalParticipaciones ?: 0}">0</td>
+                    <td class="text-center" th:text="${p.totalGoles ?: 0}">0</td>
+                    <td class="text-center" th:text="${p.totalAsistencias ?: 0}">0</td>
                 </tr>
                 </tbody>
             </table>
@@ -136,27 +172,46 @@
         <div th:if="${!#lists.isEmpty(asistidores)}" class="table-responsive mb-4">
             <table class="table table-sm align-middle">
                 <thead class="table-light">
-                <tr><th>#</th><th>Jugador</th><th class="text-center">Asistencias</th><th class="text-center">Goles</th></tr>
+                <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Jugador</th>
+                    <th class="text-center">Asistencias</th>
+                    <th class="text-center">Goles</th>
+                    <th class="text-center">Participaciones</th>
+                </tr>
                 </thead>
+
                 <tbody>
                 <tr th:each="p, iter : ${asistidores}">
                     <td>
-                        <div th:classappend="${rankingHelper.getColorClassForIndex(iter.index)}">
+                        <div th:classappend="${rankingHelper != null ? rankingHelper.getColorClassForIndex(iter.index) : ''}">
                             <span th:text="${iter.index + 1}">1</span>
-                            <span th:utext="${rankingHelper.getMedalEmoji(iter.index)}"></span>
+                            <span th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"></span>
                         </div>
                     </td>
                     <td class="d-flex align-items-center">
-                        <img class="rounded-circle me-2" style="width:36px;height:36px;object-fit:cover;"
-                             th:src="${p.photo != null} ? @{/uploads/{file}(file=${p.photo})} : @{/images/default-avatar.png}"
+                        <img th:if="${p.photo != null && !#strings.isEmpty(p.photo)}"
+                             th:src="@{/uploads/{file}(file=${p.photo})}"
+                             class="rounded-circle me-2"
+                             style="width:48px;height:48px;object-fit:cover;"
                              th:alt="${p.userName}" />
+
+                        <img th:unless="${p.photo != null && !#strings.isEmpty(p.photo)}"
+                             th:src="@{/images/jamez.jpg}"
+                             class="rounded-circle me-2"
+                             style="width:48px;height:48px;object-fit:cover;"
+                             th:alt="${p.userName}" />
+
+
                         <div>
                             <div th:text="${p.userName}">usuario</div>
-                            <div class="text-muted small" th:text="${p.posicionFrecuente}">Pos</div>
+                            <div class="text-muted small" th:text="${p.posicionFrecuente != null ? p.posicionFrecuente.name() : 'N/A'}">Pos</div>
                         </div>
                     </td>
-                    <td class="text-center" th:text="${p.totalAsistencias}">0</td>
-                    <td class="text-center" th:text="${p.totalGoles}">0</td>
+                    <td class="text-center" th:text="${p.totalParticipaciones ?: 0}">0</td>
+                    <td class="text-center" th:text="${p.totalAsistencias ?: 0}">0</td>
+                    <td class="text-center" th:text="${p.totalGoles ?: 0}">0</td>
                 </tr>
                 </tbody>
             </table>

@@ -75,10 +75,9 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
         return springDataRepo.countTotalEncuentrosConParticipaciones();
     }
 
-    @Override
-    public List<PlayerRankingDTO> findRankingDTO() {
-        return springDataRepo.findRankingDTO();
-    }
+
+
+
     @Override
     public List<ParticipationPlayer> findAll() {
         return springDataRepo.findAll();

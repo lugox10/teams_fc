@@ -38,27 +38,29 @@ public class PlayerStatsMapper {
     }
 
     public PlayerRankingDTO toRankingDTO(PlayerStats stats) {
-        if (stats == null || stats.getJugador() == null || stats.getJugador().getUserName() == null) {
-            // devolver DTO mínimo en vez de null (reduce chequeos en servicios/vistas)
+        if (stats == null || stats.getJugador() == null) {
             return PlayerRankingDTO.builder()
                     .userName("N/A")
-                    .totalGoles(Optional.ofNullable(stats).map(PlayerStats::getTotalGoles).orElse(0))
-                    .totalAsistencias(Optional.ofNullable(stats).map(PlayerStats::getTotalAsistencias).orElse(0))
-                    .totalParticipaciones(Optional.ofNullable(stats).map(PlayerStats::getTotalParticipaciones).orElse(0))
-                    .posicionFrecuente(Optional.ofNullable(stats).map(PlayerStats::getPosicionMasFrecuente).map(Enum::name).orElse("N/A"))
-                    .puntaje(0)
+                    .totalGoles(0L)
+                    .totalAsistencias(0L)
+                    .totalParticipaciones(0L)
+                    .posicionFrecuente(null)
+                    .puntaje(0L)
                     .build();
         }
 
         return PlayerRankingDTO.builder()
+                .id(stats.getJugador().getId())
                 .userName(stats.getJugador().getUserName())
-                .totalGoles(stats.getTotalGoles())
-                .totalAsistencias(stats.getTotalAsistencias())
-                .totalParticipaciones(stats.getTotalParticipaciones())
-                .posicionFrecuente(stats.getPosicionMasFrecuente() != null ? stats.getPosicionMasFrecuente().name() : "N/A")
-                .puntaje(0) // si querés calcular puntaje aquí, hacelo
+                .photo(stats.getJugador().getPhoto())
+                .totalGoles((long) stats.getTotalGoles())
+                .totalAsistencias((long) stats.getTotalAsistencias())
+                .totalParticipaciones((long) stats.getTotalParticipaciones())
+                .posicionFrecuente(stats.getPosicionMasFrecuente()) // ✅ ENUM
+                .puntaje(0L) // luego lo calculamos bien
                 .build();
     }
+
 
     // helper si querés mostrar "Delantero" en vez de "DELANTERO"
     private String nicePositionName(Enum<?> posicion) {

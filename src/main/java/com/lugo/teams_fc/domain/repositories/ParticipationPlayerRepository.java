@@ -34,7 +34,7 @@ public interface ParticipationPlayerRepository {
     @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p")
     long countTotalEncuentrosConParticipaciones();
 
-    List<PlayerRankingDTO> findRankingDTO();
+
 
     List<ParticipationPlayer> findAll();
 

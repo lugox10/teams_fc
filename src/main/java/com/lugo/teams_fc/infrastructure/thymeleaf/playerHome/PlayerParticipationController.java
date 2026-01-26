@@ -29,8 +29,6 @@ public class PlayerParticipationController {
     private final ParticipationService participationService;
 
 
-
-
     @GetMapping("/estado")
     public String estadoParticipation(@AuthenticationPrincipal UserDetailsImpl user, Model model,
                                       RedirectAttributes redirectAttributes) {

@@ -3,9 +3,10 @@ package com.lugo.teams_fc.application.mapper;
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.RoleType;
+import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-
+@Component
 public class PlayerMapper {
 
     public static PlayerDTO toDTO(Player player) {

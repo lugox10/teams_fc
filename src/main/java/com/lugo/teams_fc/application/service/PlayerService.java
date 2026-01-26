@@ -31,5 +31,5 @@ public interface PlayerService {
     PlayerDTO findByUsername(String username);
 
 
-    List<PlayerRankingDTO> obtenerRankingGeneral ();
+
 }
