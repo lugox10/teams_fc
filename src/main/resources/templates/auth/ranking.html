@@ -1,78 +1,169 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::title}, ~{::content})}">
-
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="fragments/layout :: layout('Ranking de Cracks — Teams FC', ~{::section})">
 <head>
-    <title>Escalafón de Cracks</title>
-
-    <style>
-        .table-bronze {
-            background-color: #cd7f32 !important;
-            color: white;
-        }
-    </style>
+    <title>Ranking de Cracks — Teams FC</title>
 </head>
-
 <body>
-<section th:fragment="content">
-    <div class="container my-5">
+<!-- Fragmento 'section' que será inyectado en el layout -->
+<div th:fragment="section">
+    <div class="container"
+         th:with="rank=${ranking != null ? ranking : T(java.util.Collections).emptyList()},
+                  goleadores=${topGoleadores != null ? topGoleadores : T(java.util.Collections).emptyList()},
+                  asistidores=${topAsistidores != null ? topAsistidores : T(java.util.Collections).emptyList()},
+                  topCount=${top != null ? top : 10}">
 
-        <h2 class="text-center text-warning fw-bold mb-4">
-            🏆 Ranking de Cracks
-        </h2>
-
-        <!-- 🔴 Sección de error, si el backend lo envía -->
-        <div th:if="${rankingError}" class="alert alert-danger text-center">
-            <i class="bi bi-exclamation-triangle-fill"></i>
-            <span th:text="${rankingError}"></span>
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <h1 class="h3 mb-1">Ranking de Cracks</h1>
+                <p class="text-muted mb-0">Top <strong th:text="${topCount}">10</strong> — Goles, asistencias y más</p>
+            </div>
+            <div class="text-end small text-muted">
+                <div>Promedio goles: <strong th:text="${promedioGoles ?: 0.0}">0.0</strong></div>
+                <div>Promedio asistencias: <strong th:text="${promedioAsistencias ?: 0.0}">0.0</strong></div>
+            </div>
         </div>
 
-        <!-- 🟢 Tabla del ranking si hay datos -->
-        <div class="table-responsive shadow rounded" th:if="${ranking != null and !ranking.isEmpty()}">
-            <table class="table table-hover align-middle text-center">
-                <thead class="table-dark">
+        <!-- Cards resumen -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card p-3 h-100">
+                    <h5 class="mb-1">Top por Puntaje</h5>
+                    <p class="text-muted small mb-2">Lista combinada ordenada por puntaje calculado.</p>
+                    <div class="small text-muted" th:text="'Mostrando top ' + ${topCount}">Mostrando top 10</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-3 h-100">
+                    <h5 class="mb-1">Top Goleadores</h5>
+                    <p class="text-muted small mb-2">Máximos anotadores (goles totales).</p>
+                    <div class="small text-muted" th:text="${#lists.size(goleadores)} + ' jugadores listados'">0 jugadores</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-3 h-100">
+                    <h5 class="mb-1">Top Asistidores</h5>
+                    <p class="text-muted small mb-2">Máximos asistentes.</p>
+                    <div class="small text-muted" th:text="${#lists.size(asistidores)} + ' jugadores listados'">0 jugadores</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ranking por puntaje -->
+        <h4 class="mb-3">Ranking por Puntaje</h4>
+
+        <div th:if="${#lists.isEmpty(rank)}" class="alert alert-info">
+            No hay datos para mostrar en el ranking por puntaje.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(rank)}" class="table-responsive mb-4">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
                 <tr>
-                    <th>#</th>
+                    <th style="width:70px">#</th>
                     <th>Jugador</th>
-                    <th><i class="bi bi-soccer text-danger fs-4"></i> Goles</th>
-                    <th><i class="bi bi-hand-thumbs-up text-success fs-4"></i> Asistencias</th>
-                    <th><i class="bi bi-person-check-fill text-primary fs-4"></i> Partidos</th>
-                    <th><i class="bi bi-person-badge-fill text-warning fs-4"></i> Posición</th>
+                    <th class="text-center">Goles</th>
+                    <th class="text-center">Asist.</th>
+                    <th class="text-center">Part.</th>
+                    <th>Posición</th>
+                    <th class="text-center">Puntaje</th>
                 </tr>
                 </thead>
-
                 <tbody>
-                <tr th:each="jugador, iterStat : ${ranking}"
-                    th:class="${@rankingHelper.getColorClassForIndex(iterStat.index)}">
-
+                <tr th:each="p, iter : ${rank}">
                     <td>
-                        <span th:if="${iterStat.index == 0}">🥇</span>
-                        <span th:if="${iterStat.index == 1}">🥈</span>
-                        <span th:if="${iterStat.index == 2}">🥉</span>
-                        <span th:if="${iterStat.index > 2}" th:text="${iterStat.count}">#</span>
+                        <div th:classappend="${rankingHelper.getColorClassForIndex(iter.index)}">
+                            <div><strong th:text="${iter.index + 1}">1</strong></div>
+                            <div th:utext="${rankingHelper.getMedalEmoji(iter.index)}"></div>
+                        </div>
                     </td>
-                    <td th:text="${jugador.userName}">user</td>
-                    <td th:text="${jugador.totalGoles}">0</td>
-                    <td th:text="${jugador.totalAsistencias}">0</td>
-                    <td th:text="${jugador.totalParticipaciones}">0</td>
-                    <td th:text="${jugador.posicionFrecuente}">Sin posición</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img class="rounded-circle me-2" style="width:48px;height:48px;object-fit:cover;"
+                                 th:src="${p.photo != null} ? @{/uploads/{file}(file=${p.photo})} : @{/images/default-avatar.png}"
+                                 th:alt="${p.userName}" />
+                            <div>
+                                <div class="fw-bold" th:text="${p.userName}">usuario</div>
+                                <div class="text-muted small" th:text="${p.posicionFrecuente}">Posición</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-center" th:text="${p.totalGoles}">0</td>
+                    <td class="text-center" th:text="${p.totalAsistencias}">0</td>
+                    <td class="text-center" th:text="${p.totalParticipaciones}">0</td>
+                    <td th:text="${p.posicionFrecuente}">N/A</td>
+                    <td class="text-center" th:text="${p.puntaje}">0</td>
                 </tr>
                 </tbody>
             </table>
         </div>
 
-        <!-- 🔸 Mensaje si no hay jugadores con estadísticas aún -->
-        <div th:if="${ranking != null and ranking.isEmpty()}" class="text-center alert alert-info">
-            Aún no hay jugadores con participaciones registradas. ¡Sé el primero en destacarte!
+        <!-- Top goleadores -->
+        <h4 class="mb-3">Top Goleadores</h4>
+        <div th:if="${#lists.isEmpty(goleadores)}" class="alert alert-secondary">No hay goleadores registrados aún.</div>
+        <div th:if="${!#lists.isEmpty(goleadores)}" class="table-responsive mb-4">
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                <tr><th>#</th><th>Jugador</th><th class="text-center">Goles</th><th class="text-center">Asist.</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p, iter : ${goleadores}">
+                    <td>
+                        <div th:classappend="${rankingHelper.getColorClassForIndex(iter.index)}">
+                            <span th:text="${iter.index + 1}">1</span>
+                            <span th:utext="${rankingHelper.getMedalEmoji(iter.index)}"></span>
+                        </div>
+                    </td>
+                    <td class="d-flex align-items-center">
+                        <img class="rounded-circle me-2" style="width:36px;height:36px;object-fit:cover;"
+                             th:src="${p.photo != null} ? @{/uploads/{file}(file=${p.photo})} : @{/images/default-avatar.png}"
+                             th:alt="${p.userName}" />
+                        <div>
+                            <div th:text="${p.userName}">usuario</div>
+                            <div class="text-muted small" th:text="${p.posicionFrecuente}">Pos</div>
+                        </div>
+                    </td>
+                    <td class="text-center" th:text="${p.totalGoles}">0</td>
+                    <td class="text-center" th:text="${p.totalAsistencias}">0</td>
+                </tr>
+                </tbody>
+            </table>
         </div>
 
-        <div class="text-center mt-4">
-            <a th:href="@{/}" class="btn btn-outline-primary">
-                <i class="bi bi-arrow-left-circle-fill"></i> Volver al inicio
-            </a>
+        <!-- Top asistidores -->
+        <h4 class="mb-3">Top Asistidores</h4>
+        <div th:if="${#lists.isEmpty(asistidores)}" class="alert alert-secondary">No hay asistidores registrados aún.</div>
+        <div th:if="${!#lists.isEmpty(asistidores)}" class="table-responsive mb-4">
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                <tr><th>#</th><th>Jugador</th><th class="text-center">Asistencias</th><th class="text-center">Goles</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p, iter : ${asistidores}">
+                    <td>
+                        <div th:classappend="${rankingHelper.getColorClassForIndex(iter.index)}">
+                            <span th:text="${iter.index + 1}">1</span>
+                            <span th:utext="${rankingHelper.getMedalEmoji(iter.index)}"></span>
+                        </div>
+                    </td>
+                    <td class="d-flex align-items-center">
+                        <img class="rounded-circle me-2" style="width:36px;height:36px;object-fit:cover;"
+                             th:src="${p.photo != null} ? @{/uploads/{file}(file=${p.photo})} : @{/images/default-avatar.png}"
+                             th:alt="${p.userName}" />
+                        <div>
+                            <div th:text="${p.userName}">usuario</div>
+                            <div class="text-muted small" th:text="${p.posicionFrecuente}">Pos</div>
+                        </div>
+                    </td>
+                    <td class="text-center" th:text="${p.totalAsistencias}">0</td>
+                    <td class="text-center" th:text="${p.totalGoles}">0</td>
+                </tr>
+                </tbody>
+            </table>
         </div>
 
+        <div class="small text-muted">Nota: Las fotos se cargan desde <code>/uploads/{file}</code>. Si no existen, se usa imagen por defecto.</div>
     </div>
-</section>
+</div>
 </body>
 </html>

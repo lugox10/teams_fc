@@ -27,18 +27,23 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     long countTotalEncuentrosConParticipaciones();
 
     @Query("""
-        SELECT new com.lugo.teams_fc.application.dto.PlayerRankingDTO(
-            j.userName,
-            SUM(pp.asistencias),
-            SUM(pp.golesMarcados),
-            COUNT(pp)
-        )
-        FROM ParticipationPlayer pp
-        JOIN pp.jugador j
-        GROUP BY j.userName
-        ORDER BY SUM(pp.golesMarcados) DESC
-    """)
+    SELECT new com.lugo.teams_fc.application.dto.PlayerRankingDTO(
+        j.userName,
+        COALESCE(SUM(pp.asistencias), 0),
+        COALESCE(SUM(pp.golesMarcados), 0),
+        COALESCE(COUNT(pp), 0),
+        e.posicionMasFrecuente,
+        COALESCE((SUM(pp.golesMarcados) * 4 + SUM(pp.asistencias) * 3), 0)
+    )
+    FROM ParticipationPlayer pp
+    JOIN pp.jugador j
+    LEFT JOIN PlayerStats e WITH e.jugador = j
+    GROUP BY j.id, j.userName, e.posicionMasFrecuente
+    ORDER BY (COALESCE(SUM(pp.golesMarcados),0) * 4 + COALESCE(SUM(pp.asistencias),0) * 3) DESC
+""")
     List<PlayerRankingDTO> findRankingDTO();
+
+
 
     Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdAndCanceladaFalse(Long jugadorId, Long encuentroId);
 

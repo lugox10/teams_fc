@@ -1,37 +1,39 @@
 package com.lugo.teams_fc.application.dto;
 
+import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Schema(description = "DTO para rankings de jugadores")
+@Schema(description = "Ranking de jugadores con estadísticas clave")
 public class PlayerRankingDTO {
-
-    @Schema(description = "Username del jugador", example = "iniesta8")
+    private Long id;
     private String userName;
+    private Long totalGoles;
+    private Long totalAsistencias;
+    private Long totalParticipaciones;
+    private int vecesEnPosicionFrecuente;
+    private PlayingPosition posicionFrecuente;
+    // dentro de PlayerRankingDTO
+    private Long puntaje; // agrega este campo
 
-    @Schema(description = "Total de asistencias", example = "9")
-    private int totalAsistencias;
-
-    @Schema(description = "Total de goles", example = "3")
-    private int totalGoles;
-
-    @Schema(description = "Total de participaciones", example = "11")
-    private int totalParticipaciones;
-
-    @Schema(description = "Posición más jugada", example = "Delantero")
-    private String posicionFrecuente;
-
-
-    public PlayerRankingDTO(String userName, Long totalAsistencias, Long totalGoles, Long totalParticipaciones) {
+    // Constructor requerido por la JPQL
+    public PlayerRankingDTO(String userName,
+                            Long totalAsistencias,
+                            Long totalGoles,
+                            Long totalParticipaciones,
+                            PlayingPosition posicionFrecuente,
+                            Long puntaje) {
         this.userName = userName;
-        this.totalAsistencias = totalAsistencias != null ? totalAsistencias.intValue() : 0;
-        this.totalGoles = totalGoles != null ? totalGoles.intValue() : 0;
-        this.totalParticipaciones = totalParticipaciones != null ? totalParticipaciones.intValue() : 0;
+        this.totalAsistencias = totalAsistencias;
+        this.totalGoles = totalGoles;
+        this.totalParticipaciones = totalParticipaciones;
+        this.posicionFrecuente = posicionFrecuente;
+        this.puntaje = puntaje;
+
     }
 
 }

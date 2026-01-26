@@ -5,26 +5,62 @@ import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class PlayerRankingMapper {
 
-    public static List<PlayerRankingDTO> mapToRankingDTO (List<ParticipationPlayer> participaciones) {
-        Map<String, List<ParticipationPlayer>> agrupadasPorJugador = participaciones.stream ().filter (pp -> pp.getJugador () != null && pp.getJugador ().getUserName () != null).collect (Collectors.groupingBy (pp -> pp.getJugador ().getUserName ()));
+    public static List<PlayerRankingDTO> mapToRankingDTO(List<ParticipationPlayer> participaciones) {
+        if (participaciones == null || participaciones.isEmpty()) {
+            return Collections.emptyList();
+        }
 
-        return agrupadasPorJugador.entrySet ().stream ().map (entry -> {
-            String username = entry.getKey ();
-            List<ParticipationPlayer> lista = entry.getValue ();
+        Map<String, List<ParticipationPlayer>> agrupadasPorJugador = participaciones.stream()
+                .filter(pp -> pp.getJugador() != null && pp.getJugador().getUserName() != null)
+                .collect(Collectors.groupingBy(pp -> pp.getJugador().getUserName()));
 
-            int totalGoles = lista.stream ().mapToInt (pp -> pp.getGolesMarcados () != null ? pp.getGolesMarcados () : 0).sum ();
-            int totalAsistencias = lista.stream ().mapToInt (pp -> pp.getAsistencias () != null ? pp.getAsistencias () : 0).sum ();
-            int totalParticipaciones = lista.size ();
+        List<PlayerRankingDTO> ranking = agrupadasPorJugador.entrySet().stream().map(entry -> {
+            String username = entry.getKey();
+            List<ParticipationPlayer> lista = entry.getValue();
 
-            String posicionFrecuente = lista.stream ().map (ParticipationPlayer :: getPosicionDeJuego).filter (Objects :: nonNull).collect (Collectors.groupingBy (pos -> pos, Collectors.counting ())).entrySet ().stream ().max (Map.Entry.comparingByValue ()).map (e -> e.getKey ().name ()).orElse ("Sin posición");
+            int totalGoles = lista.stream()
+                    .mapToInt(pp -> Optional.ofNullable(pp.getGolesMarcados()).orElse(0))
+                    .sum();
 
-            return PlayerRankingDTO.builder ().userName (username).totalGoles (totalGoles).totalAsistencias (totalAsistencias).totalParticipaciones (totalParticipaciones).posicionFrecuente (posicionFrecuente).build ();
-        }).toList ();
+            int totalAsistencias = lista.stream()
+                    .mapToInt(pp -> Optional.ofNullable(pp.getAsistencias()).orElse(0))
+                    .sum();
+
+            int totalParticipaciones = lista.size();
+
+            String posicionFrecuente = lista.stream()
+                    .map(ParticipationPlayer::getPosicionDeJuego)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.groupingBy(pos -> pos, Collectors.counting()))
+                    .entrySet().stream()
+                    .max(Map.Entry.comparingByValue())
+                    .map(e -> e.getKey().name())
+                    .orElse("N/A");
+
+            int puntaje = totalGoles * 4 + totalAsistencias * 3;
+
+            PlayerRankingDTO dto = PlayerRankingDTO.builder()
+                    .userName(username)
+                    .totalGoles(totalGoles)
+                    .totalAsistencias(totalAsistencias)
+                    .totalParticipaciones(totalParticipaciones)
+                    .posicionFrecuente(posicionFrecuente)
+                    .puntaje(puntaje)
+                    .build();
+
+            return dto;
+        }).collect(Collectors.toList());
+
+        // Ordenar por puntaje descendente
+        List<PlayerRankingDTO> sorted = ranking.stream()
+                .sorted(Comparator.comparingInt((PlayerRankingDTO p) -> Optional.ofNullable(p.getPuntaje()).orElse(0)).reversed())
+                //.limit(10) // descomenta si querés devolver solo top-10 desde el mapper
+                .collect(Collectors.toList());
+
+        return sorted;
     }
 }
-

@@ -26,11 +26,15 @@
         <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
              style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
             <h1 class="display-6 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">5</span></h1>
+
             <p><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${match.ubicacion}">UPB</span></p>
+
             <p><i class="bi bi-calendar-event-fill me-1"></i> <span
                     th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">20/08/2025</span></p>
+
             <p><i class="bi bi-clock-fill me-1"></i> <span
                     th:text="${#temporals.format(match.fecha, 'HH:mm')}">19:51</span></p>
+
             <p><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}">60</span> min</p>
             <p><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">Sintética</span></p>
             <p><i class="bi bi-check-circle-fill text-success me-1"></i> <strong

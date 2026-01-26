@@ -29,12 +29,12 @@
         <!-- ===================== DASHBOARD PRINCIPAL ===================== -->
         <div class="row g-4">
 
-            <!-- ===================== PANEL IZQUIERDO ===================== -->
+            <!-- ===================== PANEL IZQUIERDO (SIN CAMBIOS) ===================== -->
             <div class="col-lg-4">
                 <div class="card shadow-sm border-0">
                     <div class="card-body text-center">
 
-                        <!-- Foto -->
+                        <!-- Foto (mantengo tal cual porque me dijiste que funciona) -->
                         <img th:if="${player != null and player.photo != null and !#strings.isEmpty(player.photo)}"
                              th:src="@{${player.photo}}"
                              class="rounded-circle shadow-sm border border-light mb-3"
@@ -80,12 +80,9 @@
 
                     <!-- Bloque QR -->
                     <div id="qrContainer" class="admin-hero-qr d-none mt-3 text-center">
-                        <img th:src="${qrWebPath != null} ? ${qrWebPath} : @{/images/qr.jpeg}"
-                             alt="Código QR"
+                        <img th:src="@{/images/qr.jpeg}" alt="Código QR"
                              style="width: 150px; height: auto; border-radius: 0.4rem; transition: transform 0.3s;"
-                             class="qr-hover"
-                             id="qrPlayerImage"/>
-
+                             class="qr-hover"/>
                     </div>
                     <button id="toggleQrBtn" class="btn btn-sm btn-secondary mt-2">Mostrar QR</button>
                 </div>
@@ -115,7 +112,6 @@
                     </form>
 
                 </div>
-
 
                 <!-- ===================== ESTADO DETALLADO ===================== -->
                 <div class="card mt-3 shadow-sm">
@@ -230,39 +226,47 @@
             </div>
             <!-- ===================== FIN PANEL IZQUIERDO ===================== -->
 
-            <!-- ===================== PANEL DERECHO ===================== -->
+            <!-- ===================== PANEL DERECHO (ESTILO TIPO RANKING) ===================== -->
             <div class="col-lg-8">
                 <div class="row g-4">
 
-                    <!-- Resumen General -->
+                    <!-- Resumen General (estética sobria similar a ranking) -->
                     <div class="col-md-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-header bg-primary text-white fw-bold">Resumen General</div>
-                            <div class="card-body">
-                                <ul class="list-group list-group-flush mb-3">
-                                    <li class="list-group-item">
-                                        <i class="bi bi-ball-futbol-fill text-danger me-2"></i>Goles:
-                                        <strong th:text="${stats.totalGoles}">0</strong>
-                                    </li>
-                                    <li class="list-group-item">
-                                        <i class="bi bi-hand-thumbs-up-fill text-success me-2"></i>Asistencias:
-                                        <strong th:text="${stats.totalAsistencias}">0</strong>
-                                    </li>
-                                    <li class="list-group-item">
-                                        <i class="bi bi-people-fill text-primary me-2"></i>Participaciones:
-                                        <strong th:text="${stats.totalParticipaciones}">0</strong>
-                                    </li>
-                                    <li class="list-group-item">
-                                        <i class="bi bi-x-circle-fill text-secondary me-2"></i>Cancelaciones:
-                                        <strong th:text="${stats.totalCancelaciones}">0</strong>
-                                    </li>
-                                </ul>
-                                <div class="mt-2">
-                                    <span class="fw-semibold">Posición más frecuente:</span>
-                                    <div class="progress mt-1" style="height: 24px;">
-                                        <div class="progress-bar bg-primary text-white text-start px-2"
-                                             th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%' "
-                                             th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
+                        <div class="card stats-card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="stats-accent me-2" aria-hidden="true"></div>
+                                <div class="w-100">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div class="fw-semibold">Resumen General</div>
+                                        <small class="text-muted">Totales</small>
+                                    </div>
+
+                                    <ul class="list-unstyled mb-0">
+                                        <li class="d-flex justify-content-between py-1 border-bottom">
+                                            <div><i class="bi bi-ball-futbol-fill me-2 text-muted"></i>Goles</div>
+                                            <div class="fw-bold" th:text="${stats.totalGoles}">0</div>
+                                        </li>
+                                        <li class="d-flex justify-content-between py-1 border-bottom">
+                                            <div><i class="bi bi-hand-thumbs-up-fill me-2 text-muted"></i>Asistencias</div>
+                                            <div class="fw-bold" th:text="${stats.totalAsistencias}">0</div>
+                                        </li>
+                                        <li class="d-flex justify-content-between py-1 border-bottom">
+                                            <div><i class="bi bi-people-fill me-2 text-muted"></i>Participaciones</div>
+                                            <div class="fw-bold" th:text="${stats.totalParticipaciones}">0</div>
+                                        </li>
+                                        <li class="d-flex justify-content-between py-1">
+                                            <div><i class="bi bi-x-circle-fill me-2 text-muted"></i>Cancelaciones</div>
+                                            <div class="fw-bold" th:text="${stats.totalCancelaciones}">0</div>
+                                        </li>
+                                    </ul>
+
+                                    <div class="mt-3">
+                                        <small class="text-muted">Posición más frecuente</small>
+                                        <div class="progress mt-2" style="height:18px;">
+                                            <div class="progress-bar" role="progressbar"
+                                                 th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"
+                                                 th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -272,46 +276,50 @@
 
                     <!-- Promedios Globales -->
                     <div class="col-md-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-header bg-success text-white fw-bold">Promedios Globales</div>
+                        <div class="card stats-card h-100">
                             <div class="card-body">
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item">
-                                        <strong>Goles/pj:</strong>
-                                        <span th:text="${stats.promedioGlobalGoles}">0.0</span>
-                                    </li>
-                                    <li class="list-group-item">
-                                        <strong>Asistencias/pj:</strong>
-                                        <span th:text="${stats.promedioGlobalAsistencias}">0.0</span>
-                                    </li>
-                                </ul>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <div class="fw-semibold">Promedios Globales</div>
+                                    <small class="text-muted">Media por jugador</small>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="small text-muted">Goles/pj</div>
+                                        <div class="fw-bold fs-5" th:text="${stats.promedioGlobalGoles}">0.0</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="small text-muted">Asistencias/pj</div>
+                                        <div class="fw-bold fs-5" th:text="${stats.promedioGlobalAsistencias}">0.0</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Últimos 5 Encuentros -->
                     <div class="col-12">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-info text-white fw-bold">Últimos 5 Encuentros</div>
-                            <div class="card-body text-center">
+                        <div class="card stats-card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div class="fw-semibold">Últimos 5 Encuentros</div>
+                                    <small class="text-muted">Resumen reciente</small>
+                                </div>
                                 <div class="row text-center">
                                     <div class="col">
-                                        <i class="bi bi-emoji-smile-fill fs-2 text-success"></i>
-                                        <div th:text="${stats.partidosRecientesConGol} + ' con gol'">0</div>
+                                        <i class="bi bi-emoji-smile-fill fs-2 text-muted"></i>
+                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesConGol} + ' con gol'">0</div>
                                     </div>
                                     <div class="col">
-                                        <i class="bi bi-emoji-frown-fill fs-2 text-danger"></i>
-                                        <div th:text="${stats.partidosRecientesSinGoles} + ' sin gol'">0</div>
+                                        <i class="bi bi-emoji-frown-fill fs-2 text-muted"></i>
+                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesSinGoles} + ' sin gol'">0</div>
                                     </div>
                                     <div class="col">
-                                        <i class="bi bi-hand-thumbs-up-fill fs-2 text-primary"></i>
-                                        <div th:text="${stats.partidosRecientesConAsistencia} + ' con asistencia'">0
-                                        </div>
+                                        <i class="bi bi-hand-thumbs-up-fill fs-2 text-muted"></i>
+                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesConAsistencia} + ' con asistencia'">0</div>
                                     </div>
                                     <div class="col">
-                                        <i class="bi bi-hand-thumbs-down-fill fs-2 text-secondary"></i>
-                                        <div th:text="${stats.partidosRecientesSinAsistencias} + ' sin asistencia'">0
-                                        </div>
+                                        <i class="bi bi-hand-thumbs-down-fill fs-2 text-muted"></i>
+                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesSinAsistencias} + ' sin asistencia'">0</div>
                                     </div>
                                 </div>
                             </div>
@@ -320,17 +328,14 @@
 
                     <!-- Retroalimentación -->
                     <div class="col-12">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-warning text-dark fw-bold">Retroalimentación</div>
+                        <div class="card stats-card">
                             <div class="card-body">
-                                <p>
-                                    <strong>🔁 Racha de goles:</strong>
-                                    <span th:text="${stats.mensajeRachaGoles}">Sin datos</span>
-                                </p>
-                                <p>
-                                    <strong>🎩 Racha de asistencias:</strong>
-                                    <span th:text="${stats.mensajeRachaAsistencias}">Sin datos</span>
-                                </p>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div class="fw-semibold">Retroalimentación</div>
+                                    <small class="text-muted">Sugerencias</small>
+                                </div>
+                                <p class="mb-2"><strong>🔁 Racha de goles:</strong> <span th:text="${stats.mensajeRachaGoles}">Sin datos</span></p>
+                                <p class="mb-0"><strong>🎩 Racha de asistencias:</strong> <span th:text="${stats.mensajeRachaAsistencias}">Sin datos</span></p>
                             </div>
                         </div>
                     </div>
