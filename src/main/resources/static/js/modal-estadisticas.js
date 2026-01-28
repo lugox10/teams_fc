@@ -1,24 +1,38 @@
-// /js/modal-estadisticas.js
-document.addEventListener("DOMContentLoaded", function () {
-    const btnAbrirModal = document.getElementById("btnConfirmarCerrar");
-    const modalConfirmacion = new bootstrap.Modal(document.getElementById("modalConfirmarCerrar"));
-    const btnConfirmar = document.getElementById("confirmarCerrarEncuentro");
-    const form = document.getElementById("form-estadisticas");
+<script>
+document.addEventListener("DOMContentLoaded", () => {
 
-    // Paso 1: Abrir modal de confirmación
-    btnAbrirModal?.addEventListener("click", () => {
-        modalConfirmacion.show();
-    });
+  const btn = document.getElementById("btnGuardarParcial");
+  const form = document.getElementById("form-estadisticas");
 
-    // Paso 2: Confirmar cierre y submit con campo oculto
-    btnConfirmar?.addEventListener("click", () => {
-        // Agregamos el campo oculto con el valor que esperás en el controller
-        const inputAccion = document.createElement("input");
-        inputAccion.type = "hidden";
-        inputAccion.name = "accion";
-        inputAccion.value = "guardarYcerrar";
-        form.appendChild(inputAccion);
+  if (!btn || !form) {
+    console.error("❌ Botón o formulario no encontrado");
+    return;
+  }
 
-        form.submit();
-    });
+  btn.addEventListener("click", async () => {
+    console.log("🟢 click detectado");
+
+    const data = new FormData(form);
+    data.set("accion", "guardar");
+
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        body: data,
+        headers: {
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      });
+
+      if (!res.ok) throw new Error("Error HTTP");
+
+      console.log("✅ guardado OK");
+      mostrarToast("✅ Estadísticas guardadas", "info");
+
+    } catch (e) {
+      console.error(e);
+      mostrarToast("❌ Error al guardar", "danger");
+    }
+  });
 });
+</script>

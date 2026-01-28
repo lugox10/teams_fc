@@ -45,5 +45,10 @@ public interface MatchService {
 
     @Transactional(readOnly = true)
     MatchStatsDTO calcularEstadisticas(Long matchId);
+
+    @Transactional(readOnly = true)
+    List<MatchResumenDTO> obtenerEncuentrosEntreFechasConParticipaciones(LocalDate desde, LocalDate hasta);
+
+
 }
 

@@ -40,17 +40,27 @@ public class PlayerParticipationController {
     }
 
     @GetMapping("/confirmar")
-    public String confirmarForm(Model model, RedirectAttributes redirectAttributes) {
-        if (redirectIfNoMatch(redirectAttributes) != null) return redirectIfNoMatch(redirectAttributes);
+    public String confirmarForm(Model model,
+                                RedirectAttributes redirectAttributes,
+                                @AuthenticationPrincipal UserDetailsImpl user) {
+
+        if (redirectIfNoMatch(redirectAttributes) != null)
+            return redirectIfNoMatch(redirectAttributes);
 
         List<PositionDisponibilidadDTO> posicionesDisponibles =
                 participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
 
+        boolean yaConfirmado =
+                participationService.obtenerEstadoDetalladoParticipacion(user.getUsername())
+                        .isConfirmado();
+
         model.addAttribute("participacion", new ParticipationConfirmationDTO());
         model.addAttribute("posicionesDisponibles", posicionesDisponibles);
+        model.addAttribute("yaConfirmado", yaConfirmado);
 
         return "player/confirmar-participacion";
     }
+
 
     @PostMapping("/confirmar")
     public String procesarConfirmacion(

@@ -63,6 +63,11 @@ public class JpaMatchRepository implements MatchRepository {
         return false;
     }
 
+    @Override
+    public List<Match> findBetweenDatesWithParticipations(LocalDate desde, LocalDate hasta) {
+        return springDataRepo.findBetweenDatesWithParticipations(desde, hasta);
+    }
+
 
     @Override
     public List<Match> findAll() {

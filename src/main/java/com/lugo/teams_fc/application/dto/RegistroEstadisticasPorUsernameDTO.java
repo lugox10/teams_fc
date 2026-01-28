@@ -13,10 +13,10 @@ public class RegistroEstadisticasPorUsernameDTO {
     private String userName;
 
     @Min(value = 0, message = "Los goles no pueden ser negativos")
-    private int goles;
+    private Integer goles;
 
     @Min(value = 0, message = "Las asistencias no pueden ser negativas")
-    private int asistencias;
+    private Integer asistencias;
 
     public RegistroEstadisticasPorUsernameDTO() {}
 

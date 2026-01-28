@@ -30,4 +30,21 @@ public interface DataMatchRepository extends JpaRepository<Match, Long> {
 
     List<Match> findAll ();
 
+    @Query("""
+    select distinct m from Match m
+    left join fetch m.equipoA
+    left join fetch m.equipoB
+    left join fetch m.participaciones p
+    left join fetch p.jugador
+    where m.fecha between :desde and :hasta
+    order by m.fecha asc
+""")
+    List<Match> findBetweenDatesWithParticipations(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
+
+
+
+
 }

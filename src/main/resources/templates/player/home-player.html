@@ -111,9 +111,14 @@
                         <div th:if="${matchPayment != null and matchPayment.matchId != -1}" class="w-100">
                             <!-- badges solo si el usuario marcó algo -->
                             <div th:if="${miPago != null and (miPago.pagoInmediato or miPago.pagaraDespues)}" class="mb-2 text-center">
-                                <span th:if="${miPago.pagoInmediato and miPago.confirmadoPorAdmin}" class="badge bg-success me-1">💳 confirmar la jugada y la posicion antes de pagar</span>
-                                <span th:if="${miPago.pagoInmediato and not miPago.confirmadoPorAdmin}" class="badge bg-info text-dark me-1">💳 Pago Confirmado (pendiente por verificacion de admin)</span>
-                                <span th:if="${miPago.pagaraDespues}" class="badge bg-warning text-dark">⏳ Pagare después estoy sin plata</span>
+                                <span th:if="${miPago.pagoInmediato and miPago.confirmadoPorAdmin}"
+                                      class="badge bg-success me-1">
+                                    💳 confirmar la jugada y la posicion antes de pagar</span>
+                                <span th:if="${miPago.pagoInmediato and not miPago.confirmadoPorAdmin}"
+                                      class="badge bg-info text-dark me-1">
+                                    💳 Pago Confirmado (pendiente por verificacion de admin)</span>
+                                <span th:if="${miPago.pagaraDespues}" class="badge bg-warning text-dark">
+                                    ⏳ Pagare después estoy sin plata</span>
                             </div>
 
                             <!-- botones siempre visibles para acción rápida -->
@@ -122,14 +127,18 @@
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="true"/>
                                     <input type="hidden" name="pagaraDespues" value="false"/>
-                                    <button type="submit" class="btn btn-primary btn-lg">💳 Ya Confirme mi Puesto y ya Pague la Cancha, No me para nadie</button>
+                                    <button type="submit"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            title="primero debes confirmar tu participacion y despues pagar via qr"
+                                            class="btn btn-primary btn-lg">💳 Ya Pague via transferencia</button>
                                 </form>
 
                                 <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="false"/>
                                     <input type="hidden" name="pagaraDespues" value="true"/>
-                                    <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagar después</button>
+                                    <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagare después</button>
                                 </form>
                             </div>
                         </div>
@@ -140,7 +149,11 @@
                                   method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
                                 <input type="hidden" name="username" th:value="${userName}"/>
                                 <input type="file" name="file" accept="image/*" class="form-control form-control-sm" required />
-                                <button type="submit" class="btn btn-outline-secondary btn-sm">📸 Enviar</button>
+                                <button type="submit"
+                                        data-bs-toggle="tooltip"
+                                        data-bs-placement="top"
+                                        title="enviar imagen de pago "
+                                        class="btn btn-outline-secondary btn-sm">📸 Enviar</button>
                             </form>
                             <small class="text-muted d-block mt-1">Sube la foto del comprobante tras pagar con el QR.</small>
                         </div>

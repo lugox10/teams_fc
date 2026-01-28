@@ -25,4 +25,7 @@ public class JugadorParaRegistroDTO {
 
     @Schema(description = "Posición de juego")
     private PlayingPosition posicionDeJuego;
+
+    private Integer goles;
+    private Integer asistencias;
 }

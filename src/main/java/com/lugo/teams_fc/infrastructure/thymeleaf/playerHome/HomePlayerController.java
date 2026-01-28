@@ -174,6 +174,10 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             model.addAttribute("qrWebPath", qrGlobalPath);
             model.addAttribute("qrUpdatedAt", qrUpdatedAt);
 
+            boolean yaConfirmado =
+                    participationService.obtenerEstadoDetalladoParticipacion(user.getUsername())
+                            .isConfirmado();
+            model.addAttribute("yaConfirmado", yaConfirmado);
             return "player/home-player";
         }
 

@@ -19,10 +19,12 @@ import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageServ
 import com.lugo.teams_fc.domain.model.PaymentProofEntity;
 import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
 import com.lugo.teams_fc.security.UserDetailsImpl;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -288,6 +290,8 @@ public class AdminPanelController {
         }
 
         // PASAR AL MODEL (nombres esperados por la vista)
+
+
         model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
         model.addAttribute("countTotalRegistrados", countTotalRegistrados);
         model.addAttribute("countConfirmadosPorAsistencia", countConfirmadosPorAsistencia);
@@ -685,28 +689,38 @@ public class AdminPanelController {
         }
     }
 
-
-
     @PostMapping("/procesar-estadisticas")
     public String procesarEstadisticas(
             @ModelAttribute EncuentroCierreDTO cierreDTO,
             @RequestParam String accion,
             RedirectAttributes redirectAttributes
     ) {
-        if ("cerrar".equals(accion)) {      // <-- coincidir con el name/value del botón
-            matchService.cerrarYRegistrarEstadisticas(cierreDTO.getEncuentroId(), cierreDTO);
-            redirectAttributes.addFlashAttribute("toastMessage", "🏁 Encuentro cerrado con estadísticas registradas.");
-            redirectAttributes.addFlashAttribute("toastType", "success");
-
-        } else {
-            matchService.guardarEstadisticasDelEncuentro(cierreDTO.getEncuentroId(), cierreDTO);
-            redirectAttributes.addFlashAttribute("toastMessage", "✅ Estadísticas guardadas sin cerrar el encuentro.");
-            redirectAttributes.addFlashAttribute("toastType", "info");
-
+        if ("cerrar".equals(accion)) {
+            matchService.cerrarYRegistrarEstadisticas(
+                    cierreDTO.getEncuentroId(), cierreDTO
+            );
+            redirectAttributes.addFlashAttribute(
+                    "toastMessage", "🏁 Encuentro cerrado..."
+            );
+            return "redirect:/web/adminHome/admin/panel";
         }
+
+        // GUARDADO PARCIAL
+        matchService.guardarEstadisticasDelEncuentro(
+                cierreDTO.getEncuentroId(), cierreDTO
+        );
+
+        redirectAttributes.addFlashAttribute(
+                "toastMessage", "✅ Estadísticas guardadas"
+        );
+        redirectAttributes.addFlashAttribute(
+                "reabrirModalEstadisticas", true
+        );
 
         return "redirect:/web/adminHome/admin/panel";
     }
+
+
 
     @GetMapping("/public/encuentros/entre-fechas")
     public String verEncuentrosEntreFechas(

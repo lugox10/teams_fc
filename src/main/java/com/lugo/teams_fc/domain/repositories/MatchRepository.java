@@ -30,4 +30,7 @@ public interface MatchRepository {
     Optional<Match> findCurrentMatch ();
 
     boolean existsById (Long matchId);
+
+    List<Match> findBetweenDatesWithParticipations(LocalDate desde, LocalDate hasta);
+
 }

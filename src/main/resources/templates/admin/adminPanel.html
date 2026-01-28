@@ -490,6 +490,7 @@
                 </div> <!-- if match != null -->
 
             </div> <!-- container my-5 -->
+            <p th:text="${jugadoresParaRegistro.size()}">0</p>
 
             <!-- MODAL ESTADÍSTICAS (recomendado) -->
             <div th:if="${match != null}" class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
@@ -499,6 +500,7 @@
                           class="modal-content"
                           id="form-estadisticas">
                         <input type="hidden" name="encuentroId" th:value="${match.id}"/>
+                        <input type="hidden" name="accion" id="accionHidden">
 
                         <div class="modal-header bg-warning text-dark">
                             <h5 class="modal-title">📝 Registrar Estadísticas del Encuentro</h5>
@@ -513,14 +515,24 @@
                                         <span th:text="${match.equipoA != null ? match.equipoA.nombre : 'Equipo A'}">Equipo A</span>
                                         <span class="badge bg-primary ms-2">A</span>
                                     </label>
-                                    <input type="number" min="0" class="form-control" name="golesEquipoA"/>
+                                    <input type="number"
+                                           min="0"
+                                           class="form-control"
+                                           name="golesEquipoA"
+                                           th:value="${match.golesEquipoA}"/>
+
                                 </div>
                                 <div class="col-md-6">
                                     <label> Goles Marcados
                                         <span th:text="${match.equipoB != null ? match.equipoB.nombre : 'Equipo B'}">Equipo B</span>
                                         <span class="badge bg-success ms-2">B</span>
                                     </label>
-                                    <input type="number" min="0" class="form-control" name="golesEquipoB"/>
+                                    <input type="number"
+                                           min="0"
+                                           class="form-control"
+                                           name="golesEquipoB"
+                                           th:value="${match.golesEquipoB}"/>
+
                                 </div>
                             </div>
 
@@ -567,15 +579,25 @@
                                                     <div class="row g-2 mt-2">
                                                         <div class="col-4">
                                                             <label>Goles</label>
-                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                                            <input type="number"
+                                                                   min="0"
+                                                                   th:name="|estadisticas[${stat.index}].goles|"
+                                                                   class="form-control"
+                                                                   th:value="${jugador.goles != null ? jugador.goles : 0}"/>
+
                                                         </div>
                                                         <div class="col-4">
                                                             <label>Asistencias</label>
-                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                                            <input type="number"
+                                                                   min="0"
+                                                                   th:name="|estadisticas[${stat.index}].asistencias|"
+                                                                   class="form-control"
+                                                                   th:value="${jugador.asistencias != null ? jugador.asistencias : 0}"/>
+
                                                         </div>
-                                                        <div class="col-4 d-flex align-items-end">
+                                                     <!--   <div class="col-4 d-flex align-items-end">
                                                             <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
-                                                        </div>
+                                                        </div> -->
                                                     </div>
                                                 </div>
                                             </div>
@@ -617,15 +639,25 @@
                                                     <div class="row g-2 mt-2">
                                                         <div class="col-4">
                                                             <label>Goles</label>
-                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].goles|" class="form-control" value="0"/>
+                                                            <input type="number"
+                                                                   min="0"
+                                                                   th:name="|estadisticas[${stat.index}].goles|"
+                                                                   class="form-control"
+                                                                   th:value="${jugador.goles != null ? jugador.goles : 0}"/>
+
                                                         </div>
                                                         <div class="col-4">
                                                             <label>Asistencias</label>
-                                                            <input type="number" min="0" th:name="|estadisticas[${stat.index}].asistencias|" class="form-control" value="0"/>
+                                                            <input type="number"
+                                                                   min="0"
+                                                                   th:name="|estadisticas[${stat.index}].asistencias|"
+                                                                   class="form-control"
+                                                                   th:value="${jugador.asistencias != null ? jugador.asistencias : 0}"/>
+
                                                         </div>
-                                                        <div class="col-4 d-flex align-items-end">
-                                                            <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
-                                                        </div>
+                                                        <!--   <div class="col-4 d-flex align-items-end">
+                                                      <input type="text" th:name="|estadisticas[${stat.index}].observacionJugador|" class="form-control" placeholder="Observación (opcional)"/>
+                                                  </div> -->
                                                     </div>
                                                 </div>
                                             </div>
@@ -672,8 +704,27 @@
 
                         <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
                             <div class="d-flex gap-2">
-                                <button type="submit" class="btn btn-success" name="accion" value="guardar">💾 Guardar Estadísticas (sin cerrar)</button>
-                                <button type="submit" class="btn btn-danger" name="accion" value="cerrar">🛑 Sí, cerrar</button>
+                                <button type="submit"
+                                        class="btn btn-success"
+                                        data-bs-toggle="tooltip"
+                                        title="Ir guardando estadísticas parcial"
+                                        onclick="document.getElementById('accionHidden').value='guardar'">
+                                    💾 Guardar Estadísticas
+                                </button>
+
+
+
+                                <button type="submit"
+                                        class="btn btn-danger"
+                                        data-bs-toggle="tooltip"
+                                        title="Cerrar el encuentro definitivamente"
+                                        onclick="document.getElementById('accionHidden').value='cerrar'">
+                                    🛑 Sí, cerrar
+                                </button>
+
+
+
+
                                 <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
                             </div>
                             <a th:href="@{/web/public/encuentro/actual(from='admin')}" class="btn btn-outline-info">📊 Ver Detalle del Encuentro</a>
@@ -681,9 +732,7 @@
                     </form>
                 </div>
             </div>
-            <!-- MODAL: Comprobante de Pago (admin) -->
-            <!-- MODAL: Comprobante de Pago (admin) -->
-            <!-- MODAL: Comprobante de Pago (admin) -->
+
             <!-- MODAL: Comprobante de Pago (admin) - VERSIÓN MEJORADA -->
             <!-- MODAL: Comprobante de Pago (admin) -->
             <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
@@ -761,6 +810,13 @@
 
 
 </section>
+<script th:if="${reabrirModalEstadisticas}">
+    const modal = new bootstrap.Modal(
+        document.getElementById('modalEstadisticas')
+    );
+    modal.show();
+</script>
 
+<script src="/js/modal-estadisticas.js"></script>
 </body>
 </html>

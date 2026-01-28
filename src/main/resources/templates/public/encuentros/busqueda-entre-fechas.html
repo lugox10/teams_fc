@@ -12,14 +12,19 @@
         <h1 class="text-center text-primary mb-4">📅 Buscar Encuentros Entre Fechas</h1>
 
         <!-- Si querés que el formulario apunte a la ruta exacta -->
-        <form method="get" action="#" th:action="@{/web/adminHome/admin/public/encuentros/entre-fechas}" class="row g-3 justify-content-center mb-5">
+        <form method="get"
+              th:action="@{/web/public/encuentros/entre-fechas}"
+              class="row g-3 justify-content-center mb-5">
+
             <div class="col-md-4">
                 <label class="form-label fw-bold">Desde:</label>
-                <input type="date" name="desde" class="form-control" required>
+                <input type="date" name="desde" class="form-control"
+                       th:value="${desde}" required>
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-bold">Hasta:</label>
-                <input type="date" name="hasta" class="form-control" required>
+                <input type="date" name="hasta" class="form-control"
+                       th:value="${hasta}" required>
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-success w-100">Buscar</button>
@@ -53,8 +58,8 @@
                                 &nbsp;<span th:text="${encuentro.equipoB != null ? encuentro.equipoB.nombre : 'Equipo B'}">Equipo B</span>
                             </p>
 
-                            <a th:href="@{'/web/adminHome/admin/public/encuentro/detalle/' + ${encuentro.id}}"
-                               class="btn btn-outline-info">Ver Detalles</a>
+                            <!-- <a th:href="@{'/web/adminHome/admin/public/encuentro/detalle/'
+                            + ${encuentro.id}}" class="btn btn-outline-info">Ver Detalles</a> -->
                         </div>
 
                         <!-- derecha: resumen rápido -->
@@ -73,19 +78,29 @@
 
                             <p class="mb-1">
                                 <small>🏅 Goleador:</small>
-                                <span th:text="${encuentro.estadisticas != null && encuentro.estadisticas.goleadorNombre != null ? encuentro.estadisticas.goleadorNombre : '—'}">—</span>
-                                <span th:if="${encuentro.estadisticas != null && encuentro.estadisticas.goleadorGoles > 0}">
-                                    (<span th:text="${encuentro.estadisticas.goleadorGoles}">0</span>)
-                                </span>
+                                <span th:text="${encuentro.estadisticas != null && encuentro.estadisticas.goleadorNombre != null
+        ? encuentro.estadisticas.goleadorNombre
+        : 'Sin goles'}">
+        Sin goles
+    </span>
+                                <span>
+        (<span th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.goleadorGoles : 0}">0</span>)
+    </span>
                             </p>
+
 
                             <p class="mb-0">
                                 <small>🎯 Asistidor:</small>
-                                <span th:text="${encuentro.estadisticas != null && encuentro.estadisticas.asistidorNombre != null ? encuentro.estadisticas.asistidorNombre : '—'}">—</span>
-                                <span th:if="${encuentro.estadisticas != null && encuentro.estadisticas.asistidorAsistencias > 0}">
-                                    (<span th:text="${encuentro.estadisticas.asistidorAsistencias}">0</span>)
-                                </span>
+                                <span th:text="${encuentro.estadisticas != null && encuentro.estadisticas.asistidorNombre != null
+        ? encuentro.estadisticas.asistidorNombre
+        : 'Sin asistencias'}">
+        Sin asistencias
+    </span>
+                                <span>
+        (<span th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.asistidorAsistencias : 0}">0</span>)
+    </span>
                             </p>
+
                         </div>
                     </div> <!-- row -->
                 </div>

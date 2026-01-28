@@ -74,6 +74,9 @@ public class ParticipationServiceImpl implements ParticipationService {
         Player jugador = validarJugadorExistente(userName);
         Match encuentro = validarEncuentroActivo();
 
+
+
+
         // Solo permitir confirmación si encuentro ACTUAL
         if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No se pueden confirmar participaciones en un encuentro que no está ACTUAL.");
