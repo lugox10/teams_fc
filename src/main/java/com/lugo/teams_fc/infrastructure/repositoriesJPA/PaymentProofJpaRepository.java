@@ -8,10 +8,10 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface PaymentProofJpaRepository extends JpaRepository<PaymentProofEntity, Long> {
+
     Optional<PaymentProofEntity> findByMatchIdAndPlayerIdAndActiveTrue(Long matchId, Long playerId);
 
-
-        Optional<PaymentProofEntity> findFirstByMatchIdAndPlayerIdAndActiveTrue(Long matchId, Long playerId);
+    Optional<PaymentProofEntity> findFirstByMatchIdAndPlayerIdAndActiveTrue(Long matchId, Long playerId);
 
 
 

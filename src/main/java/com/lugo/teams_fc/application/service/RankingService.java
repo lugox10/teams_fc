@@ -8,7 +8,6 @@ public interface RankingService {
     List<PlayerRankingDTO> obtenerRanking(int top);
     List<PlayerRankingDTO> obtenerTopGoleadores(int top);
     List<PlayerRankingDTO> obtenerTopAsistidores(int top);
-    double obtenerPromedioGolesGlobal();
-    double obtenerPromedioAsistenciasGlobal();
+
 
 }

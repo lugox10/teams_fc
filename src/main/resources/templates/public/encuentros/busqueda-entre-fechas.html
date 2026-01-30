@@ -50,13 +50,59 @@
                             <p><strong>Estado:</strong> <span class="badge bg-dark" th:text="${encuentro.estado}">CERRADO</span></p>
 
                             <!-- Resultado: EquipoA nombre + goles - goles + EquipoB nombre -->
-                            <p><strong>Resultado:</strong>
-                                <span th:text="${encuentro.equipoA != null ? encuentro.equipoA.nombre : 'Equipo A'}">Equipo A</span>
+                            <p>
+                                <strong>Resultado:</strong>
+
+                                <!-- Equipo A -->
+                                <span th:text="${encuentro.equipoA != null ? encuentro.equipoA.nombre : 'Equipo A'}">
+        Equipo A
+    </span>
+
+                                <!-- Badge Equipo A -->
+                                <span class="badge bg-success ms-1"
+                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
+                  and encuentro.equipoA != null
+                  and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">
+        Ganó
+    </span>
+
+                                <span class="badge bg-secondary ms-1"
+                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
+                  and encuentro.equipoA != null
+                  and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">
+        Empató
+    </span>
+
+                                <!-- Marcador -->
                                 &nbsp;<strong th:text="${encuentro.golesEquipoA}">0</strong>
                                 &nbsp;-&nbsp;
-                                <strong th:text="${encuentro.golesEquipoB}">0</strong>
-                                &nbsp;<span th:text="${encuentro.equipoB != null ? encuentro.equipoB.nombre : 'Equipo B'}">Equipo B</span>
+                                <strong th:text="${encuentro.golesEquipoB}">0</strong>&nbsp;
+
+                                <!-- Equipo B -->
+                                <span th:text="${encuentro.equipoB != null ? encuentro.equipoB.nombre : 'Equipo B'}">
+        Equipo B
+    </span>
+
+                                <!-- Badge Equipo B -->
+                                <span class="badge bg-success ms-1"
+                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
+                  and encuentro.equipoB != null
+                  and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">
+        Ganó
+    </span>
+
+                                <span class="badge bg-secondary ms-1"
+                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
+                  and encuentro.equipoB != null
+                  and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">
+        Empató
+    </span>
                             </p>
+
+
+
+
+
 
                             <!-- <a th:href="@{'/web/adminHome/admin/public/encuentro/detalle/'
                             + ${encuentro.id}}" class="btn btn-outline-info">Ver Detalles</a> -->

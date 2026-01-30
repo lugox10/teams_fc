@@ -26,10 +26,6 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p")
     long countTotalEncuentrosConParticipaciones();
 
-
-
-
-
     Optional<ParticipationPlayer> findByJugadorIdAndEncuentroIdAndCanceladaFalse(Long jugadorId, Long encuentroId);
 
     List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalse(Long encuentroId);

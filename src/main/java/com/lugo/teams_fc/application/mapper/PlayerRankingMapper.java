@@ -11,29 +11,22 @@ import java.util.stream.Collectors;
 @Component
 public class PlayerRankingMapper {
 
-    public static List<PlayerRankingDTO> mapToRankingDTO(List<ParticipationPlayer> participaciones) {
+    public static List<PlayerRankingDTO> fromParticipations(List<ParticipationPlayer> participaciones) {
+
         if (participaciones == null || participaciones.isEmpty()) {
             return Collections.emptyList();
         }
 
-        Map<Long, List<ParticipationPlayer>> agrupadas = participaciones.stream()
+        Map<Long, List<ParticipationPlayer>> porJugador = participaciones.stream()
                 .filter(pp -> pp.getJugador() != null && pp.getJugador().getId() != null)
                 .collect(Collectors.groupingBy(pp -> pp.getJugador().getId()));
 
-        List<PlayerRankingDTO> ranking = new ArrayList<>();
+        List<PlayerRankingDTO> resultado = new ArrayList<>();
 
-        for (Map.Entry<Long, List<ParticipationPlayer>> e : agrupadas.entrySet()) {
-            Long playerId = e.getKey();
-            List<ParticipationPlayer> lista = e.getValue();
+        for (var entry : porJugador.entrySet()) {
 
-            String username = lista.get(0).getJugador().getUserName();
-            String photo = lista.get(0).getJugador().getPhoto();
-
-            if (photo != null) {
-                photo = photo.replaceFirst("^/uploads/", "");   // quita el prefijo si existe
-                photo = photo.replaceFirst("^uploads/", "");    // quita si viene sin /
-            }
-
+            List<ParticipationPlayer> lista = entry.getValue();
+            var jugador = lista.get(0).getJugador();
 
             int totalGoles = lista.stream()
                     .mapToInt(pp -> Optional.ofNullable(pp.getGolesMarcados()).orElse(0))
@@ -45,42 +38,46 @@ public class PlayerRankingMapper {
 
             int totalParticipaciones = lista.size();
 
-            Map<PlayingPosition, Long> counts = lista.stream()
+            Map<PlayingPosition, Long> posiciones = lista.stream()
                     .map(ParticipationPlayer::getPosicionDeJuego)
                     .filter(Objects::nonNull)
                     .collect(Collectors.groupingBy(p -> p, Collectors.counting()));
 
             PlayingPosition posicionFrecuente = null;
-            int vecesEnPosicion = 0;
+            int vecesEnPosicionFrecuente = 0;
 
-            if (!counts.isEmpty()) {
-                Map.Entry<PlayingPosition, Long> max = counts.entrySet().stream()
+            if (!posiciones.isEmpty()) {
+                var max = posiciones.entrySet().stream()
                         .max(Map.Entry.comparingByValue())
                         .get();
                 posicionFrecuente = max.getKey();
-                vecesEnPosicion = max.getValue().intValue();
+                vecesEnPosicionFrecuente = max.getValue().intValue();
+            }
+
+            String photo = jugador.getPhoto();
+            if (photo != null) {
+                photo = photo.replaceFirst("^/uploads/", "");
+                photo = photo.replaceFirst("^uploads/", "");
             }
 
             int puntaje = totalGoles * 4 + totalAsistencias * 3;
 
-            PlayerRankingDTO dto = PlayerRankingDTO.builder()
-                    .id(playerId)
-                    .userName(username)
-                    .photo(photo)
-                    .totalGoles((long) totalGoles)
-                    .totalAsistencias((long) totalAsistencias)
-                    .totalParticipaciones((long) totalParticipaciones)
-                    .posicionFrecuente(posicionFrecuente)
-                    .vecesEnPosicionFrecuente(vecesEnPosicion)
-                    .puntaje((long) puntaje)
-                    .build();
-
-            ranking.add(dto);
+            resultado.add(
+                    PlayerRankingDTO.builder()
+                            .id(jugador.getId())
+                            .userName(jugador.getUserName())
+                            .photo(photo)
+                            .totalGoles((long) totalGoles)
+                            .totalAsistencias((long) totalAsistencias)
+                            .totalParticipaciones((long) totalParticipaciones)
+                            .posicionFrecuente(posicionFrecuente)
+                            .vecesEnPosicionFrecuente(vecesEnPosicionFrecuente)
+                            .puntaje((long) puntaje)
+                            .build()
+            );
         }
 
-        // ✅ ORDENAR UNA SOLA VEZ, AL FINAL
-        ranking.sort(Comparator.comparingLong(PlayerRankingDTO::getPuntaje).reversed());
-
-        return ranking;
+        return resultado;
     }
 }
+

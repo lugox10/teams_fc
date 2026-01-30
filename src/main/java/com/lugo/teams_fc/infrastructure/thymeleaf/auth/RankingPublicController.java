@@ -42,8 +42,7 @@ public class RankingPublicController {
             model.addAttribute("ranking", ranking);
             model.addAttribute("topGoleadores", rankingService.obtenerTopGoleadores(top));
             model.addAttribute("topAsistidores", rankingService.obtenerTopAsistidores(top));
-            model.addAttribute("promedioGoles", rankingService.obtenerPromedioGolesGlobal());
-            model.addAttribute("promedioAsistencias", rankingService.obtenerPromedioAsistenciasGlobal());
+
             model.addAttribute("top", top);
             model.addAttribute("rankingHelper", rankingHelper);
 
