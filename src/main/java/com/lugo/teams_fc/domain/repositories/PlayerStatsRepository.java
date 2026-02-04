@@ -4,6 +4,7 @@ import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PlayerStats;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,4 +16,5 @@ public interface PlayerStatsRepository {
     List<PlayerStats> listarTodos();
 
 
+    List<PlayerStats> findAll();
 }

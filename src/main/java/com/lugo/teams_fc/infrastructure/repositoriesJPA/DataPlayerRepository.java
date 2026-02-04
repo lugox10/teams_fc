@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.infrastructure.repositoriesJPA;
 
 import com.lugo.teams_fc.domain.model.Player;
+import com.lugo.teams_fc.domain.model.PlayerStats;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -17,4 +18,6 @@ public interface DataPlayerRepository extends JpaRepository<Player, Long> {
             String name,
             String lastName
     );
+
+
 }

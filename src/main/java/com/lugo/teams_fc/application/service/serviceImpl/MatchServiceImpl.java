@@ -288,10 +288,10 @@ public class MatchServiceImpl implements MatchService {
         // 3️⃣ definir resultado del encuentro
         if (golesEquipoA > golesEquipoB) {
             match.getEquipoA().setResultado(ResultadoEquipo.GANO);
-            match.getEquipoB().setResultado(ResultadoEquipo.EMPATE); // futuro: PERDIO
+            match.getEquipoB().setResultado(ResultadoEquipo.PERDIO); // futuro: PERDIO
         } else if (golesEquipoB > golesEquipoA) {
             match.getEquipoB().setResultado(ResultadoEquipo.GANO);
-            match.getEquipoA().setResultado(ResultadoEquipo.EMPATE);
+            match.getEquipoA().setResultado(ResultadoEquipo.PERDIO);
         } else {
             match.getEquipoA().setResultado(ResultadoEquipo.EMPATE);
             match.getEquipoB().setResultado(ResultadoEquipo.EMPATE);

@@ -14,9 +14,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -28,11 +31,14 @@ public class AuthController {
 
     private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
+    private final PasswordEncoder passwordEncoder;
+
     private final AuthenticationManager authManager;
     private final JwtUtil jwtUtil;
     private final PlayerServiceImpl playerServiceImpl;
 
-    public AuthController(AuthenticationManager authManager, JwtUtil jwtUtil, PlayerServiceImpl playerServiceImpl) {
+    public AuthController(PasswordEncoder passwordEncoder, AuthenticationManager authManager, JwtUtil jwtUtil, PlayerServiceImpl playerServiceImpl) {
+        this.passwordEncoder = passwordEncoder;
         this.authManager = authManager;
         this.jwtUtil = jwtUtil;
         this.playerServiceImpl = playerServiceImpl;
@@ -81,6 +87,8 @@ public class AuthController {
                     @ApiResponse(responseCode = "400", description = "Nombre de usuario ya en uso")
             }
     )
+
+
     @PostMapping("/register")
     public PlayerDTO register(@Valid @RequestBody PlayerDTO dto) {
         if (playerServiceImpl.findByUsernameIgnoreCase(dto.getUserName()).isPresent()) {
@@ -90,6 +98,8 @@ public class AuthController {
         var encodedPassword = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
                 .encode(dto.getPersonalData().getPassword());
 
+
+
         var newPersonalData = new PersonalDataDTO(
                 dto.getPersonalData().getDireccion(),
                 dto.getPersonalData().getTelefono(),
@@ -98,8 +108,11 @@ public class AuthController {
                 dto.getPersonalData().getBarrioResidencia(),
                 dto.getPersonalData().getTelefonoEmergencia(),
                 dto.getPersonalData().getEdad(),
-                dto.getPersonalData().getEps()
+                dto.getPersonalData().getEps(),
+                true,
+                LocalDateTime.now()
         );
+
 
         var newDto = new PlayerDTO();
         newDto.setUserName(dto.getUserName());
@@ -110,6 +123,8 @@ public class AuthController {
         newDto.setPersonalData(newPersonalData);
         newDto.setRegistrationDate(LocalDateTime.now());
         newDto.setRole(RoleType.USER);
+
+
 
         return playerServiceImpl.save(newDto);
     }

@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.domain.exptions;
+package com.lugo.teams_fc.infrastructure.exptions;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;

@@ -46,4 +46,9 @@ public class JpaPlayerStatsRepository implements PlayerStatsRepository {
     }
 
 
+    @Override
+    public List<PlayerStats> findAll() {
+        return springDataRepo.findAll();
+    }
+
 }

@@ -15,15 +15,18 @@ import com.lugo.teams_fc.domain.model.PlayingPosition;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,11 +51,32 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
 
+
     public PlayerDTO save(PlayerDTO dto) {
+
+        PersonalDataDTO personal = dto.getPersonalData();
+
+        if (personal == null || !personal.isTermsAccepted()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debes aceptar los Términos y la Política de Privacidad"
+            );
+        }
+
+        // 👇 solo si aún no tiene fecha
+        if (personal.getTermsAcceptedAt() == null) {
+            personal.setTermsAcceptedAt(LocalDateTime.now());
+        }
+
+        // 👇 codificamos solo una vez
+        personal.setPassword(passwordEncoder.encode(personal.getPassword()));
+
         Player player = PlayerMapper.toEntity(dto);
         Player saved = playerRepository.save(player);
+
         return PlayerMapper.toDTO(saved);
     }
+
 
     public PlayerDTO update(Long id, PlayerDTO dto) {
         return playerRepository.findById(id)
@@ -102,8 +126,6 @@ public class PlayerServiceImpl implements PlayerService {
         );
     }
 
-
-
     @Override
     public void actualizarPerfilCompleto(String username, PlayerEditProfileDTO dto, MultipartFile nuevaFoto) {
         // 1) Obtengo el jugador
@@ -123,7 +145,7 @@ public class PlayerServiceImpl implements PlayerService {
         data.setDireccion(dto.getDireccion());
         data.setTelefono(dto.getTelefono());
         data.setBarrioResidencia(dto.getBarrioResidencia());
-        data.setContactoEmergencia(dto.getTelefonoEmergencia());
+        data.setTelefonoEmergencia(dto.getTelefonoEmergencia());
         data.setEdad(dto.getEdad());
         data.setEps(dto.getEps());
         if (dto.getEmail() != null && !dto.getEmail().isBlank()) {

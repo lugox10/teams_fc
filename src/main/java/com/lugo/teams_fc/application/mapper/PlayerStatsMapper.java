@@ -12,12 +12,16 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class PlayerStatsMapper {
 
-    private final PlayerMapper playerMapper; // inyectado (mejor que método estático)
+    private final PlayerMapper playerMapper; // inyectado
 
     public PlayerStatsDTO toDTO(PlayerStats stats) {
         if (stats == null) return null;
 
         var jugador = stats.getJugador();
+
+        String posicionPrincipal = stats.getPosicionMasFrecuente() != null
+                ? nicePositionName(stats.getPosicionMasFrecuente())
+                : null;
 
         PlayerStatsDTO.PlayerStatsDTOBuilder builder = PlayerStatsDTO.builder()
                 .id(stats.getId())
@@ -28,11 +32,13 @@ public class PlayerStatsMapper {
                 .vecesComoArquero(stats.getVecesComoArquero())
                 .partidosGanados(stats.getPartidosGanados())
                 .partidosEmpatados(stats.getPartidosEmpatados())
-                .posicionPrincipal(stats.getPosicionMasFrecuente())
-                // photo: null si no existe para que la vista use la imagen por defecto
+                .posicionPrincipal(posicionPrincipal)           // String en DTO
+                .porcentajePosicionPrincipal(0)                 // el service lo calculará
                 .photo(jugador != null ? jugador.getPhoto() : null)
                 .jugador(jugador != null ? playerMapper.toDTO(jugador) : null)
                 .totalCancelaciones(Optional.ofNullable(stats.getCancelaciones()).orElse(0));
+
+
 
         return builder.build();
     }
@@ -49,23 +55,25 @@ public class PlayerStatsMapper {
                     .build();
         }
 
+        long goles = stats.getTotalGoles();
+        long asist = stats.getTotalAsistencias();
+        long puntaje = goles * 4 + asist * 3; // fórmula
+
         return PlayerRankingDTO.builder()
                 .id(stats.getJugador().getId())
                 .userName(stats.getJugador().getUserName())
                 .photo(stats.getJugador().getPhoto())
-                .totalGoles((long) stats.getTotalGoles())
-                .totalAsistencias((long) stats.getTotalAsistencias())
+                .totalGoles(goles)
+                .totalAsistencias(asist)
                 .totalParticipaciones((long) stats.getTotalParticipaciones())
-                .posicionFrecuente(stats.getPosicionMasFrecuente()) // ✅ ENUM
-                .puntaje(0L) // luego lo calculamos bien
+                .posicionFrecuente(stats.getPosicionMasFrecuente())
+                .puntaje(puntaje)
                 .build();
     }
 
-
-    // helper si querés mostrar "Delantero" en vez de "DELANTERO"
     private String nicePositionName(Enum<?> posicion) {
-        if (posicion == null) return "N/A";
-        String s = posicion.name().toLowerCase().replace('_',' ');
+        if (posicion == null) return null;
+        String s = posicion.name().toLowerCase().replace('_', ' ');
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 }

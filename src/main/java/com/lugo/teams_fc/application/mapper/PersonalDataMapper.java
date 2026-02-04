@@ -14,7 +14,11 @@ public class PersonalDataMapper {
                 dto.getBarrioResidencia(),
                 dto.getTelefonoEmergencia(),
                 dto.getEdad(),
-                dto.getEps()
+                dto.getEps(),
+                dto.isTermsAccepted(),
+                dto.getTermsAcceptedAt()
+
+
         );
     }
 
@@ -25,9 +29,12 @@ public class PersonalDataMapper {
         dto.setEmail(personalData.getEmail());
         dto.setPassword(personalData.getPassword());
         dto.setBarrioResidencia(personalData.getBarrioResidencia());
-        dto.setTelefonoEmergencia(personalData.getContactoEmergencia());
+        dto.setTelefonoEmergencia(personalData.getTelefonoEmergencia());
         dto.setEdad(personalData.getEdad());
         dto.setEps(personalData.getEps());
+        dto.setTermsAccepted(personalData.isTermsAccepted());
+        dto.setTermsAcceptedAt(personalData.getTermsAcceptedAt());
+
         return dto;
     }
 }

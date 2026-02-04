@@ -26,8 +26,11 @@ public class AdminInitializer {
                         "Centro",
                         "310514772",
                         40,
-                        "SaludTotal"
+                        "SaludTotal",
+                        true,
+                        LocalDateTime.now()
                 );
+
 
                 Player admin = new Player(
                         null,

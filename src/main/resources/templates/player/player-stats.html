@@ -4,6 +4,9 @@
 <head>
     <link rel="stylesheet" th:href="@{/css/player-home.css}">
     <link rel="stylesheet" th:href="@{/css/panel-admin.css}">
+    <link rel="stylesheet" th:href="@{/css/player-stats.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 </head>
 
 <body>
@@ -29,18 +32,17 @@
         <!-- ===================== DASHBOARD PRINCIPAL ===================== -->
         <div class="row g-4">
 
-            <!-- ===================== PANEL IZQUIERDO (SIN CAMBIOS) ===================== -->
+            <!-- ===================== PANEL IZQUIERDO ===================== -->
             <div class="col-lg-4">
-                <div class="card shadow-sm border-0">
+                <!-- TARJETA DE PERFIL -->
+                <div class="card shadow-sm border-0 mb-4 stats-card">
                     <div class="card-body text-center">
-
-                        <!-- Foto (mantengo tal cual porque me dijiste que funciona) -->
+                        <!-- Foto -->
                         <img th:if="${player != null and player.photo != null and !#strings.isEmpty(player.photo)}"
                              th:src="@{${player.photo}}"
                              class="rounded-circle shadow-sm border border-light mb-3"
                              style="width: 150px; height: 150px;"
                              alt="Foto de perfil">
-
                         <img th:if="${player == null or player.photo == null or #strings.isEmpty(player.photo)}"
                              th:src="@{/images/messi2.jpg}"
                              class="rounded-circle shadow-sm border border-light mb-3"
@@ -48,29 +50,29 @@
                              alt="Foto por defecto">
 
                         <!-- Datos personales -->
-                        <h5 class="fw-bold mb-3">Información Personal</h5>
+                        <h5 class="fw-bold mb-3 section-title">Información Personal</h5>
                         <ul class="list-group list-group-flush text-start">
-                            <li class="list-group-item">
+                            <li class="list-group-item bg-transparent">
                                 <strong>Email:</strong>
                                 <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.email)
                                     ? player.personalData.email : 'No registrado'}"></span>
                             </li>
-                            <li class="list-group-item">
+                            <li class="list-group-item bg-transparent">
                                 <strong>Teléfono:</strong>
                                 <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.telefono)
                                     ? player.personalData.telefono : 'No registrado'}"></span>
                             </li>
-                            <li class="list-group-item">
+                            <li class="list-group-item bg-transparent">
                                 <strong>Edad:</strong>
                                 <span th:text="${player != null and player.personalData != null and player.personalData.edad != null
                                     ? player.personalData.edad : 0}"></span>
                             </li>
-                            <li class="list-group-item">
+                            <li class="list-group-item bg-transparent">
                                 <strong>EPS:</strong>
                                 <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.eps)
                                     ? player.personalData.eps : 'No registrado'}"></span>
                             </li>
-                            <li class="list-group-item">
+                            <li class="list-group-item bg-transparent">
                                 <strong>Contacto emergencia:</strong>
                                 <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.telefonoEmergencia)
                                     ? player.personalData.telefonoEmergencia : 'No registrado'}"></span>
@@ -79,44 +81,21 @@
                     </div>
 
                     <!-- Bloque QR -->
-                    <div id="qrContainer" class="admin-hero-qr d-none mt-3 text-center">
-                        <img th:src="@{/images/qr.jpeg}" alt="Código QR"
-                             style="width: 150px; height: auto; border-radius: 0.4rem; transition: transform 0.3s;"
-                             class="qr-hover"/>
+                    <div class="text-center mt-3">
+                        <button id="toggleQrBtn" class="btn btn-sm btn-outline-secondary mb-2">
+                            Mostrar QR
+                        </button>
+                        <div id="qrContainer" class="d-none">
+                            <img th:src="@{/images/qr.jpeg}" alt="Código QR"
+                                 style="width: 120px; height: auto; border-radius: 8px;">
+                        </div>
                     </div>
-                    <button id="toggleQrBtn" class="btn btn-sm btn-secondary mt-2">Mostrar QR</button>
                 </div>
 
-                <!-- ===================== ADMIN: Confirmar / Cancelar ===================== -->
-                <div class="mt-3" th:if="${#authorization.expression('hasRole(''ADMIN'')')}">
-
-                    <form th:action="@{/web/admin/participacion/confirmar}" method="post"
-                          th:if="${ (participationPlayer != null and !participationPlayer.asistenciaConfirmada)
-                                or (participationPlayer == null and (estadoParticipacion == null or !estadoParticipacion.confirmado)) }">
-                        <input type="hidden" name="userName" th:value="${player.userName}"/>
-                        <select name="posicion" class="form-select d-inline w-auto">
-                            <option th:each="pos : ${posicionesDisponibles}"
-                                    th:value="${pos.posicion}"
-                                    th:text="${pos.posicion + ' (' + (pos.total - pos.ocupados) + ' libres)'}"
-                                    th:disabled="${pos.ocupados >= pos.total}">
-                            </option>
-                        </select>
-                        <button type="submit" class="btn btn-success ms-2 fw-bold">✅ Confirmar</button>
-                    </form>
-
-                    <form th:action="@{/web/admin/participacion/cancelar}" method="post"
-                          th:if="${ (participationPlayer != null and participationPlayer.asistenciaConfirmada and !participationPlayer.cancelada)
-                                 or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado and !estadoParticipacion.cancelada) }">
-                        <input type="hidden" name="userName" th:value="${player.userName}"/>
-                        <button type="submit" class="btn btn-danger mt-2">❌ Cancelar participación</button>
-                    </form>
-
-                </div>
-
-                <!-- ===================== ESTADO DETALLADO ===================== -->
-                <div class="card mt-3 shadow-sm">
+                <!-- TARJETA DE ESTADO ACTUAL -->
+                <div class="card shadow-sm mb-4 stats-card">
                     <div class="card-body text-center">
-                        <h6 class="card-title mb-2">🔔 Estado en el encuentro actual</h6>
+                        <h5 class="fw-bold mb-3 section-title">🔔 Estado en el encuentro actual</h5>
 
                         <!-- Estado general -->
                         <div class="mb-3">
@@ -128,42 +107,32 @@
                                 </p>
                             </div>
 
-                            <!-- CONFIRMADO / NO CONFIRMADO (solo si no está cancelada) -->
+                            <!-- CONFIRMADO / NO CONFIRMADO -->
                             <div th:if="${participationPlayer == null or !participationPlayer.cancelada}">
-                <span th:if="${(participationPlayer != null and participationPlayer.asistenciaConfirmada)
-                               or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado)}"
-                      class="badge bg-success fs-5 p-2 w-100">✅ Confirmado</span>
-
+                                <span th:if="${(participationPlayer != null and participationPlayer.asistenciaConfirmada)
+                                               or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado)}"
+                                      class="badge bg-success fs-5 p-2 w-100">✅ Confirmado</span>
                                 <span th:if="${not ((participationPlayer != null and participationPlayer.asistenciaConfirmada)
-                               or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado))}"
+                                               or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado))}"
                                       class="badge bg-secondary fs-5 p-2 w-100">⛔ No confirmado</span>
                             </div>
                         </div>
 
-                        <!-- SOLO mostrar detalles si no está cancelada -->
+                        <!-- Detalles del encuentro -->
                         <div th:if="${participationPlayer == null or !participationPlayer.cancelada}">
-
-                            <!-- Encuentro: jornada / id / fecha / hora -->
                             <div class="mb-3">
                                 <div th:if="${estadoParticipacion != null and estadoParticipacion.jornada != null}"
                                      class="fw-bold">
                                     Jornada #<span th:text="${estadoParticipacion.jornada}"></span>
                                 </div>
-
                                 <div th:if="${(estadoParticipacion == null or estadoParticipacion.jornada == null) and estadoParticipacion != null and estadoParticipacion.encuentroId != null}">
                                     Encuentro #<span th:text="${estadoParticipacion.encuentroId}">0</span>
                                 </div>
-
                                 <div th:if="${estadoParticipacion != null and estadoParticipacion.fecha != null}">
                                     <small class="text-muted"
                                            th:text="${#temporals.format(estadoParticipacion.fecha, 'dd/MM/yyyy')}"></small>
                                     <span th:if="${estadoParticipacion.hora != null}"> • <small
                                             th:text="${estadoParticipacion.hora}"></small></span>
-                                </div>
-
-                                <div th:if="${estadoParticipacion == null or estadoParticipacion.encuentroId == null}"
-                                     class="fw-bold text-muted">
-                                    (No hay encuentro activo o sin info)
                                 </div>
                             </div>
 
@@ -193,152 +162,406 @@
                             <div class="mt-3">
                                 <div class="text-secondary mb-2">Estado de pago</div>
                                 <div class="d-flex gap-2 justify-content-center flex-wrap">
-                                    <!-- Pago inmediato -->
                                     <span th:if="${ (estadoPago != null and estadoPago.pagoInmediato)
-                    or (estadoPago == null and participationPlayer != null and participationPlayer.pagoInmediato)
-                    or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and estadoParticipacion.pagoInmediato) }"
-                                          class="badge bg-success">💰 Pago Inmediato</span>
-
-                                    <!-- Pagará después -->
+                                                    or (estadoPago == null and participationPlayer != null and participationPlayer.pagoInmediato)
+                                                    or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and estadoParticipacion.pagoInmediato) }"
+                                          class="badge-soft">💰 Pago Inmediato</span>
                                     <span th:if="${ (estadoPago != null and estadoPago.pagaraDespues)
-                    or (estadoPago == null and participationPlayer != null and participationPlayer.pagaraDespues)
-                    or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and estadoParticipacion.pagaraDespues) }"
-                                          class="badge bg-warning text-dark">⏳ Pagará Después</span>
-
-                                    <!-- Confirmado por admin -->
-                                    <span th:if="${ (estadoPago != null and estadoPago.confirmadoPorAdmin)
-                    or (estadoPago == null and participationPlayer != null and participationPlayer.confirmadoPorAdmin)
-                    or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmadoPorAdmin) }"
-                                          class="badge bg-primary">✓ Confirmado por Admin</span>
-
-                                    <!-- No informado -->
-                                    <span th:if="${ not ( (estadoPago != null and (estadoPago.pagoInmediato or estadoPago.pagaraDespues or estadoPago.confirmadoPorAdmin))
-                          or (estadoPago == null and participationPlayer != null and (participationPlayer.pagoInmediato or participationPlayer.pagaraDespues or participationPlayer.confirmadoPorAdmin))
-                          or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and (estadoParticipacion.pagoInmediato or estadoParticipacion.pagaraDespues or estadoParticipacion.confirmadoPorAdmin)) ) }"
-                                          class="badge bg-secondary">❓ No informado</span>
+                                                    or (estadoPago == null and participationPlayer != null and participationPlayer.pagaraDespues)
+                                                    or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and estadoParticipacion.pagaraDespues) }"
+                                          class="badge-soft">⏳ Pagará Después</span>
+                                    <span th:if="${ not ( (estadoPago != null and (estadoPago.pagoInmediato or estadoPago.pagaraDespues))
+                                                          or (estadoPago == null and participationPlayer != null and (participationPlayer.pagoInmediato or participationPlayer.pagaraDespues))
+                                                          or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and (estadoParticipacion.pagoInmediato or estadoParticipacion.pagaraDespues)) ) }"
+                                          class="badge-soft">❓ No informado</span>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- ADMIN CONTROLS -->
+                <div th:if="${#authorization.expression('hasRole(''ADMIN'')')}" class="stats-card">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3 section-title">🎮 Controles de Administrador</h5>
 
+                        <form th:action="@{/web/admin/participacion/confirmar}" method="post"
+                              th:if="${ (participationPlayer != null and !participationPlayer.asistenciaConfirmada)
+                                    or (participationPlayer == null and (estadoParticipacion == null or !estadoParticipacion.confirmado)) }"
+                              class="mb-3">
+                            <input type="hidden" name="userName" th:value="${player.userName}"/>
+                            <div class="mb-2">
+                                <label class="form-label">Seleccionar posición:</label>
+                                <select name="posicion" class="form-select">
+                                    <option th:each="pos : ${posicionesDisponibles}"
+                                            th:value="${pos.posicion}"
+                                            th:text="${pos.posicion + ' (' + (pos.total - pos.ocupados) + ' libres)'}"
+                                            th:disabled="${pos.ocupados >= pos.total}">
+                                    </option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 fw-bold">✅ Confirmar Participación</button>
+                        </form>
+
+                        <form th:action="@{/web/admin/participacion/cancelar}" method="post"
+                              th:if="${ (participationPlayer != null and participationPlayer.asistenciaConfirmada and !participationPlayer.cancelada)
+                                     or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado and !estadoParticipacion.cancelada) }">
+                            <input type="hidden" name="userName" th:value="${player.userName}"/>
+                            <button type="submit" class="btn btn-outline-danger w-100">❌ Cancelar Participación</button>
+                        </form>
+                    </div>
+                </div>
             </div>
             <!-- ===================== FIN PANEL IZQUIERDO ===================== -->
 
-            <!-- ===================== PANEL DERECHO (ESTILO TIPO RANKING) ===================== -->
+            <!-- ===================== PANEL DERECHO (COMPLETO) ===================== -->
             <div class="col-lg-8">
                 <div class="row g-4">
 
-                    <!-- Resumen General (estética sobria similar a ranking) -->
-                    <div class="col-md-6">
-                        <div class="card stats-card h-100">
-                            <div class="card-body d-flex align-items-center gap-3">
-                                <div class="stats-accent me-2" aria-hidden="true"></div>
-                                <div class="w-100">
-                                    <div class="d-flex justify-content-between align-items-start mb-2">
-                                        <div class="fw-semibold">Resumen General</div>
-                                        <small class="text-muted">Totales</small>
+                    <!-- ========== SECCIÓN 1: RESUMEN GENERAL ========== -->
+                    <div class="col-12 animate-fadeInUp" th:if="${stats != null}">
+                        <div class="stats-card glow-on-hover">
+                            <div class="card-body d-flex flex-column p-4">
+
+                                <h5 class="fw-bold mb-3 section-title">📊 Resumen General</h5>
+
+                                <div class="row mb-3">
+                                    <!-- Participaciones -->
+                                    <div class="col-md-4 mb-3">
+                                        <div class="metric-card soft-primary h-100 d-flex flex-column justify-content-between">
+                                            <div>
+                                                <div class="metric-number-xl" th:text="${stats.totalParticipaciones}">0</div>
+                                                <div class="fw-bold text-uppercase small mb-2">Participaciones</div>
+                                            </div>
+                                            <div>
+                                                <div class="progress thin mb-1">
+                                                    <div class="progress-bar progress-bar-custom bg-primary"
+                                                         th:style="'width:' + ${stats.porcentajeAsistencia} + '%'"></div>
+                                                </div>
+                                                <div class="small text-muted mt-1" th:text="${stats.porcentajeAsistencia} + '% de asistencia'">0% de asistencia</div>
+                                            </div>
+                                        </div>
                                     </div>
 
-                                    <ul class="list-unstyled mb-0">
-                                        <li class="d-flex justify-content-between py-1 border-bottom">
-                                            <div><i class="bi bi-ball-futbol-fill me-2 text-muted"></i>Goles</div>
-                                            <div class="fw-bold" th:text="${stats.totalGoles}">0</div>
-                                        </li>
-                                        <li class="d-flex justify-content-between py-1 border-bottom">
-                                            <div><i class="bi bi-hand-thumbs-up-fill me-2 text-muted"></i>Asistencias</div>
-                                            <div class="fw-bold" th:text="${stats.totalAsistencias}">0</div>
-                                        </li>
-                                        <li class="d-flex justify-content-between py-1 border-bottom">
-                                            <div><i class="bi bi-people-fill me-2 text-muted"></i>Participaciones</div>
-                                            <div class="fw-bold" th:text="${stats.totalParticipaciones}">0</div>
-                                        </li>
-                                        <li class="d-flex justify-content-between py-1">
-                                            <div><i class="bi bi-x-circle-fill me-2 text-muted"></i>Cancelaciones</div>
-                                            <div class="fw-bold" th:text="${stats.totalCancelaciones}">0</div>
-                                        </li>
-                                        <li>Partidos ganados: <span th:text="${stats.partidosGanados}"></span></li>
-                                        <li>Partidos empatados: <span th:text="${stats.partidosEmpatados}"></span></li>
+                                    <!-- Goles -->
+                                    <div class="col-md-4 mb-3">
+                                        <div class="metric-card soft-success h-100 d-flex flex-column justify-content-between">
+                                            <div>
+                                                <div class="metric-number-xl" th:text="${stats.totalGoles}">0</div>
+                                                <div class="fw-bold text-uppercase small mb-2">Goles totales</div>
+                                            </div>
+                                            <div>
+                                                <div class="progress thin mb-1">
+                                                    <div class="progress-bar progress-bar-custom bg-success"
+                                                         th:style="'width:' + ${stats.porcentajePartidosConGol} + '%'"></div>
+                                                </div>
+                                                <div class="small text-muted mt-1" th:text="${stats.promedioGolesPorPartido} + ' por partido'">0 por partido</div>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                    </ul>
-
-                                    <div class="mt-3">
-                                        <small class="text-muted">Posición más frecuente</small>
-                                        <div class="progress mt-2" style="height:18px;">
-                                            <div class="progress-bar" role="progressbar"
-                                                 th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"
-                                                 th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
+                                    <!-- Asistencias -->
+                                    <div class="col-md-4 mb-3">
+                                        <div class="metric-card soft-info h-100 d-flex flex-column justify-content-between">
+                                            <div>
+                                                <div class="metric-number-xl" th:text="${stats.totalAsistencias}">0</div>
+                                                <div class="fw-bold text-uppercase small mb-2">Asistencias</div>
+                                            </div>
+                                            <div>
+                                                <div class="progress thin mb-1">
+                                                    <div class="progress-bar progress-bar-custom bg-info"
+                                                         th:style="'width:' + ${stats.porcentajePartidosConAsistencia} + '%'"></div>
+                                                </div>
+                                                <div class="small text-muted mt-1" th:text="${stats.promedioAsistenciasPorPartido} + ' por partido'">0 por partido</div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
+
+                                <!-- Resultados compactos -->
+                                <div class="row mb-1">
+                                    <div class="col-4">
+                                        <div class="result-box">
+                                            <div class="display-6 fw-bold text-success" th:text="${stats.partidosGanados}">0</div>
+                                            <small class="text-muted fw-bold">🏆 Ganados</small>
+                                            <div class="small text-success fw-bold mt-1" th:text="${stats.winRate} + '%'">0%</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="result-box">
+                                            <div class="display-6 fw-bold text-warning" th:text="${stats.partidosEmpatados}">0</div>
+                                            <small class="text-muted fw-bold">🤝 Empatados</small>
+                                            <div class="small text-warning fw-bold mt-1" th:text="${stats.drawRate} + '%'">0%</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="result-box">
+                                            <div class="display-6 fw-bold text-danger" th:text="${stats.partidosPerdidos}">0</div>
+                                            <small class="text-muted fw-bold">💀 Perdidos</small>
+                                        </div>
+                                    </div>
+                                </div>
+
                             </div>
                         </div>
                     </div>
 
-                    <!-- Promedios Globales -->
-                    <div class="col-md-6">
-                        <div class="card stats-card h-100">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <div class="fw-semibold">Promedios Globales</div>
-                                    <small class="text-muted">Media por jugador</small>
-                                </div>
-                                <div class="row">
-                                    <div class="col-6">
-                                        <div class="small text-muted">Goles/pj</div>
-                                        <div class="fw-bold fs-5" th:text="${stats.promedioGlobalGoles}">0.0</div>
-                                    </div>
-                                    <div class="col-6">
-                                        <div class="small text-muted">Asistencias/pj</div>
-                                        <div class="fw-bold fs-5" th:text="${stats.promedioGlobalAsistencias}">0.0</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- ========== SECCIÓN 2: IMPACTO OFENSIVO ========== -->
+                    <div class="col-md-6 animate-fadeInUp" style="animation-delay: 0.1s;" th:if="${stats != null}">
+                        <div class="stats-card h-100 glow-on-hover">
+                            <div class="card-body d-flex flex-column">
 
-                    <!-- Últimos 5 Encuentros -->
-                    <div class="col-12">
-                        <div class="card stats-card">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <div class="fw-semibold">Últimos 5 Encuentros</div>
-                                    <small class="text-muted">Resumen reciente</small>
+                                <h5 class="fw-bold mb-3 section-title">⚡ Impacto Ofensivo</h5>
+
+                                <div class="text-center mb-3">
+                                    <div class="display-1 kpi-number" th:text="${stats.porcentajePartidosConImpacto} + '%'">0%</div>
+                                    <small class="kpi-sub">Impacto ofensivo total</small>
                                 </div>
+
+                                <div class="progress rounded-pill mb-3 thin">
+                                    <div class="progress-bar rounded-pill progress-bar-custom"
+                                         th:classappend="${stats.nivelForma == 2 ? 'bg-success' : (stats.nivelForma == 1 ? 'bg-warning' : 'bg-danger')}"
+                                         th:style="'width:' + ${stats.barraForma} + '%'"></div>
+                                </div>
+
+                                <div class="d-flex justify-content-between mb-3 small text-muted">
+                                    <span>Bajo</span><span>Medio</span><span>Alto</span>
+                                </div>
+
                                 <div class="row text-center">
-                                    <div class="col">
-                                        <i class="bi bi-emoji-smile-fill fs-2 text-muted"></i>
-                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesConGol} + ' con gol'">0</div>
+                                    <div class="col-6">
+                                        <div class="metric-number-lg" th:text="${stats.indiceOfensivo}">0</div>
+                                        <small class="text-muted">Índice ofensivo</small>
                                     </div>
-                                    <div class="col">
-                                        <i class="bi bi-emoji-frown-fill fs-2 text-muted"></i>
-                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesSinGoles} + ' sin gol'">0</div>
-                                    </div>
-                                    <div class="col">
-                                        <i class="bi bi-hand-thumbs-up-fill fs-2 text-muted"></i>
-                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesConAsistencia} + ' con asistencia'">0</div>
-                                    </div>
-                                    <div class="col">
-                                        <i class="bi bi-hand-thumbs-down-fill fs-2 text-muted"></i>
-                                        <div class="mt-1 fw-bold" th:text="${stats.partidosRecientesSinAsistencias} + ' sin asistencia'">0</div>
+                                    <div class="col-6">
+                                        <div class="metric-number-lg" th:text="${stats.labelForma}">—</div>
+                                        <small class="text-muted" th:text="${stats.descripcionForma}">Nivel de forma</small>
                                     </div>
                                 </div>
+
+                                <div class="text-center mt-3">
+                        <span class="badge"
+                              th:classappend="${stats.nivelForma == 2 ? 'bg-success' :
+                                              (stats.nivelForma == 1 ? 'bg-warning text-dark' : 'bg-danger')}"
+                              th:text="${stats.labelForma}">Rendimiento</span>
+                                </div>
+
                             </div>
                         </div>
                     </div>
 
-                    <!-- Retroalimentación -->
-                    <div class="col-12">
-                        <div class="card stats-card">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <div class="fw-semibold">Retroalimentación</div>
-                                    <small class="text-muted">Sugerencias</small>
+                    <!-- ========== SECCIÓN 3: IMPACTO EN EL EQUIPO ========== -->
+                    <div class="col-md-6 animate-fadeInUp" style="animation-delay: 0.2s;" th:if="${stats != null}">
+                        <div class="stats-card h-100 glow-on-hover">
+                            <div class="card-body d-flex flex-column">
+
+                                <h5 class="fw-bold mb-3 section-title">🏆 Impacto en el Equipo</h5>
+
+                                <div class="text-center mb-3">
+                                    <div class="display-1 kpi-number" th:text="${stats.impactoEquipo} + '%'">0%</div>
+                                    <small class="kpi-sub">Impacto general en el equipo</small>
                                 </div>
-                                <p class="mb-2"><strong>🔁 Racha de goles:</strong> <span th:text="${stats.mensajeRachaGoles}">Sin datos</span></p>
-                                <p class="mb-0"><strong>🎩 Racha de asistencias:</strong> <span th:text="${stats.mensajeRachaAsistencias}">Sin datos</span></p>
+
+                                <div class="progress rounded-pill mb-3 thin">
+                                    <div class="progress-bar rounded-pill bg-primary progress-bar-custom"
+                                         role="progressbar"
+                                         th:style="'width:' + ${stats.impactoEquipo} + '%'"></div>
+                                </div>
+
+                                <ul class="list-unstyled mt-2 mb-0 small">
+                                    <li>🏆 Victorias: <strong th:text="${stats.winRate} + '%'">0%</strong></li>
+                                    <li>🤝 Empates: <strong th:text="${stats.drawRate} + '%'">0%</strong></li>
+                                    <li>⚽ Con gol: <strong th:text="${stats.golRate} + '%'">0%</strong></li>
+                                    <li>🎯 Asistencias: <strong th:text="${stats.asistenciaRate} + '%'">0%</strong></li>
+                                    <li>🧍 Participaciones: <strong th:text="${stats.participacionRate} + '%'">0%</strong></li>
+                                </ul>
+
+                                <div class="mt-auto pt-3 border-top">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold">📍 Posición principal</span>
+                                        <span class="badge bg-dark" th:text="${stats.posicionPrincipal}">—</span>
+                                    </div>
+                                    <div class="progress thin mt-2">
+                                        <div class="progress-bar progress-bar-custom bg-dark"
+                                             th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"></div>
+                                    </div>
+                                    <div class="text-end mt-1"><small class="fw-bold" th:text="${stats.porcentajePosicionPrincipal} + '%'">0%</small></div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========== SECCIÓN 4: RENDIMIENTO RECIENTE ========== -->
+                    <div class="col-md-6 animate-fadeInUp" style="animation-delay: 0.3s;" th:if="${stats != null}">
+                        <div class="stats-card h-100 glow-on-hover">
+                            <div class="card-body d-flex flex-column">
+
+                                <h5 class="fw-bold mb-3 section-title">📈 Rendimiento Reciente</h5>
+                                <p class="text-muted mb-3">Últimos 5 partidos</p>
+
+                                <!-- Goles recientes -->
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-bold fs-6">⚽ Impacto goleador</span>
+                                        <span class="badge"
+                                              th:classappend="${stats.partidosRecientesConGol >= 3 ? 'bg-success' : (stats.partidosRecientesConGol == 2 ? 'bg-warning text-dark' : 'bg-danger')}"
+                                              th:text="${stats.partidosRecientesConGol} + ' / 5'">0 / 5</span>
+                                    </div>
+                                    <div class="progress mb-2 thin">
+                                        <div class="progress-bar progress-bar-custom"
+                                             th:classappend="${stats.partidosRecientesConGol >= 3 ? 'bg-success' : (stats.partidosRecientesConGol == 2 ? 'bg-warning' : 'bg-danger')}"
+                                             th:style="'width:' + (${stats.partidosRecientesConGol} * 20) + '%'"></div>
+                                    </div>
+                                    <div class="text-center"><div class="fs-3 fw-bold" th:text="${stats.partidosRecientesConGol}">0</div><small class="text-muted">partidos con gol</small></div>
+                                </div>
+
+                                <!-- Asistencias recientes -->
+                                <div class="mt-3 pt-3 border-top">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-bold fs-6">🅰 Juego colectivo</span>
+                                        <span class="badge"
+                                              th:classappend="${stats.partidosRecientesConAsistencia >= 3 ? 'bg-success' : (stats.partidosRecientesConAsistencia == 2 ? 'bg-warning text-dark' : 'bg-danger')}"
+                                              th:text="${stats.partidosRecientesConAsistencia} + ' / 5'">0 / 5</span>
+                                    </div>
+                                    <div class="progress mb-2 thin">
+                                        <div class="progress-bar progress-bar-custom"
+                                             th:classappend="${stats.partidosRecientesConAsistencia >= 3 ? 'bg-primary' : (stats.partidosRecientesConAsistencia == 2 ? 'bg-warning' : 'bg-secondary')}"
+                                             th:style="'width:' + (${stats.partidosRecientesConAsistencia} * 20) + '%'"></div>
+                                    </div>
+                                    <div class="text-center"><div class="fs-3 fw-bold" th:text="${stats.partidosRecientesConAsistencia}">0</div><small class="text-muted">partidos con asistencia</small></div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========== SECCIÓN 5: KPI ARQUERO ========== -->
+                    <div class="col-md-6 animate-fadeInUp" style="animation-delay: 0.4s;" th:if="${stats != null}">
+                        <div class="stats-card h-100 glow-on-hover">
+                            <div class="card-body d-flex flex-column">
+
+                                <h5 class="fw-bold mb-3 section-title">🧤 KPI Arquero</h5>
+
+                                <div class="text-center mb-3">
+                                    <div class="display-1 kpi-number text-success" th:text="${stats.impactoArquero} + '%'">0%</div>
+                                    <small class="kpi-sub">Impacto como arquero</small>
+                                </div>
+
+                                <div class="progress rounded-pill mb-3 thin">
+                                    <div class="progress-bar rounded-pill bg-success progress-bar-custom" role="progressbar"
+                                         th:style="'width:' + ${stats.impactoArquero} + '%'"></div>
+                                </div>
+
+                                <div class="row text-center mb-2">
+                                    <div class="col-6">
+                                        <div class="display-5 fw-bold" th:text="${stats.vecesComoArquero}">0</div>
+                                        <small class="text-muted">Veces como arquero</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="display-5 fw-bold text-primary" th:text="${stats.porcentajeComoArquero} + '%'">0%</div>
+                                        <small class="text-muted">Frecuencia</small>
+                                    </div>
+                                </div>
+
+                                <div class="row text-center mt-auto">
+                                    <div class="col-4">
+                                        <div class="fs-4 fw-bold text-success" th:text="${stats.winRateArquero} + '%'">0%</div>
+                                        <small class="text-muted">Victorias</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="fs-4 fw-bold text-warning" th:text="${stats.drawRateArquero} + '%'">0%</div>
+                                        <small class="text-muted">Empates</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="fs-4 fw-bold text-danger" th:text="${stats.loseRateArquero} + '%'">0%</div>
+                                        <small class="text-muted">Derrotas</small>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========== SECCIÓN 6: POSICIONES FRECUENTES ========== -->
+                    <div class="col-12 animate-fadeInUp" style="animation-delay: 0.5s;" th:if="${stats != null}">
+                        <div class="stats-card glow-on-hover">
+                            <div class="card-body">
+                                <h5 class="fw-bold mb-3 section-title">📍 Posiciones Frecuentes</h5>
+
+                                <div class="row">
+                                    <div th:each="pos, iterStat : ${stats != null ? stats.topPositions : T(java.util.Collections).emptyList()}" class="col-md-4 mb-3">
+                                        <div class="metric-card soft-info h-100">
+                                            <div class="fw-bold fs-5 mb-2" th:text="${pos != null ? pos : '-'}">DELANTERO</div>
+                                            <div class="display-2 fw-bold text-center mb-2"
+                                                 th:text="${(stats != null and stats.topPositionsCounts != null and stats.topPositionsCounts.size() > iterStat.index) ? stats.topPositionsCounts[iterStat.index] : 0}">0</div>
+                                            <div class="progress thin">
+                                                <div class="progress-bar progress-bar-custom bg-info" role="progressbar"
+                                                     th:style="${(stats != null and stats.totalParticipaciones > 0 and stats.topPositionsCounts != null and stats.topPositionsCounts.size() > iterStat.index) ?
+                                                    'width:' + ((stats.topPositionsCounts[iterStat.index]*100)/stats.totalParticipaciones) + '%' : 'width:0%'}"></div>
+                                            </div>
+                                            <div class="text-center mt-2">
+                                    <span class="badge bg-dark"
+                                          th:text="${(stats != null and stats.totalParticipaciones > 0 and stats.topPositionsCounts != null and stats.topPositionsCounts.size() > iterStat.index) ?
+                                                    ((stats.topPositionsCounts[iterStat.index]*100)/stats.totalParticipaciones) + '%' : '0%'}">0%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========== SECCIÓN 7: RACHA & FEEDBACK ========== -->
+                    <div class="col-12 animate-fadeInUp" style="animation-delay: 0.6s;" th:if="${stats != null}">
+                        <div class="stats-card glow-on-hover">
+                            <div class="card-body">
+                                <h5 class="fw-bold mb-3 section-title">💬 Racha & Feedback</h5>
+
+                                <div class="feedback-card" th:classappend="${stats.nivelForma == 2 ? 'border-success' : (stats.nivelForma == 1 ? 'border-warning' : 'border-danger')}">
+                                    <div class="d-flex align-items-start">
+                                        <div class="me-3">
+                                            <i class="bi bi-bullseye fs-3" th:classappend="${stats.nivelForma == 2 ? 'text-success' : (stats.nivelForma == 1 ? 'text-warning' : 'text-danger')}"></i>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="fw-bold fs-6">Impacto ofensivo</span>
+                                                <span class="badge"
+                                                      th:classappend="${stats.nivelForma == 2 ? 'bg-success' : (stats.nivelForma == 1 ? 'bg-warning text-dark' : 'bg-danger')}"
+                                                      th:text="${stats.labelForma}">Forma</span>
+                                            </div>
+                                            <div class="feedback-message" th:text="${stats.mensajeRachaGoles}">Sin impacto reciente.</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="feedback-card border-primary">
+                                    <div class="d-flex align-items-start">
+                                        <div class="me-3"><i class="bi bi-arrow-repeat fs-3 text-primary"></i></div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="fw-bold fs-6">Juego colectivo</span>
+                                                <span class="badge bg-primary">Colaboración</span>
+                                            </div>
+                                            <div class="feedback-message" th:text="${stats.mensajeRachaAsistencias}">Sin aporte colectivo.</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="feedback-card border-dark">
+                                    <div class="d-flex align-items-start">
+                                        <div class="me-3"><i class="bi bi-shield-check fs-3 text-dark"></i></div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="fw-bold fs-6">Compromiso</span>
+                                                <span class="badge bg-dark">Constancia</span>
+                                            </div>
+                                            <div class="feedback-message" th:text="${stats.mensajeCompromiso}">Sin evaluación de compromiso.</div>
+                                        </div>
+                                    </div>
+                                </div>
+
                             </div>
                         </div>
                     </div>
@@ -347,12 +570,41 @@
             </div>
             <!-- ===================== FIN PANEL DERECHO ===================== -->
 
+            <!-- ===================== FIN PANEL DERECHO ===================== -->
         </div>
-        <!-- ===================== FIN ROW PRINCIPAL ===================== -->
-
     </div>
 </section>
 
+<!-- Data bridge para JS -->
+<div id="playerStatsData"
+     th:attr="
+        data-labels=${stats != null && stats.last5Labels != null ? stats.last5Labels : T(java.util.Collections).emptyList()},
+        data-goles=${stats != null && stats.last5Goles != null ? stats.last5Goles : T(java.util.Collections).emptyList()},
+        data-asistencias=${stats != null && stats.last5Asistencias != null ? stats.last5Asistencias : T(java.util.Collections).emptyList()}">
+</div>
+
+<script>
+    // Toggle QR Code
+    document.getElementById('toggleQrBtn')?.addEventListener('click', function() {
+        const qrContainer = document.getElementById('qrContainer');
+        qrContainer.classList.toggle('d-none');
+        this.innerHTML = qrContainer.classList.contains('d-none')
+            ? 'Mostrar QR'
+            : 'Ocultar QR';
+    });
+
+    // Añadir animación de aparición
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.animate-fadeInUp');
+        cards.forEach((card, index) => {
+            card.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+<!-- Scripts al final del body -->
+<script src="/js/fifa-effects.js"></script>
+
+<script src="/js/player-stats.js"></script>
 <script th:src="@{/js/panel-admin.js}"></script>
 </body>
 </html>

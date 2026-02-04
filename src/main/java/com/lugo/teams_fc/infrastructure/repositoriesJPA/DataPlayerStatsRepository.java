@@ -16,5 +16,5 @@ public interface DataPlayerStatsRepository extends JpaRepository<PlayerStats, Lo
 
     Optional<PlayerStats> findByJugador (Player jugador);
 
-
+    List<PlayerStats> findAll();
 }

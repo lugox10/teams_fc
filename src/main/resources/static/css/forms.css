@@ -1,0 +1,45 @@
+<style>
+/* 1) Espaciado general entre controles */
+.card-body form .mb-3 {
+  margin-bottom: 1.25rem !important; /* un poco más de aire */
+}
+
+/* Asegura que cada columna tenga su etiqueta + control alineados verticalmente */
+.card-body form .row > .col {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+
+/* 2) Checkbox con más presencia y alineación correcta */
+.form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .75rem;
+  border-radius: .5rem;
+  background: #f8f9fa;
+}
+
+.form-check-input {
+  transform: scale(1.25);
+  margin-top: .25rem;
+}
+
+
+
+/* 3) Inputs con altura consistente (mejora la apariencia) */
+input.form-control, select.form-select, textarea.form-control {
+  min-height: calc(1.5em + .75rem + 2px);
+  padding: .55rem .75rem;
+}
+
+/* 4) Corregir pequeños problemas en móviles */
+@media (max-width: 576px) {
+  .card { padding: .5rem; }
+  .btn.w-100 { padding: .6rem; }
+}
+
+/* (opcional) si usas mt-6 no nativo de bootstrap, define valor */
+.mt-5 { margin-top: 3.5rem !important; }
+</style>

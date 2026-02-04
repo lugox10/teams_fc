@@ -82,4 +82,10 @@ public class RegistroWebController {
 
         return "redirect:/web/login";
     }
+
+    @GetMapping("/reglas")
+    public String verReglas() {
+        return "docs/reglas"; // Thymeleaf busca templates/docs/reglas.html
+    }
+
 }
