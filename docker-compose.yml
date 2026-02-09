@@ -1,0 +1,33 @@
+#services:
+#  mariadb:
+#    image: mariadb:10.11
+#    container_name: teamsfc-db
+#    restart: always
+#    environment:
+#      MYSQL_DATABASE: teams_fc2
+#      MYSQL_ROOT_PASSWORD: root
+#    ports:
+#      - "3306:3306"
+#    volumes:
+#      - mariadb_data:/var/lib/mysql
+#  app:
+#    build: .
+#    container_name: teamsfc-app
+#    depends_on:
+#      - mariadb
+#    ports:
+#      - "8080:8080"
+#    environment:
+#      SPRING_PROFILES_ACTIVE: prod
+#      SPRING_DATASOURCE_URL: jdbc:mariadb://teamsfc-db:3306/teams_fc2
+#      SPRING_DATASOURCE_USERNAME: root
+#      SPRING_DATASOURCE_PASSWORD: root
+#      JWT_SECRET: teams_fc_super_secret_key_2026_prod_12345
+#    volumes:
+#      - uploads:/uploads
+#volumes:
+#  mariadb_data:
+#  uploads:
+
+
+
