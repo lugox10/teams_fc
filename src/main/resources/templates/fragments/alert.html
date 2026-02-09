@@ -1,0 +1,10 @@
+fragments/alert.html
+<div th:fragment="alert" xmlns:th="http://www.w3.org/1999/xhtml">
+
+<div th:if="${alertMessage}"
+     class="alert"
+     th:classappend="' alert-' + ${alertType}"
+     role="alert" xmlns:th="http://www.w3.org/1999/xhtml">
+    <span th:text="${alertMessage}"></span>
+</div>
+</div>

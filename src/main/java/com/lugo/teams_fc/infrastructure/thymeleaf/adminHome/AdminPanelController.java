@@ -585,12 +585,13 @@ public class AdminPanelController {
                                   Model model,
                                   RedirectAttributes redirectAttributes) {
 
-        System.out.println("🔍 POST /editar-encuentro recibido");
 
         if (result.hasErrors()) {
             model.addAttribute("errorGeneral", "⚠️ Revisá los campos del formulario.");
             return "admin/form-editar-encuentro";
         }
+
+
 
         // validaciones equipos
         if (matchDTO.getEquipoA() == null || matchDTO.getEquipoA().getNombre() == null
@@ -636,7 +637,7 @@ public class AdminPanelController {
                 redirectAttributes.addFlashAttribute("errorGeneral", "❌ No hay encuentro actual para editar.");
                 return "redirect:/web/adminHome/admin/panel";
             }
-
+            Match match = optional.get();
             Match existing = optional.get();
             if (existing.getEstado() != EstadoEncuentro.ACTUAL) {
                 redirectAttributes.addFlashAttribute("errorGeneral", "❌ Solo se puede editar el encuentro ACTUAL.");

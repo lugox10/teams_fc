@@ -7,7 +7,8 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-
+@Builder
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString
@@ -16,7 +17,7 @@ import java.time.LocalDateTime;
 @Schema(description = "Datos personales del jugador")
 public class PersonalDataDTO {
 
-
+    @NotBlank
     @Schema(description = "Dirección del jugador", example = "Cra 10 #20-30")
     private String direccion;
 
@@ -28,13 +29,16 @@ public class PersonalDataDTO {
     @NotBlank
     @Email(message = "Email inválido")
     @Schema(description = "Correo electrónico", example = "jugador@mail.com")
+    @Column(unique = true, nullable = false)
     private String email;
+
 
     @NotBlank
     @Size(min = 4, message = "La contraseña debe tener mínimo 4 caracteres")
     @Schema(description = "Contraseña de acceso", example = "clave123")
     private String password;
 
+    @NotBlank(message = "Barrio no puede estar vacío")
     @Schema(description = "Barrio de residencia", example = "San José")
     private String barrioResidencia;
 
@@ -54,12 +58,11 @@ public class PersonalDataDTO {
     @Schema(description = "Entidad promotora de salud", example = "Sura")
     private String eps;
 
-
-    @AssertTrue(message = "Debes aceptar los Términos y la Política de Privacidad")
     private boolean termsAccepted;
 
     @Column(name = "terms_accepted_at", nullable = true)
     private LocalDateTime termsAcceptedAt;
 
-
+    private String resetToken;
+    private LocalDateTime tokenExpiration;
 }

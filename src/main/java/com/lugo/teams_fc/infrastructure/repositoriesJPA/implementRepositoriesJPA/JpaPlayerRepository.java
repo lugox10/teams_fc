@@ -59,7 +59,24 @@ public class JpaPlayerRepository implements PlayerRepository {
     }
 
     @Override
+    public Optional<Player> findByPersonalData_EmailIgnoreCase(String email) {
+        return springDataRepo.findByPersonalData_EmailIgnoreCase(email);
+    }
+
+    @Override
     public long count() {
         return springDataRepo.count();
+    }
+
+    @Override
+    public Optional<Player> findByPersonalDataEmail(String email) {
+        // Usa el método que ya existe pero con nombre diferente
+        return findByPersonalData_EmailIgnoreCase(email);
+    }
+
+    @Override
+    public Optional<Player> findByPersonalDataResetToken(String token) {
+        // Necesitas crear este método en DataPlayerRepository
+        return springDataRepo.findByPersonalDataResetToken(token);
     }
 }

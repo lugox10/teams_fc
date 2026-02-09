@@ -1,11 +1,43 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+      th:replace="~{layout :: layout('Login - Teams FC', ~{::section})}">
 <head>
     <title th:fragment="titulo">Inicio de Sesión</title>
 </head>
 
 <body>
+<!-- Fragmento del toast -->
+<div th:fragment="toast" class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index:9999">
+    <div id="globalToast" class="toast"
+         th:if="${showToast != null and showToast}"
+         th:attr="data-bs-autohide='true', data-bs-delay='5000'"
+         role="alert" aria-live="assertive" aria-atomic="true">
+
+        <div class="toast-header"
+             th:classappend="'bg-' + ${alertType} + ' text-white'">
+
+            <i class="bi me-2"
+               th:classappend="${alertType == 'success'} ? 'bi-check-circle-fill' :
+                               ${alertType == 'warning'} ? 'bi-exclamation-triangle-fill' :
+                               ${alertType == 'danger'} ? 'bi-x-circle-fill' :
+                               'bi-info-circle-fill'"></i>
+
+            <strong class="me-auto">
+                <span th:text="${alertType == 'success'} ? 'Éxito' :
+                               ${alertType == 'warning'} ? 'Advertencia' :
+                               ${alertType == 'danger'} ? 'Error' : 'Información'">
+                </span>
+            </strong>
+
+            <small>Ahora</small>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+        </div>
+
+        <div class="toast-body fw-medium" th:text="${alertMessage}"></div>
+    </div>
+</div>
+
+<!-- Contenido principal -->
 <section th:fragment="section">
     <div class="container mt-5">
         <div class="row justify-content-center">
@@ -15,12 +47,20 @@
                         <h4><i class="bi bi-box-arrow-in-right me-2"></i>Teams FC</h4>
                     </div>
                     <div class="card-body">
+                        <!-- Alertas de Spring Security -->
                         <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show">
-                            <strong>Error:</strong> Usuario o contraseña incorrectos
+                            <strong><i class="bi bi-exclamation-triangle"></i> Error:</strong>
+                            Usuario o contraseña incorrectos
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
-                        <div class="text-center mb-4">
 
+                        <div th:if="${param.logout}" class="alert alert-success alert-dismissible fade show">
+                            <strong><i class="bi bi-check-circle"></i> Sesión cerrada:</strong>
+                            Has salido exitosamente del sistema
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+
+                        <div class="text-center mb-4">
                             <img id="monkey-face"
                                  th:src="@{/images/mono-mira.png}"
                                  th:attr="
@@ -29,41 +69,156 @@
                                  class="img-fluid"
                                  style="width: 240px;"
                                  alt="Mono curioso">
-
                         </div>
-                        <form method="post" th:action="@{/login}">
+
+                        <form method="post" th:action="@{/login}" id="loginForm" novalidate>
                             <div class="mb-3">
-                                <label for="username" class="form-label">Usuario</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
-                                    <input type="text" id="username" name="username"
-                                           class="form-control" required minlength="3" maxlength="15">
+                                <label for="username" class="form-label">
+                                    <i class="bi bi-person-fill me-1"></i>Usuario *
+                                </label>
+                                <input
+                                        type="text"
+                                        id="username"
+                                        name="username"
+                                        class="form-control"
+                                        placeholder="Usuario"
+                                        required
+                                        minlength="3"
+                                        maxlength="20"
+                                        pattern="^[a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ.@-]+$"
+                                        title="Usuario: 3-20 caracteres, puede incluir letras, números, _, ., @, -, y acentos"
+                                >
+                                <div class="invalid-feedback" id="usernameError">
+                                    Por favor ingresa un usuario válido (3-20 caracteres)
+                                </div>
+                                <div class="invalid-feedback">
+                                    Por favor ingresa un usuario válido (3-20 caracteres, solo letras, números y _)
                                 </div>
                             </div>
+
                             <div class="mb-3">
-                                <label for="password" class="form-label">Contraseña</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
-                                    <input type="password" id="password" name="password"
-                                           class="form-control" required minlength="4" maxlength="20">
+                                <label for="password" class="form-label">
+                                    <i class="bi bi-lock-fill me-1"></i>Contraseña *
+                                </label>
+                                <div class="position-relative">
+                                    <input type="password"
+                                           id="password"
+                                           name="password"
+                                           class="form-control pe-5"
+                                           required
+                                           minlength="4"
+                                           maxlength="20"
+                                           placeholder="Ingresa tu contraseña">
+                                    <button type="button"
+                                            class="btn btn-link position-absolute end-0 top-50 translate-middle-y me-2"
+                                            id="togglePassword"
+                                            style="z-index: 5;">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="invalid-feedback">
+                                    La contraseña debe tener entre 4 y 20 caracteres
+                                </div>
+                                <div class="mt-2 text-end">
+                                    <a href="#" class="forgot-password text-decoration-none"
+                                       data-bs-toggle="modal" data-bs-target="#recoverModal">
+                                        <i class="bi bi-key"></i> ¿Olvidaste tu contraseña?
+                                    </a>
                                 </div>
                             </div>
+
+
                             <div class="d-grid">
                                 <button type="submit" class="btn btn-primary">
-                                    <i class="bi bi-box-arrow-in-right me-2"></i> Entrar
+                                    <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar Sesión
                                 </button>
                             </div>
                         </form>
                     </div>
                     <div class="card-footer text-center">
-                        ¿No tenés cuenta? <a th:href="@{/web/auth/registro}">Registrate aquí</a>
+                        ¿No tenés cuenta? <a th:href="@{/web/auth/registro}" class="fw-bold">Registrate aquí</a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <script th:src="@{/js/login-monkey-animado.js}" th:fragment="script"></script>
+    <!-- Modal para recuperar contraseña - VERSIÓN OPTIMIZADA -->
+    <div class="modal fade" id="recoverModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-key-fill me-2"></i>Recuperar Contraseña
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <!-- FORMULARIO OPTIMIZADO -->
+                <form th:action="@{/web/auth/forgot-password}"
+                      method="post"
+                      id="recoverForm"
+                      novalidate>
+
+                    <div class="modal-body">
+                        <p>Ingresa tu email para recuperar tu contraseña:</p>
+
+                        <div class="mb-3">
+                            <label for="recoverEmail" class="form-label">Email *</label>
+                            <input type="email"
+                                   id="recoverEmail"
+                                   name="email"
+                                   class="form-control"
+                                   required
+                                   placeholder="tu@email.com">
+                            <div class="invalid-feedback" id="recoverEmailError">
+                                Por favor ingresa un email válido
+                            </div>
+                        </div>
+
+                        <!-- Mensaje de seguridad mejorado -->
+                        <div class="alert alert-info small">
+                            <div class="d-flex">
+                                <i class="bi bi-info-circle me-2"></i>
+                                <div>
+                                    <p class="mb-1"><strong>Proceso de recuperación:</strong></p>
+                                    <ul class="mb-0 small">
+                                        <li>Te enviaremos un enlace para restablecer tu contraseña</li>
+                                        <li>El enlace expira en <strong>24 horas</strong></li>
+                                        <li>Por seguridad, no compartas el enlace con nadie</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mensaje de éxito/error dinámico (opcional) -->
+                        <div id="recoverMessage" class="d-none"></div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="sendRecoveryBtn">
+                            <i class="bi bi-send me-1"></i> Enviar Enlace
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </section>
+
+<!-- Scripts específicos para login (FRAGMENTO CON src) -->
+
+    <script th:src="@{/js/login-monkey-animado.js}"></script>
+    <script th:src="@{/js/login-validations.js}"></script>
+    <script th:src="@{/js/forgot-password.js}"></script>
+
+
 </body>
 </html>

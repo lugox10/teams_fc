@@ -5,13 +5,14 @@ import com.lugo.teams_fc.domain.model.RoleType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
-@Getter
-@Setter
+@Data
+@Builder
+@NoArgsConstructor      // ← Para Spring/Jackson/Thymeleaf
+@AllArgsConstructor
 @Schema(description = "Datos del jugador")
 public class PlayerDTO {
 
@@ -48,6 +49,7 @@ public class PlayerDTO {
 
     @Schema(description = "Rol del jugador", example = "USER")
     private RoleType role;
+
 
     public PlayerDTO withId(Long newId) {
         this.id = newId;

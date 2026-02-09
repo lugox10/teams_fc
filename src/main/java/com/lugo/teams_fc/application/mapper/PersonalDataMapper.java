@@ -5,22 +5,23 @@ import com.lugo.teams_fc.domain.model.PersonalData;
 
 public class PersonalDataMapper {
 
+
     public static PersonalData toEntity(PersonalDataDTO dto) {
-        return new PersonalData(
-                dto.getDireccion(),
-                dto.getTelefono(),
-                dto.getEmail(),
-                dto.getPassword(),
-                dto.getBarrioResidencia(),
-                dto.getTelefonoEmergencia(),
-                dto.getEdad(),
-                dto.getEps(),
-                dto.isTermsAccepted(),
-                dto.getTermsAcceptedAt()
-
-
-        );
+        return PersonalData.builder()
+                .direccion(dto.getDireccion())
+                .telefono(dto.getTelefono())
+                .email(dto.getEmail())
+                .password(dto.getPassword())
+                .barrioResidencia(dto.getBarrioResidencia())
+                .telefonoEmergencia(dto.getTelefonoEmergencia())
+                .edad(dto.getEdad())
+                .eps(dto.getEps())
+                .termsAccepted(dto.isTermsAccepted())
+                .resetToken(dto.getResetToken())           // ← NUEVO
+                .tokenExpiration(dto.getTokenExpiration()) // ← NUEVO
+                .build();
     }
+
 
     public static PersonalDataDTO toDTO(PersonalData personalData) {
         PersonalDataDTO dto = new PersonalDataDTO();

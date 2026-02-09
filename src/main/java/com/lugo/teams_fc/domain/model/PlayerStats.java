@@ -25,6 +25,7 @@ public class PlayerStats {
     private int partidosGanados;
     private int partidosEmpatados;
 
+    @Builder.Default
     @Column(name = "cancelaciones", nullable = false)
     private Integer cancelaciones = 0;
 

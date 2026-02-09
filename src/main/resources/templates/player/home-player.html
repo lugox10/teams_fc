@@ -1,6 +1,8 @@
 <!DOCTYPE html>
+
+
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+      th:replace="~{layout :: layout('Inicio - Teams FC', ~{::section})}">
 <head>
     <title th:fragment="titulo">Player Crack</title>
     <link rel="stylesheet" th:href="@{/css/player-home.css}">
@@ -15,6 +17,19 @@
     <div th:if="${session.flash_success != null}" class="container mt-3">
         <div class="alert alert-success" th:text="${session.flash_success}"></div>
     </div>
+
+    <!-- Mensaje de error general (reemplazado con null-safe) -->
+    <div th:if="${participationPlayerDTO?.mensajeError != null}" class="alert alert-danger mt-2">
+        <span th:text="${participationPlayerDTO.mensajeError}"></span>
+    </div>
+
+
+    <!-- Mensaje de éxito -->
+    <!-- Mensaje de éxito -->
+    <div th:if="${participationPlayerDTO?.asistenciaConfirmada == true}" class="alert alert-success mt-2">
+        Confirmación exitosa: <span th:text="${participationPlayerDTO?.posicionNombre}"></span>
+    </div>
+
 
 
     <!-- HERO CON TARJETA ENCIMA -->

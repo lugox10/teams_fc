@@ -2,13 +2,13 @@ package com.lugo.teams_fc.domain.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
+
+
+@Builder
 @Embeddable
 @Getter
 @Setter
@@ -18,7 +18,7 @@ public class PersonalData {
 
     private String direccion;
     private String telefono;
-    @Column (name = "email", unique = true, nullable = false)
+    @Column(name = "email", unique = true, nullable = false)
     private String email;
     @Column(name = "personal_data_password", nullable = false)
     private String password;
@@ -26,10 +26,15 @@ public class PersonalData {
     private String telefonoEmergencia;
     private int edad;
     private String eps;
-   @Column(nullable = false)
-   private boolean termsAccepted;
+    @Column(nullable = false)
+    private boolean termsAccepted;
 
     @Column(nullable = true)
-   private LocalDateTime termsAcceptedAt;
+    private LocalDateTime termsAcceptedAt;
+
+    private String resetToken;
+    private LocalDateTime tokenExpiration;
+
+
 
 }

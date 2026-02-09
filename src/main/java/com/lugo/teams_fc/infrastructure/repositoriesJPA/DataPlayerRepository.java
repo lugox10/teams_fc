@@ -20,4 +20,7 @@ public interface DataPlayerRepository extends JpaRepository<Player, Long> {
     );
 
 
+    Optional<Player> findByPersonalData_EmailIgnoreCase(String email);
+
+    Optional<Player> findByPersonalDataResetToken(String token);
 }

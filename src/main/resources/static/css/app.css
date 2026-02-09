@@ -1,0 +1,47 @@
+/* css/toast-styles.css */
+.toast-container {
+    min-width: 350px;
+    max-width: 500px;
+}
+
+.toast {
+    box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.15);
+    border: none;
+    border-radius: 10px;
+}
+
+.toast.bg-success {
+    border-left: 5px solid #198754;
+}
+
+.toast.bg-warning {
+    border-left: 5px solid #ffc107;
+}
+
+.toast.bg-danger {
+    border-left: 5px solid #dc3545;
+}
+
+.toast.bg-info {
+    border-left: 5px solid #0dcaf0;
+}
+
+.toast-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+
+/* Animación de entrada */
+@keyframes slideInDown {
+    from {
+        transform: translate(-50%, -100%);
+        opacity: 0;
+    }
+    to {
+        transform: translate(-50%, 0);
+        opacity: 1;
+    }
+}
+
+.toast.show {
+    animation: slideInDown 0.3s ease-out;
+}

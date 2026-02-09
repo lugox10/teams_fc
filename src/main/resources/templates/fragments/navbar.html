@@ -72,10 +72,22 @@
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarAdmin">
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/crear-encuentro}">👤 Admin</a></li>
-                            <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/editar-encuentro}">⚙ Editar encuentro</a></li>
+                            <li>
+                                <a class="dropdown-item" th:if="${match != null}"
+                                   th:href="@{/web/adminHome/admin/editar-encuentro}">⚙ Editar encuentro</a>
+                                <span th:if="${match == null}" class="text-muted">⚙ Editar encuentro</span>
+                            </li>
+
+
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}">📂 Historial de Cotejos</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/crear-encuentro}">➕ Crear Encuentro</a></li>
-                            <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/match-teams-edit}">⚙ Editar Equipos</a></li>
+
+                            <li><a class="dropdown-item"
+                                   th:if="${match != null}"
+                                   th:href="@{/web/adminHome/admin/match-teams-edit}">⚙ Editar Equipos</a>
+                                <span th:if="${match == null}" class="text-muted">⚙ Editar Equipos</span>
+                            </li>
+
                         </ul>
                     </li>
 

@@ -69,4 +69,7 @@ public class ParticipationPlayerDTO {
     private boolean pagoInmediato;
     private boolean pagaraDespues;
     private boolean confirmadoPorAdmin;
+    @Schema(description = "Mensaje de error en la confirmación (si existe)")
+    private String mensajeError;
+
 }

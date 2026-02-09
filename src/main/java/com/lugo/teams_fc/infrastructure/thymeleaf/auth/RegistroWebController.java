@@ -3,16 +3,16 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 import com.lugo.teams_fc.application.dto.PlayerDTO;
 import com.lugo.teams_fc.application.dto.PersonalDataDTO;
 import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.domain.model.PlayingPosition;
-import com.lugo.teams_fc.domain.model.RoleType;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
+import com.lugo.teams_fc.domain.model.PlayingPosition;
 import jakarta.validation.Valid;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -21,20 +21,21 @@ import java.time.LocalDateTime;
 @RequestMapping("/web/auth")
 public class RegistroWebController {
 
-    private final PlayerService     playerService;
+    private final PlayerService playerService;
     private final FileStorageService storage;
 
     public RegistroWebController(PlayerService playerService,
                                  FileStorageService storage) {
         this.playerService = playerService;
-        this.storage       = storage;
+        this.storage = storage;
     }
 
+    // FORM
     @GetMapping("/registro")
     public String mostrarFormularioRegistro(Model model) {
-        PlayerDTO dto = new PlayerDTO();
-        dto.setPersonalData(new PersonalDataDTO());
-        model.addAttribute("player",    dto);
+        PlayerDTO player = new PlayerDTO();
+        player.setPersonalData(new PersonalDataDTO()); // evita NPE en thymeleaf
+        model.addAttribute("player", player);
         model.addAttribute("positions", PlayingPosition.values());
         return "auth/registro";
     }
@@ -43,49 +44,67 @@ public class RegistroWebController {
     public String procesarRegistro(
             @Valid @ModelAttribute("player") PlayerDTO dto,
             BindingResult result,
-            @RequestParam("file") MultipartFile file,
-            Model model
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            Model model,
+            RedirectAttributes redirectAttributes
     ) throws IOException {
+
+        // 1) Validación de formulario
         if (result.hasErrors()) {
+            model.addAttribute("player", dto);
             model.addAttribute("positions", PlayingPosition.values());
-            return "auth/registro";
+            return "auth/registro"; // Sin toast para errores de validación
         }
 
-        // 1) Verificar duplicado de username
+        // 2) Validación username - ERROR EN CAMPO
         if (playerService.findByUsernameIgnoreCase(dto.getUserName()).isPresent()) {
-            model.addAttribute("error",     "El nombre de usuario ya está en uso");
+            model.addAttribute("player", dto);
             model.addAttribute("positions", PlayingPosition.values());
+            model.addAttribute("fieldErrorUsername", "✋ Este nombre de usuario ya está registrado.");
             return "auth/registro";
         }
 
-        // 2) Guardar foto (si existe)
-        if (file != null && !file.isEmpty()) {
-            // → Devuelve algo como "players/pepe_foto.jpg"
-            String ruta = storage.guardarArchivo(
-                    file,
-                    "players",
-                    dto.getUserName() + "_foto"
-            );
-            // Thymeleaf la consumirá como /uploads/players/pepe_foto.jpg
-            dto.setPhoto("/uploads/" + ruta);
+        // 3) Validación email - ERROR EN CAMPO
+        if (playerService.existsByEmail(dto.getPersonalData().getEmail())) {
+            model.addAttribute("player", dto);
+            model.addAttribute("positions", PlayingPosition.values());
+            model.addAttribute("fieldErrorEmail", "  Este email ya está en uso.");
+            return "auth/registro";
         }
 
-        // 3) Codificar contraseña y demás campos
-        String encoded = new BCryptPasswordEncoder()
-                .encode(dto.getPersonalData().getPassword());
-        dto.getPersonalData().setPassword(encoded);
-        dto.setRegistrationDate(LocalDateTime.now());
-        dto.setRole(RoleType.USER);
+        // 4) Procesar registro
+        try {
+            // Foto opcional
+            if (file != null && !file.isEmpty()) {
+                String ruta = storage.guardarArchivo(file, "players", dto.getUserName() + "_foto");
+                dto.setPhoto("/uploads/" + ruta);
+            }
 
-        // 4) Guardar al jugador
-        playerService.save(dto);
+            dto.setRegistrationDate(LocalDateTime.now());
+            playerService.save(dto);
+
+            // ✅ ÉXITO - TOAST VISIBLE
+            redirectAttributes.addFlashAttribute("alertMessage",
+                    "🎉 ¡Registro exitoso! Ya puedes iniciar sesión.");
+            redirectAttributes.addFlashAttribute("alertType", "success");
+            redirectAttributes.addFlashAttribute("showToast", true);
+
+        } catch (Exception e) {
+            // ❌ ERROR SERVER - TOAST VISIBLE
+            model.addAttribute("player", dto);
+            model.addAttribute("positions", PlayingPosition.values());
+            model.addAttribute("alertMessage",
+                    "⚠️ Error en el servidor. Por favor, intenta nuevamente.");
+            model.addAttribute("alertType", "danger");
+            model.addAttribute("showToast", true);
+            return "auth/registro";
+        }
 
         return "redirect:/web/login";
     }
 
     @GetMapping("/reglas")
     public String verReglas() {
-        return "docs/reglas"; // Thymeleaf busca templates/docs/reglas.html
+        return "docs/reglas";
     }
-
 }

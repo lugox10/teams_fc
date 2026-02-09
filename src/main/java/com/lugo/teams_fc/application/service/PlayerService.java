@@ -30,6 +30,12 @@ public interface PlayerService {
 
     PlayerDTO findByUsername(String username);
 
+    // ✅ Agregar este método para buscar por email
+    Optional<PlayerDTO> findByEmailIgnoreCase(String email);
+
+    // ✅ También podrías agregar para validaciones
+    boolean existsByEmail(String email);
+
 
 
 }

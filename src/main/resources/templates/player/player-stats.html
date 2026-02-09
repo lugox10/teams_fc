@@ -5,8 +5,8 @@
     <link rel="stylesheet" th:href="@{/css/player-home.css}">
     <link rel="stylesheet" th:href="@{/css/panel-admin.css}">
     <link rel="stylesheet" th:href="@{/css/player-stats.css}">
+    <link rel="stylesheet" th:href="@{/css/fifa-stats.css}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 </head>
 
 <body>
@@ -570,7 +570,6 @@
             </div>
             <!-- ===================== FIN PANEL DERECHO ===================== -->
 
-            <!-- ===================== FIN PANEL DERECHO ===================== -->
         </div>
     </div>
 </section>
@@ -582,29 +581,9 @@
         data-goles=${stats != null && stats.last5Goles != null ? stats.last5Goles : T(java.util.Collections).emptyList()},
         data-asistencias=${stats != null && stats.last5Asistencias != null ? stats.last5Asistencias : T(java.util.Collections).emptyList()}">
 </div>
-
-<script>
-    // Toggle QR Code
-    document.getElementById('toggleQrBtn')?.addEventListener('click', function() {
-        const qrContainer = document.getElementById('qrContainer');
-        qrContainer.classList.toggle('d-none');
-        this.innerHTML = qrContainer.classList.contains('d-none')
-            ? 'Mostrar QR'
-            : 'Ocultar QR';
-    });
-
-    // Añadir animación de aparición
-    document.addEventListener('DOMContentLoaded', function() {
-        const cards = document.querySelectorAll('.animate-fadeInUp');
-        cards.forEach((card, index) => {
-            card.style.animationDelay = `${index * 0.1}s`;
-        });
-    });
-</script>
 <!-- Scripts al final del body -->
-<script src="/js/fifa-effects.js"></script>
-
-<script src="/js/player-stats.js"></script>
+<script th:src="@{/js/fifa-effects.js}"></script>
+<script th:src="@{/js/player-stats.js}"></script>
 <script th:src="@{/js/panel-admin.js}"></script>
 </body>
 </html>

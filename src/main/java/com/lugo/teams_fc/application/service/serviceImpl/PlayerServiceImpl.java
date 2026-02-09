@@ -8,10 +8,7 @@ import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
 import com.lugo.teams_fc.application.mapper.PlayerRankingMapper;
 import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.domain.model.PersonalData;
-import com.lugo.teams_fc.domain.model.ParticipationPlayer;
-import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.domain.model.PlayingPosition;
+import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
@@ -52,41 +49,143 @@ public class PlayerServiceImpl implements PlayerService {
 
 
 
-    public PlayerDTO save(PlayerDTO dto) {
+// ... imports existentes ...
 
-        PersonalDataDTO personal = dto.getPersonalData();
 
-        if (personal == null || !personal.isTermsAccepted()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Debes aceptar los Términos y la Política de Privacidad"
-            );
+        // ... campos y constructor existentes ...
+
+        // ================================================
+        // ✅ MÉTODOS NUEVOS QUE FALTAN IMPLEMENTAR
+        // ================================================
+
+        @Override
+        public Optional<PlayerDTO> findByEmailIgnoreCase(String email) {
+            return playerRepository.findByPersonalData_EmailIgnoreCase(email)
+                    .map(PlayerMapper::toDTO);
         }
 
-        // 👇 solo si aún no tiene fecha
-        if (personal.getTermsAcceptedAt() == null) {
-            personal.setTermsAcceptedAt(LocalDateTime.now());
+        @Override
+        public boolean existsByEmail(String email) {
+            return playerRepository.findByPersonalData_EmailIgnoreCase(email).isPresent();
         }
 
-        // 👇 codificamos solo una vez
-        personal.setPassword(passwordEncoder.encode(personal.getPassword()));
+        // ================================================
+        // ✅ MÉTODO PARA VALIDAR CAMPOS ÚNICOS (RECOMENDADO)
+        // ================================================
 
-        Player player = PlayerMapper.toEntity(dto);
-        Player saved = playerRepository.save(player);
+        private void validateUniqueFieldsForCreate(PlayerDTO dto) {
+            // Validar username único
+            if (existsByUsername(dto.getUserName())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "El nombre de usuario '" + dto.getUserName() + "' ya está registrado"
+                );
+            }
 
-        return PlayerMapper.toDTO(saved);
-    }
+            // Validar email único
+            if (existsByEmail(dto.getPersonalData().getEmail())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "El email '" + dto.getPersonalData().getEmail() + "' ya está registrado"
+                );
+            }
+        }
 
+        private void validateUniqueFieldsForUpdate(Long id, PlayerDTO dto) {
+            // Buscar el jugador existente
+            Player existingPlayer = playerRepository.findById(id)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-    public PlayerDTO update(Long id, PlayerDTO dto) {
-        return playerRepository.findById(id)
-                .map(existing -> {
-                    Player updated = PlayerMapper.toEntity(dto);
-                    updated.setId(id);
-                    return PlayerMapper.toDTO(playerRepository.save(updated));
-                })
-                .orElseThrow(() -> new RuntimeException("Jugador no encontrado con id: " + id));
-    }
+            // Validar username único (si cambió)
+            if (!existingPlayer.getUserName().equalsIgnoreCase(dto.getUserName())) {
+                if (existsByUsername(dto.getUserName())) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "El nombre de usuario '" + dto.getUserName() + "' ya está registrado"
+                    );
+                }
+            }
+
+            // Validar email único (si cambió)
+            if (!existingPlayer.getPersonalData().getEmail().equalsIgnoreCase(dto.getPersonalData().getEmail())) {
+                if (existsByEmail(dto.getPersonalData().getEmail())) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "El email '" + dto.getPersonalData().getEmail() + "' ya está registrado"
+                    );
+                }
+            }
+        }
+
+        // ================================================
+        // ✅ ACTUALIZAR MÉTODO save() CON VALIDACIONES
+        // ================================================
+
+        @Override
+        public PlayerDTO save(PlayerDTO dto) {
+            // Validar campos únicos antes de guardar
+            validateUniqueFieldsForCreate(dto);
+
+            PersonalDataDTO personal = dto.getPersonalData();
+            if (personal == null || !personal.isTermsAccepted()) {
+                throw new IllegalStateException("Términos no aceptados");
+            }
+
+            if (personal.getTermsAcceptedAt() == null) {
+                personal.setTermsAcceptedAt(LocalDateTime.now());
+            }
+
+            personal.setPassword(passwordEncoder.encode(personal.getPassword()));
+
+            Player player = PlayerMapper.toEntity(dto);
+            Player saved = playerRepository.save(player);
+
+            return PlayerMapper.toDTO(saved);
+        }
+
+        // ================================================
+        // ✅ ACTUALIZAR MÉTODO update() CON VALIDACIONES
+        // ================================================
+
+        @Override
+        public PlayerDTO update(Long id, PlayerDTO dto) {
+            // Validar campos únicos antes de actualizar
+            validateUniqueFieldsForUpdate(id, dto);
+
+            return playerRepository.findById(id)
+                    .map(existing -> {
+                        // Mantener el ID existente
+                        Player updated = PlayerMapper.toEntity(dto);
+                        updated.setId(id);
+
+                        // Mantener la contraseña si no se proporciona una nueva
+                        if (dto.getPersonalData().getPassword() == null ||
+                                dto.getPersonalData().getPassword().isBlank()) {
+                            updated.getPersonalData().setPassword(
+                                    existing.getPersonalData().getPassword()
+                            );
+                        } else {
+                            // Codificar nueva contraseña
+                            updated.getPersonalData().setPassword(
+                                    passwordEncoder.encode(dto.getPersonalData().getPassword())
+                            );
+                        }
+
+                        // Mantener la foto si no se proporciona una nueva
+                        if (dto.getPhoto() == null || dto.getPhoto().isBlank()) {
+                            updated.setPhoto(existing.getPhoto());
+                        }
+
+                        return PlayerMapper.toDTO(playerRepository.save(updated));
+                    })
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Jugador no encontrado con id: " + id
+                    ));
+        }
+
+        // ... resto de métodos existentes ...
+
 
 
 // ya lo tenías bien

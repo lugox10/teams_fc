@@ -18,31 +18,32 @@ public class AdminInitializer {
             String username = "emersonCataño";
             if (repository.findAll().stream().noneMatch(p -> p.getUserName().equals(username))) {
 
-                PersonalData personalData = new PersonalData(
-                        "Calle 123",
-                        "300123456",
-                        "admin2@ias.com",
-                        new BCryptPasswordEncoder().encode("admin2"),
-                        "Centro",
-                        "310514772",
-                        40,
-                        "SaludTotal",
-                        true,
-                        LocalDateTime.now()
-                );
+                // Usando Builder (más limpio)
+                PersonalData personalData = PersonalData.builder()
+                        .direccion("Calle 123")
+                        .telefono("300123456")
+                        .email("admin2@ias.com")
+                        .password(new BCryptPasswordEncoder().encode("admin2"))
+                        .barrioResidencia("Centro")
+                        .telefonoEmergencia("310514772")
+                        .edad(40)
+                        .eps("SaludTotal")
+                        .termsAccepted(true)
+                        .termsAcceptedAt(LocalDateTime.now())
+                        .resetToken(null)      // ← Inicia null
+                        .tokenExpiration(null) // ← Inicia null
+                        .build();
 
-
-                Player admin = new Player(
-                        null,
-                        username,
-                        "emerson",
-                        "cataño",
-                        "",
-                        PlayingPosition.DEFENSA,
-                        personalData,
-                        LocalDateTime.now(),
-                        RoleType.ADMIN
-                );
+                Player admin = Player.builder()
+                        .userName(username)
+                        .name("emerson")
+                        .lastName("cataño")
+                        .photo("")
+                        .playingPosition(PlayingPosition.DEFENSA)
+                        .personalData(personalData)
+                        .registrationDate(LocalDateTime.now())
+                        .role(RoleType.ADMIN)
+                        .build();
 
                 repository.save(admin);
                 System.out.println("✅ Admin creado automáticamente con username: " + username);

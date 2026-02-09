@@ -88,7 +88,6 @@ public class AuthController {
             }
     )
 
-
     @PostMapping("/register")
     public PlayerDTO register(@Valid @RequestBody PlayerDTO dto) {
         if (playerServiceImpl.findByUsernameIgnoreCase(dto.getUserName()).isPresent()) {
@@ -98,33 +97,32 @@ public class AuthController {
         var encodedPassword = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
                 .encode(dto.getPersonalData().getPassword());
 
+        // Usando Builder (RECOMENDADO - más limpio y evita errores)
+        var newPersonalData = PersonalDataDTO.builder()
+                .direccion(dto.getPersonalData().getDireccion())
+                .telefono(dto.getPersonalData().getTelefono())
+                .email(dto.getPersonalData().getEmail())
+                .password(encodedPassword)
+                .barrioResidencia(dto.getPersonalData().getBarrioResidencia())
+                .telefonoEmergencia(dto.getPersonalData().getTelefonoEmergencia())
+                .edad(dto.getPersonalData().getEdad())
+                .eps(dto.getPersonalData().getEps())
+                .termsAccepted(true)
+                .termsAcceptedAt(LocalDateTime.now())
+                .resetToken(null)          // ← NUEVO: inicia null
+                .tokenExpiration(null)     // ← NUEVO: inicia null
+                .build();
 
-
-        var newPersonalData = new PersonalDataDTO(
-                dto.getPersonalData().getDireccion(),
-                dto.getPersonalData().getTelefono(),
-                dto.getPersonalData().getEmail(),
-                encodedPassword,
-                dto.getPersonalData().getBarrioResidencia(),
-                dto.getPersonalData().getTelefonoEmergencia(),
-                dto.getPersonalData().getEdad(),
-                dto.getPersonalData().getEps(),
-                true,
-                LocalDateTime.now()
-        );
-
-
-        var newDto = new PlayerDTO();
-        newDto.setUserName(dto.getUserName());
-        newDto.setName(dto.getName());
-        newDto.setLastName(dto.getLastName());
-        newDto.setPhoto(dto.getPhoto());
-        newDto.setPlayingPosition(dto.getPlayingPosition());
-        newDto.setPersonalData(newPersonalData);
-        newDto.setRegistrationDate(LocalDateTime.now());
-        newDto.setRole(RoleType.USER);
-
-
+        var newDto = PlayerDTO.builder()
+                .userName(dto.getUserName())
+                .name(dto.getName())
+                .lastName(dto.getLastName())
+                .photo(dto.getPhoto())
+                .playingPosition(dto.getPlayingPosition())
+                .personalData(newPersonalData)
+                .registrationDate(LocalDateTime.now())
+                .role(RoleType.USER)
+                .build();
 
         return playerServiceImpl.save(newDto);
     }
