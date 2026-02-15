@@ -18,6 +18,7 @@ import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import com.lugo.teams_fc.domain.model.PaymentProofEntity;
 import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
+import com.lugo.teams_fc.infrastructure.repositoriesJPA.PaymentProofJpaRepository;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -50,6 +51,7 @@ public class AdminPanelController {
     private static final Logger log = LoggerFactory.getLogger(AdminPanelController.class);
 
     private final MatchService matchService;
+    private final PaymentProofJpaRepository paymentProofJpaRepository;
     private final FileStorageService fileStorageService;
     private final PlayerService playerService;
     private final ParticipationService participationService;
@@ -63,7 +65,7 @@ public class AdminPanelController {
                                 FileStorageService fileStorageService,
                                 PlayerService playerService,
                                 ParticipationService participationService,
-                                TeamService teamService,
+                                TeamService teamService, PaymentProofJpaRepository paymentProofJpaRepository,
                                 MatchMapper matchMapper,
                                 PaymentService paymentService,
                                 PaymentProofRepository paymentProofRepository, QrStorageService qrStorageService) {
@@ -71,6 +73,7 @@ public class AdminPanelController {
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
         this.participationService = participationService;
+        this.paymentProofJpaRepository = paymentProofJpaRepository;
         this.matchMapper = matchMapper;
         this.paymentService = paymentService;
         this.paymentProofRepository = paymentProofRepository;
@@ -119,11 +122,14 @@ public class AdminPanelController {
                     fotoPath = "/uploads/" + raw;
                 }
             }
-
+            log.info("Iterando sobre rawConfirmados...");
             // 1) obtener lista de confirmados (puede ser DTO propio con posicion/equipo)
             List<?> rawConfirmados = matchService.listarConfirmadosDelEncuentroActual();
             if (rawConfirmados == null) rawConfirmados = Collections.emptyList();
-
+            log.info("rawConfirmados size: {}", rawConfirmados.size());
+            if (!rawConfirmados.isEmpty()) {
+                log.info("Tipo del primer elemento: {}", rawConfirmados.get(0).getClass().getName());
+            }
             // 2) obtener estado de pagos desde PaymentService (dto simple)
             MatchPaymentDTO paymentDto = null;
             try {
@@ -148,6 +154,7 @@ public class AdminPanelController {
             for (Object r : rawConfirmados) {
                 if (r == null) continue;
                 String userName = extractString(r, "getUserName", "getUserName", "getUser", "getUsername");
+                log.info("Procesando jugador: userName={}", userName);
                 String nombreCompleto = extractString(r, "getNombreCompleto", "getNombre", "getName", "getFullName");
                 String posicion = extractString(r, "getPosicionDeJuego", "getPosicion", "getPosition");
                 String equipo = extractString(r, "getEquipo", "getTeam", "getEquipoNombre", "getTeamName");
@@ -175,6 +182,7 @@ public class AdminPanelController {
 
                 // --- NUEVO: consultar comprobante activo usando paymentProofRepository ---
                 Long playerId = extractPlayerId(r);
+                log.info("playerId extraído: {} para userName: {}", playerId, userName);
 
                 // fallback: intentar buscar id por username vía playerService si extractPlayerId falla
                 if (playerId == null && userName != null && !userName.isBlank()) {
@@ -185,6 +193,7 @@ public class AdminPanelController {
                                 Method idM = pDto.getClass().getMethod("getId");
                                 Object idVal = idM.invoke(pDto);
                                 if (idVal instanceof Number) playerId = ((Number) idVal).longValue();
+                                log.info("Fallback: playerId obtenido por username: {}", playerId);
                             } catch (NoSuchMethodException ignored) {
                                 // si no tiene getId(), no hacemos nada
                             }
@@ -194,6 +203,7 @@ public class AdminPanelController {
                     }
                 }
 
+                log.info("Consultando comprobante para matchId={}, playerId={}", match.getId(), playerId);
                 if (playerId != null) {
                     try {
                         // Usa el método derivado correcto del repo (findFirstBy...)
@@ -213,14 +223,16 @@ public class AdminPanelController {
                             row.put("hasPaymentProof", false);
                         }
                     } catch (Exception ex) {
-                        log.warn("No se pudo consultar comprobante para {} (playerId={}): {}", userName, playerId, ex.getMessage());
+                        log.error("Error al consultar comprobante para {} (playerId={})", userName, playerId, ex);
                         row.put("hasPaymentProof", false);
+
                     }
                 } else {
                     row.put("hasPaymentProof", false);
                 }
 
                 jugadoresConfirmadosView.add(row);
+                log.info("Fila agregada: hasPaymentProof={}, paymentProofPath={}", row.get("hasPaymentProof"), row.get("paymentProofPath"));
             }
 
             // LIMITAR A 18 (si es necesario)

@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome; // ajústalo si tu paquete es otro
+package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
 import com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO;
 import com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO;
@@ -20,37 +20,24 @@ public class GlobalParticipationModelAdvice {
 
     @ModelAttribute
     public void addParticipationAttributes(Model model) {
-        // No sobreescribimos si ya existe (por ejemplo cuando un controlador pone valores explícitos)
-        if (!model.containsAttribute("participacion")) {
-            model.addAttribute("participacion", new ParticipationConfirmationDTO());
-        }
+        // Solo agregamos atributos si NO HAY encuentro activo
+        // (para evitar que el formulario se rompa)
 
-        // posicionesDisponibles: protegemos contra ausencia de encuentro o errores del servicio
-        if (!model.containsAttribute("posicionesDisponibles")) {
-            List<PositionDisponibilidadDTO> posiciones;
-            try {
-                // participationService.hayEncuentroActivo() evita lanzar cuando no hay encuentro
-                if (participationService.hayEncuentroActivo()) {
-                    posiciones = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
-                    if (posiciones == null) posiciones = Collections.emptyList();
-                } else {
-                    posiciones = Collections.emptyList();
-                }
-            } catch (Exception ex) {
-                // En caso de error, devolvemos lista vacía para no romper las vistas
-                posiciones = Collections.emptyList();
+        if (!participationService.hayEncuentroActivo()) {
+            // Si no hay encuentro, agregamos valores por defecto
+            if (!model.containsAttribute("participacion")) {
+                model.addAttribute("participacion", new ParticipationConfirmationDTO());
             }
-            model.addAttribute("posicionesDisponibles", posiciones);
 
-            // Totales útiles para la vista
-            int totalCupos = posiciones.stream().mapToInt(p -> Objects.requireNonNullElse(p.getTotal(), 0)).sum();
-            int totalOcupados = posiciones.stream().mapToInt(p -> Objects.requireNonNullElse(p.getOcupados(), 0)).sum();
-            model.addAttribute("totalCupos", totalCupos);
-            model.addAttribute("totalOcupados", totalOcupados);
-
-            // Bandera para deshabilitar botón confirmar si no hay cupos
-            boolean confirmBtnDisabled = totalCupos <= 0 || totalOcupados >= totalCupos;
-            model.addAttribute("confirmBtnDisabled", confirmBtnDisabled);
+            if (!model.containsAttribute("posicionesDisponibles")) {
+                model.addAttribute("posicionesDisponibles", Collections.emptyList());
+                model.addAttribute("totalCupos", 0);
+                model.addAttribute("totalOcupados", 0);
+                model.addAttribute("confirmBtnDisabled", true);
+            }
         }
+
+        // Si HAY encuentro activo, NO hacemos nada
+        // El controlador HomePlayerController se encargará de agregar los datos correctos
     }
 }

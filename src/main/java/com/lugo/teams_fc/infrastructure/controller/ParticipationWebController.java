@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping(path = "/web/player/participacion")
+@RequestMapping(path = "/api/player/participacion")
 public class ParticipationWebController {
 
     private final ParticipationService participationService;

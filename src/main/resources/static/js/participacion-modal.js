@@ -1,105 +1,181 @@
+// participacion-modal.js - VERSIÓN CORREGIDA
 document.addEventListener('DOMContentLoaded', function () {
     const modalEl = document.getElementById('confirmarModal');
     const posicionSelect = document.getElementById('posicionSelect');
+    const form = document.getElementById('confirmarForm');
+    const posicionError = document.getElementById('posicionError');
+    const formMessage = document.getElementById('formMessage');
 
-    // CSRF (si lo necesitas para AJAX)
-    const csrfMeta = document.querySelector('meta[name="_csrf"]');
-    const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
-    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : null;
-    const csrfHeader = csrfHeaderMeta ? csrfHeaderMeta.getAttribute('content') : 'X-CSRF-TOKEN';
-
-    async function fetchJson(url, opts={}) {
-        opts.headers = Object.assign({}, opts.headers || {}, { 'Accept': 'application/json' });
-        if (csrfToken) opts.headers[csrfHeader] = csrfToken;
-        const res = await fetch(url, opts);
-        if (!res.ok) {
-            const txt = await res.text().catch(()=>null);
-            const err = new Error(txt || res.statusText || 'Error');
-            err.status = res.status;
-            err.body = txt;
-            throw err;
-        }
-        return res.json();
-    }
-
-    async function refreshPosiciones() {
+    // ============================================
+    // 1. FUNCIÓN para cargar posiciones via AJAX
+    // ============================================
+    async function cargarPosicionesDisponibles() {
         try {
-            const posiciones = await fetchJson('/api/user/participacion/posicionesDisponibles'); // coincide con el GET que agregamos
-            // limpiar select (conserva la opción placeholder)
-            while (posicionSelect.options.length > 1) posicionSelect.remove(1);
-            posiciones.forEach(p => {
-                const opt = document.createElement('option');
-                opt.value = p.posicion;
-                opt.textContent = p.posicion + ` (${p.disponibles} disponibles)`;
-                if (p.disponibles <= 0) {
-                    opt.disabled = true;
-                    opt.textContent += ' — AGOTADO';
-                }
-                posicionSelect.appendChild(opt);
-            });
-        } catch (err) {
-            console.error('Error cargando posiciones', err);
-            // fallback: mostrar mensaje en modal
-            const msg = document.getElementById('formMessage');
-            if (msg) {
-                msg.innerHTML = '<div class="alert alert-warning">No se pudo cargar disponibilidad. Intentá de nuevo.</div>';
+            // Mostrar loading
+            if (posicionSelect) {
+                posicionSelect.innerHTML = '<option value="" disabled selected>Cargando posiciones...</option>';
+                posicionSelect.disabled = true;
+            }
+
+            // Hacer petición
+            const response = await fetch('/api/user/participacion/posicionesDisponibles');
+
+            if (!response.ok) {
+                throw new Error('Error al cargar posiciones');
+            }
+
+            const posiciones = await response.json();
+
+            // Limpiar y actualizar select
+            if (posicionSelect) {
+                posicionSelect.innerHTML = '<option value="" disabled selected>-- Elegí tu posición --</option>';
+
+                posiciones.forEach(pos => {
+                    const option = document.createElement('option');
+                    option.value = pos.posicion;
+
+                    // Mostrar disponibilidad
+                    let texto = pos.posicion;
+                    if (pos.disponibles !== undefined) {
+                        texto += ` (${pos.disponibles} disponibles)`;
+                    }
+
+                    // Si no hay disponibles, deshabilitar
+                    if (pos.disponibles <= 0) {
+                        option.disabled = true;
+                        texto += ' — AGOTADO';
+                    }
+
+                    option.textContent = texto;
+                    posicionSelect.appendChild(option);
+                });
+
+                posicionSelect.disabled = false;
+            }
+
+        } catch (error) {
+            console.error('Error cargando posiciones:', error);
+
+            // Restaurar opciones por defecto de Thymeleaf
+            if (posicionSelect && window.posicionesThymeleaf) {
+                posicionSelect.innerHTML = '<option value="" disabled selected>-- Elegí tu posición --</option>';
+
+                window.posicionesThymeleaf.forEach(pos => {
+                    const option = document.createElement('option');
+                    option.value = pos.posicion;
+                    option.textContent = pos.posicion;
+                    posicionSelect.appendChild(option);
+                });
+            }
+
+            // Mostrar mensaje de error (no crítico)
+            if (formMessage) {
+                formMessage.innerHTML = `
+                    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Usando posiciones pre-cargadas
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
             }
         }
     }
 
-    // cuando se abre el modal actualizamos disponibilidad
+    // ============================================
+    // 2. VALIDACIÓN del formulario (sin prevenir envío)
+    // ============================================
+    function validarFormulario() {
+        const posicionValida = posicionSelect && posicionSelect.value !== "";
+
+        // Remover clases de error previas
+        if (posicionSelect) {
+            posicionSelect.classList.remove('is-invalid');
+        }
+        if (posicionError) {
+            posicionError.style.display = 'none';
+        }
+
+        if (!posicionValida) {
+            if (posicionSelect) {
+                posicionSelect.classList.add('is-invalid');
+                posicionSelect.focus();
+            }
+            if (posicionError) {
+                posicionError.style.display = 'block';
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    // ============================================
+    // 3. MANEJADORES de EVENTOS
+    // ============================================
+
+    // Cuando se ABRE el modal, cargar posiciones actualizadas
     if (modalEl) {
         modalEl.addEventListener('show.bs.modal', function () {
-            refreshPosiciones();
+            cargarPosicionesDisponibles();
+
+            // Limpiar mensajes anteriores
+            if (formMessage) {
+                formMessage.innerHTML = '';
+            }
+        });
+
+        // Cuando se CIERRA el modal, resetear
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            if (form) {
+                form.reset();
+            }
+            if (posicionSelect) {
+                posicionSelect.classList.remove('is-invalid');
+            }
+            if (posicionError) {
+                posicionError.style.display = 'none';
+            }
+            if (formMessage) {
+                formMessage.innerHTML = '';
+            }
         });
     }
 
-    // intercept submit: enviamos por AJAX para manejar errores sin recargar
-    const form = document.getElementById('confirmarForm');
-    if (form) {
-        form.addEventListener('submit', async function (ev) {
-            ev.preventDefault();
-            const selected = posicionSelect.value;
-            if (!selected) {
-                const msg = document.getElementById('formMessage');
-                if (msg) msg.innerHTML = '<div class="alert alert-danger">Elegí una posición válida.</div>';
-                return;
-            }
-            try {
-                const body = { posicion: selected };
-                const dto = await fetchJson('/api/user/participacion/confirmar', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
-                });
-                // éxito
-                const modal = bootstrap.Modal.getInstance(modalEl);
-                modal.hide();
-                // mostrar toast sencillo
-                const container = document.getElementById('toastContainer');
-                if (container) {
-                    const el = document.createElement('div');
-                    el.className = 'toast align-items-center text-bg-success border-0';
-                    el.setAttribute('role','alert');
-                    el.innerHTML = `<div class="d-flex"><div class="toast-body">Confirmado. ¡Te esperamos!</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
-                    container.appendChild(el);
-                    new bootstrap.Toast(el).show();
-                    setTimeout(()=>el.remove(),4000);
-                }
-                // opcional: recargar zona de confirmados o página
-                setTimeout(()=> location.reload(), 800);
-            } catch (err) {
-                console.error(err);
-                const msg = document.getElementById('formMessage');
-                if (err.status === 409 || err.status === 400 || err.status === 403) {
-                    const text = err.body || err.message || 'La posición no está disponible';
-                    if (msg) msg.innerHTML = `<div class="alert alert-warning">${text}</div>`;
-                } else {
-                    if (msg) msg.innerHTML = `<div class="alert alert-danger">Error interno. Intentá de nuevo.</div>`;
-                }
-                // refrescar disponibilidad por si cambió
-                refreshPosiciones();
+    // Validar cuando cambia la selección (feedback visual)
+    if (posicionSelect) {
+        posicionSelect.addEventListener('change', function() {
+            this.classList.remove('is-invalid');
+            if (posicionError) {
+                posicionError.style.display = 'none';
             }
         });
+    }
+
+    // Validar al enviar el formulario (SIN preventDefault)
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            // Solo prevenir si la validación falla
+            if (!validarFormulario()) {
+                event.preventDefault();
+                event.stopPropagation();
+                return false;
+            }
+            // Si la validación es exitosa, NO hacemos nada
+            // El formulario se envía normalmente y el controlador maneja la redirección
+        });
+    }
+
+    // ============================================
+    // 4. GUARDAR posiciones de Thymeleaf para fallback
+    // ============================================
+    if (posicionSelect && posicionSelect.options.length > 1) {
+        window.posicionesThymeleaf = [];
+        for (let i = 1; i < posicionSelect.options.length; i++) {
+            const option = posicionSelect.options[i];
+            window.posicionesThymeleaf.push({
+                posicion: option.value,
+                text: option.textContent
+            });
+        }
     }
 });

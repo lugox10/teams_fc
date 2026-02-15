@@ -10,6 +10,9 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
     import com.lugo.teams_fc.domain.model.Match;
     import com.lugo.teams_fc.security.UserDetailsImpl;
+    import jakarta.servlet.http.HttpServletRequest;
+    import org.springframework.web.servlet.support.RequestContextUtils;
+
     import jakarta.validation.Valid;
     import org.slf4j.Logger;
     import org.slf4j.LoggerFactory;
@@ -21,10 +24,12 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import org.springframework.web.bind.annotation.*;
     import org.springframework.web.multipart.MultipartFile;
     import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+    import org.springframework.web.servlet.support.RequestContextUtils;
 
     import java.time.LocalDateTime;
     import java.util.Collections;
     import java.util.List;
+    import java.util.Map;
     import java.util.Optional;
 
     @Controller
@@ -59,7 +64,40 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
 
         @GetMapping("/home")
-        public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
+        public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user,
+                                 HttpServletRequest request,
+                                 Model model) {
+
+            // --- DEBUG: leer flash attributes de forma segura ---
+            Map<String, ?> flashMap = RequestContextUtils.getInputFlashMap(request);
+            System.out.println("FLASH MAP (homePlayer) = " + flashMap);
+
+            if (flashMap != null) {
+                Object fm = flashMap.get("alertMessage");
+                if (fm != null) model.addAttribute("alertMessage", String.valueOf(fm));
+
+                Object ft = flashMap.get("alertType");
+                model.addAttribute("alertType", ft != null ? String.valueOf(ft) : "info");
+
+                boolean fShow = Boolean.TRUE.equals(flashMap.get("showToast"))
+                        || "true".equalsIgnoreCase(String.valueOf(flashMap.get("showToast")));
+                model.addAttribute("showToast", fShow);
+
+                boolean fModal = Boolean.TRUE.equals(flashMap.get("openConfirmModal"))
+                        || "true".equalsIgnoreCase(String.valueOf(flashMap.get("openConfirmModal")));
+                model.addAttribute("openConfirmModal", fModal);
+            } else {
+                model.addAttribute("showToast", false);
+                model.addAttribute("openConfirmModal", false);
+                model.addAttribute("alertType", "info");
+            }
+
+            // ... continúa con el resto de tu lógica (player, match, etc.)
+
+
+
+
+
             model.addAttribute("userName", user.getUsername());
             model.addAttribute("rol", "JUGADOR");
             model.addAttribute("player", playerService.findByUsername(user.getUsername()));
@@ -77,6 +115,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                 // Posiciones disponibles
                 List<PositionDisponibilidadDTO> posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
                 model.addAttribute("posicionesDisponibles", posicionesDisponibles);
+                model.addAttribute("participacion", new ParticipationConfirmationDTO());
 
                 // Totales
                 int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();

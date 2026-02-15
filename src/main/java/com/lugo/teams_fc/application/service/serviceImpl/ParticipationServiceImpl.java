@@ -8,6 +8,7 @@ import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Primary
+@Transactional(readOnly = true)  // Por defecto, todos los métodos son readOnly
 public class ParticipationServiceImpl implements ParticipationService {
 
     private static final Logger log = LoggerFactory.getLogger(ParticipationServiceImpl.class);
@@ -68,12 +71,12 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     // ------------------ Confirmaciones (USER) ------------------
 
+
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public ParticipationPlayerDTO confirmarParticipacion(String userName, ParticipationConfirmationDTO dto) {
         Player jugador = validarJugadorExistente(userName);
         Match encuentro = validarEncuentroActivo();
-
 
         // Solo permitir confirmación si encuentro ACTUAL
         if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
@@ -93,6 +96,8 @@ public class ParticipationServiceImpl implements ParticipationService {
         }
 
         PlayingPosition posicion = validarYObtenerPosicion(dto.getPosicion());
+
+        // 🔥 QUITAR EL TRY-CATCH - dejar que la excepción fluya naturalmente
         validarCuposDisponibles(encuentro, jugador, posicion);
 
         Team equipoAsignado = asignarEquipo(encuentro, jugador, posicion);
@@ -354,12 +359,18 @@ public class ParticipationServiceImpl implements ParticipationService {
     }
 
     private void validarCuposDisponibles(Match encuentro, Player jugador, PlayingPosition posicion) {
+        System.out.println("🔍 ENTRANDO A validarCuposDisponibles para: " + posicion);
+
         long totalConfirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .count();
+        System.out.println("   totalConfirmados = " + totalConfirmados);
 
+        // 1. ENCUENTRO COMPLETO
         if (totalConfirmados >= MAX_TOTAL_PLAYERS) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Encuentro completo (" + MAX_TOTAL_PLAYERS + " jugadores). No se aceptan más confirmaciones.");
+            System.out.println("🔴 CASO 1: Encuentro completo");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "⛔ El encuentro ya está completo (18 jugadores). No hay más cupos disponibles.");
         }
 
         int maxGlobalPos = GLOBAL_MAX_BY_POSITION.getOrDefault(posicion, 0);
@@ -367,20 +378,43 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .filter(p -> p.getPosicionDeJuego() == posicion)
                 .count();
+        System.out.println("   maxGlobalPos = " + maxGlobalPos);
+        System.out.println("   ocupadosGlobalPos = " + ocupadosGlobalPos);
+
+        // 2. POSICIÓN AGOTADA
         if (ocupadosGlobalPos >= maxGlobalPos) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "La posición " + posicion.name() + " ya está completa para el encuentro.");
+            System.out.println("🔴 CASO 2: Posición agotada - " + posicion);
+            String mensaje = switch (posicion) {
+                case DEFENSA -> "❌ La posición de DEFENSA ya está completa (4 jugadores).";
+                case VOLANTE -> "❌ La posición de VOLANTE ya está completa (4 jugadores).";
+                case MEDIOCAMPISTA -> "❌ La posición de MEDIOCAMPISTA ya está completa (4 jugadores).";
+                case DELANTERO -> "❌ La posición de DELANTERO ya está completa (2 jugadores).";
+                case THE_BEST_PLAYER -> "❌ La posición de THE BEST PLAYER ya está completa (2 jugadores).";
+                case ARQUERO -> "❌ La posición de ARQUERO ya está completa (2 jugadores).";
+            };
+            throw new ResponseStatusException(HttpStatus.CONFLICT, mensaje);
         }
 
+        // 3. CASOS ARQUERO
         if (posicion == PlayingPosition.ARQUERO) {
+            System.out.println("🔍 CASO ARQUERO - jugador.getPlayingPosition() = " + jugador.getPlayingPosition());
+
             if (jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo los arqueros reales pueden elegir esa posición.");
+                System.out.println("🔴 CASO 3a: No arquero eligiendo ARQUERO");
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "⛔ Solo los jugadores registrados como ARQUERO pueden elegir esa posición.");
             }
-            if (totalConfirmados < (MAX_TOTAL_PLAYERS - 2)) { // conservador: esperar a 16 confirmados
+
+            if (totalConfirmados < (MAX_TOTAL_PLAYERS - 2)) {
+                System.out.println("🔴 CASO 3b: Arquero muy temprano");
+                int faltan = (MAX_TOTAL_PLAYERS - 2) - (int) totalConfirmados;
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Esperá a que se llenen otros puestos antes de confirmar como arquero");
+                        "⏳ Los arqueros son los últimos en confirmar. Faltan " + faltan + " jugadores.");
             }
+            System.out.println("✅ CASO 3c: Arquero puede confirmar");
         }
+
+        System.out.println("✅ VALIDACIÓN EXITOSA - Continuando con asignación de equipo");
     }
 
     private Team asignarEquipo(Match encuentro, Player jugador, PlayingPosition posicion) {
@@ -571,5 +605,16 @@ public class ParticipationServiceImpl implements ParticipationService {
         } catch (Exception ignored) {}
         if (t.getNombre() != null) return t.getNombre().toUpperCase().contains("B");
         return false;
+    }
+
+    private String traduccionPosicion(PlayingPosition pos) {
+        return switch (pos) {
+            case ARQUERO -> "ARQUERO";
+            case DEFENSA -> "DEFENSA";
+            case VOLANTE -> "VOLANTE";
+            case MEDIOCAMPISTA -> "MEDIOCAMPISTA";
+            case DELANTERO -> "DELANTERO";
+            case THE_BEST_PLAYER -> "THE BEST PLAYER (TBP)";
+        };
     }
 }

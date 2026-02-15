@@ -46,29 +46,35 @@ public class RegistroWebController {
             BindingResult result,
             @RequestParam(value = "file", required = false) MultipartFile file,
             Model model,
-            RedirectAttributes redirectAttributes
-    ) throws IOException {
+            RedirectAttributes redirectAttributes) {
 
-        // 1) Validación de formulario
+        // Siempre agregar positions
+        model.addAttribute("positions", PlayingPosition.values());
+
+        // 1) Validación de formulario - CON TOAST
         if (result.hasErrors()) {
-            model.addAttribute("player", dto);
-            model.addAttribute("positions", PlayingPosition.values());
-            return "auth/registro"; // Sin toast para errores de validación
-        }
-
-        // 2) Validación username - ERROR EN CAMPO
-        if (playerService.findByUsernameIgnoreCase(dto.getUserName()).isPresent()) {
-            model.addAttribute("player", dto);
-            model.addAttribute("positions", PlayingPosition.values());
-            model.addAttribute("fieldErrorUsername", "✋ Este nombre de usuario ya está registrado.");
+            model.addAttribute("alertMessage",
+                    "❌ Por favor, corrige los errores en el formulario");
+            model.addAttribute("alertType", "danger");
+            model.addAttribute("showToast", true);
             return "auth/registro";
         }
 
-        // 3) Validación email - ERROR EN CAMPO
+        // 2) Validación username - CON TOAST
+        if (playerService.findByUsernameIgnoreCase(dto.getUserName()).isPresent()) {
+            model.addAttribute("fieldErrorUsername", "✋ Este nombre de usuario ya está registrado.");
+            model.addAttribute("alertMessage", "❌ Este nombre de usuario ya está registrado");
+            model.addAttribute("alertType", "danger");
+            model.addAttribute("showToast", true);
+            return "auth/registro";
+        }
+
+        // 3) Validación email - CON TOAST
         if (playerService.existsByEmail(dto.getPersonalData().getEmail())) {
-            model.addAttribute("player", dto);
-            model.addAttribute("positions", PlayingPosition.values());
-            model.addAttribute("fieldErrorEmail", "  Este email ya está en uso.");
+            model.addAttribute("fieldErrorEmail", "✉️ Este email ya está en uso.");
+            model.addAttribute("alertMessage", "❌ Este email ya está registrado");
+            model.addAttribute("alertType", "danger");
+            model.addAttribute("showToast", true);
             return "auth/registro";
         }
 
@@ -83,24 +89,22 @@ public class RegistroWebController {
             dto.setRegistrationDate(LocalDateTime.now());
             playerService.save(dto);
 
-            // ✅ ÉXITO - TOAST VISIBLE
+            // ✅ ÉXITO - TOAST en login
             redirectAttributes.addFlashAttribute("alertMessage",
-                    "🎉 ¡Registro exitoso! Ya puedes iniciar sesión.");
+                    "✅ ¡Registro exitoso! Ya puedes iniciar sesión. Estamos listos Profee");
             redirectAttributes.addFlashAttribute("alertType", "success");
             redirectAttributes.addFlashAttribute("showToast", true);
 
+            return "redirect:/web/login";
+
         } catch (Exception e) {
-            // ❌ ERROR SERVER - TOAST VISIBLE
-            model.addAttribute("player", dto);
-            model.addAttribute("positions", PlayingPosition.values());
+            // ❌ ERROR SERVER - TOAST en registro
             model.addAttribute("alertMessage",
-                    "⚠️ Error en el servidor. Por favor, intenta nuevamente.");
+                    "❌ Error: " + e.getMessage() + ". Intenta nuevamente.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
             return "auth/registro";
         }
-
-        return "redirect:/web/login";
     }
 
     @GetMapping("/reglas")

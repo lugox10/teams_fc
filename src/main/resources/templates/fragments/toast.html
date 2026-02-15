@@ -1,12 +1,46 @@
-<!-- fragments/toast.html -->
-<div aria-live="polite" aria-atomic="true" class="position-fixed bottom-0 end-0 p-3" style="z-index: 9999;">
-    <div class="toast align-items-center text-bg-success border-0" id="liveToast" role="alert">
-        <div class="d-flex">
-            <div class="toast-body" id="toastBody">
-                <!-- Mensaje dinámico -->
+<div th:fragment="toast"
+     class="toast-container position-fixed top-0 start-50 translate-middle-x p-3"
+     style="z-index:1056" xmlns:th="http://www.w3.org/1999/xhtml">
+
+    <!-- Usamos th:if con manejo seguro de nulos -->
+    <div th:if="${showToast != null and showToast}">
+        <div id="globalToast" class="toast"
+             data-bs-autohide="true"
+             data-bs-delay="5000"
+             role="alert" aria-live="assertive" aria-atomic="true">
+
+            <!-- Clase del header según alertType -->
+            <div th:class="'toast-header text-white bg-' + ${alertType}">
+
+                <!-- Icono usando th:switch (LA FORMA CORRECTA) -->
+                <i class="bi me-2" th:switch="${alertType}">
+                    <th:block th:case="'success'">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </th:block>
+                    <th:block th:case="'warning'">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </th:block>
+                    <th:block th:case="'danger'">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </th:block>
+                    <th:block th:case="*">
+                        <i class="bi bi-info-circle-fill"></i>
+                    </th:block>
+                </i>
+
+                <!-- Título usando th:switch -->
+                <strong class="me-auto" th:switch="${alertType}">
+                    <span th:case="'success'">Éxito</span>
+                    <span th:case="'warning'">Advertencia</span>
+                    <span th:case="'danger'">Error</span>
+                    <span th:case="*">Información</span>
+                </strong>
+
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
             </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
-                    aria-label="Cerrar"></button>
+
+            <!-- Mensaje -->
+            <div class="toast-body fw-medium" th:text="${alertMessage}"></div>
         </div>
     </div>
 </div>

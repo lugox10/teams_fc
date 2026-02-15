@@ -21,30 +21,27 @@ public class PaymentProofController {
             @RequestParam("username") String username,
             RedirectAttributes redirect
     ) {
-
         if (file == null || file.isEmpty()) {
-            redirect.addFlashAttribute(
-                    "flash_error",
-                    "⚠️ Debes seleccionar un comprobante"
-            );
+            redirect.addFlashAttribute("alertMessage", "⚠️ Debes seleccionar un comprobante");
+            redirect.addFlashAttribute("alertType", "danger");
+            redirect.addFlashAttribute("showToast", true);
             return "redirect:/web/player/home";
         }
 
         try {
             paymentProofService.uploadImmediatePayment(username, matchId, file);
 
-            redirect.addFlashAttribute(
-                    "flash_success",
-                    "📸 Comprobante enviado. El admin lo validará pronto."
-            );
+            redirect.addFlashAttribute("alertMessage", "📸 Comprobante enviado. El admin lo validará pronto.");
+            redirect.addFlashAttribute("alertType", "success");
+            redirect.addFlashAttribute("showToast", true);
 
         } catch (Exception e) {
-            redirect.addFlashAttribute(
-                    "flash_error",
-                    "❌ No se pudo enviar el comprobante. Intenta nuevamente."
-            );
+            redirect.addFlashAttribute("alertMessage", "❌ No se pudo enviar el comprobante. Intenta nuevamente.");
+            redirect.addFlashAttribute("alertType", "danger");
+            redirect.addFlashAttribute("showToast", true);
         }
 
         return "redirect:/web/player/home";
     }
+
 }

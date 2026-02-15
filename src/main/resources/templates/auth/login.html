@@ -6,38 +6,6 @@
 </head>
 
 <body>
-<!-- Fragmento del toast -->
-<div th:fragment="toast" class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index:9999">
-    <div id="globalToast" class="toast"
-         th:if="${showToast != null and showToast}"
-         th:attr="data-bs-autohide='true', data-bs-delay='5000'"
-         role="alert" aria-live="assertive" aria-atomic="true">
-
-        <div class="toast-header"
-             th:classappend="'bg-' + ${alertType} + ' text-white'">
-
-            <i class="bi me-2"
-               th:classappend="${alertType == 'success'} ? 'bi-check-circle-fill' :
-                               ${alertType == 'warning'} ? 'bi-exclamation-triangle-fill' :
-                               ${alertType == 'danger'} ? 'bi-x-circle-fill' :
-                               'bi-info-circle-fill'"></i>
-
-            <strong class="me-auto">
-                <span th:text="${alertType == 'success'} ? 'Éxito' :
-                               ${alertType == 'warning'} ? 'Advertencia' :
-                               ${alertType == 'danger'} ? 'Error' : 'Información'">
-                </span>
-            </strong>
-
-            <small>Ahora</small>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
-        </div>
-
-        <div class="toast-body fw-medium" th:text="${alertMessage}"></div>
-    </div>
-</div>
-
-<!-- Contenido principal -->
 <section th:fragment="section">
     <div class="container mt-5">
         <div class="row justify-content-center">
@@ -214,11 +182,10 @@
 </section>
 
 <!-- Scripts específicos para login (FRAGMENTO CON src) -->
-
+<div th:replace="~{fragments/toast :: toast}"></div>
     <script th:src="@{/js/login-monkey-animado.js}"></script>
     <script th:src="@{/js/login-validations.js}"></script>
     <script th:src="@{/js/forgot-password.js}"></script>
-
 
 </body>
 </html>

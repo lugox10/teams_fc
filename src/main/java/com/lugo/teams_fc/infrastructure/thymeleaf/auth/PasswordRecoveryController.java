@@ -57,6 +57,7 @@ public class PasswordRecoveryController {
             model.addAttribute("alertMessage",
                     "❌ Token inválido, expirado o las contraseñas no coinciden");
             model.addAttribute("alertType", "danger");
+            model.addAttribute("showToast", true);
             return "auth/reset-password";
         }
     }
@@ -71,26 +72,45 @@ public class PasswordRecoveryController {
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("alertMessage", "❌ Email inválido");
             redirectAttributes.addFlashAttribute("alertType", "danger");
-            // SOLO cambiar la redirección para que los toasts SE VEAN
-            return "redirect:/web/login"; // ← En lugar de ir a página de confirmación
+            redirectAttributes.addFlashAttribute("showToast", true);
+            return "redirect:/web/login?forgotPasswordError=true";
         }
 
-        boolean emailSent = passwordRecoveryService.initiatePasswordRecovery(request);
+        try {
+            boolean emailSent = passwordRecoveryService.initiatePasswordRecovery(request);
 
-        if (emailSent) {
+            // SIEMPRE mostrar mensaje (por seguridad)
             redirectAttributes.addFlashAttribute("alertMessage",
                     "✅ Si el email está registrado, recibirás un enlace para restablecer tu contraseña.");
             redirectAttributes.addFlashAttribute("alertType", "success");
             redirectAttributes.addFlashAttribute("showToast", true);
-        }
 
-        return "redirect:/web/auth/forgot-password/confirm";
+            // Añadir parámetro para que JavaScript lo detecte
+            return "redirect:/web/auth/forgot-password/confirm?notification=email_sent";
+
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("alertMessage",
+                    "❌ Error: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("showToast", true);
+            return "redirect:/web/login?forgotPasswordError=true";
+        }
     }
 
-    // 4. Página de confirmación de email enviado
+    // Página de confirmación
     @GetMapping("/forgot-password/confirm")
-    public String showConfirmationPage(Model model) {
+    public String showConfirmationPage(Model model,
+                                       @RequestParam(required = false) String notification) {
         model.addAttribute("navbarType", "minimal");
+
+        // Forzar toast si viene de proceso exitoso
+        if ("email_sent".equals(notification)) {
+            model.addAttribute("alertMessage",
+                    "✅ Si el email está registrado, recibirás un enlace para restablecer tu contraseña.");
+            model.addAttribute("alertType", "success");
+            model.addAttribute("showToast", true);
+        }
+
         return "auth/forgot-password-confirm";
     }
 }
