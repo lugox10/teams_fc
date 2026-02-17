@@ -32,4 +32,5 @@ public interface PlayerRepository {
     Optional<Player> findByPersonalDataResetToken(@Param("token") String token);
 
 
+    List<Player> findAllById(Iterable<Long> ids);
 }

@@ -1,6 +1,5 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-import com.lugo.teams_fc.application.service.EmailService;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PersonalData;
 

@@ -183,6 +183,11 @@
 
 <!-- Scripts específicos para login (FRAGMENTO CON src) -->
 <div th:replace="~{fragments/toast :: toast}"></div>
+
+<input type="hidden" id="alertMessage" th:value="${alertMessage}" />
+<input type="hidden" id="alertType" th:value="${alertType}" />
+<input type="hidden" id="showToast" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
+
     <script th:src="@{/js/login-monkey-animado.js}"></script>
     <script th:src="@{/js/login-validations.js}"></script>
     <script th:src="@{/js/forgot-password.js}"></script>

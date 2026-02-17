@@ -2,6 +2,7 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA;
 
 import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
+import com.lugo.teams_fc.domain.model.Player;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -54,5 +55,13 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
 
     // en DataParticipationPlayerRepository (o tu interface repository)
     List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(Long encuentroId);
+
+    @Query("SELECT p FROM ParticipationPlayer p JOIN FETCH p.encuentro e WHERE p.jugador.userName = :username AND p.pagaraDespues = true AND p.confirmadoPorAdmin = false AND e.estado = 'FINALIZADO'")
+    List<ParticipationPlayer> findDeudasPendientesByUsername(@Param("username") String username);
+
+    @Query("SELECT DISTINCT p.jugador FROM ParticipationPlayer p WHERE p.pagaraDespues = true AND p.confirmadoPorAdmin = false AND p.encuentro.estado = 'FINALIZADO'")
+    List<Player> findDeudores();
+
+
 
 }

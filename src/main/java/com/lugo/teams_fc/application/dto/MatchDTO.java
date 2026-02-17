@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 @Data
 @Schema(description = "DTO para representar un encuentro")
@@ -54,6 +55,10 @@ public class MatchDTO {
     private EquiposDTO equipoA;
 
     private EquiposDTO equipoB;
+
+    private boolean notificar;                // Indica si se deben enviar notificaciones
+    private boolean notificarATodos;          // true = enviar a todos, false = solo a seleccionados
+    private List<Long> jugadoresSeleccionados;
 
     @Data
     public static class EquiposDTO {

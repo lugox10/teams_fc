@@ -9,6 +9,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
     import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
     import com.lugo.teams_fc.domain.model.Match;
+    import com.lugo.teams_fc.domain.model.ParticipationPlayer;
     import com.lugo.teams_fc.security.UserDetailsImpl;
     import jakarta.servlet.http.HttpServletRequest;
     import org.springframework.web.servlet.support.RequestContextUtils;
@@ -217,6 +218,11 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                     participationService.obtenerEstadoDetalladoParticipacion(user.getUsername())
                             .isConfirmado();
             model.addAttribute("yaConfirmado", yaConfirmado);
+
+
+
+            List<ParticipationPlayerDTO> deudasPendientes = participationService.findDeudasPendientes(user.getUsername());
+            model.addAttribute("deudasPendientes", deudasPendientes);
             return "player/home-player";
         }
 

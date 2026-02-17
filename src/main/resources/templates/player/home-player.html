@@ -167,6 +167,20 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Sección de deudas pendientes -->
+                <div th:if="${not #lists.isEmpty(deudasPendientes)}" class="alert alert-warning mt-3">
+                    <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>Pagos pendientes</h5>
+                    <p>Tienes deudas en los siguientes encuentros finalizados donde marcaste "Pagaré después":</p>
+                    <ul>
+                        <li th:each="deuda : ${deudasPendientes}">
+                            <strong th:text="${deuda.encuentro.jornada}">Jornada</strong> -
+                            <span th:text="${#temporals.format(deuda.encuentro.fecha, 'dd/MM/yyyy')}">fecha</span>
+                            <a th:href="@{/web/payments/encuentro-actual}" class="btn btn-sm btn-outline-warning ms-2">Pagar ahora</a>
+                        </li>
+                    </ul>
+                </div>
+
             </div>
 
             <!-- RIGHT: Buscador + Disponibilidad (columna) -->

@@ -50,5 +50,7 @@ public interface MatchService {
     List<MatchResumenDTO> obtenerEncuentrosEntreFechasConParticipaciones(LocalDate desde, LocalDate hasta);
 
 
+
+
 }
 

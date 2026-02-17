@@ -111,21 +111,13 @@ public class MatchServiceImpl implements MatchService {
     @Override
     @Transactional
     public List<JugadorParaRegistroDTO> listarConfirmadosDelEncuentroActual() {
-        Optional<Match> matchOpt = matchRepo.findCurrentMatch();
-        Match match = matchOpt.get(); // dummy o real
-
-        if (match.getId() == null) {
-            return List.of(); // no hay jugadores si es dummy
-        }
-
+        Match match = matchRepo.findCurrentMatch()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
                 .stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .toList();
-
-        return confirmados.stream()
-                .map(JugadorParaRegistroMapper::toDto)
-                .toList();
+        return confirmados.stream().map(JugadorParaRegistroMapper::toDto).toList();
     }
 
 
@@ -660,6 +652,8 @@ public class MatchServiceImpl implements MatchService {
             return dto;
         }).toList();
     }
+
+
 
     private MatchStatsDTO calcularStatsDesdeParticipaciones(List<ParticipationPlayer> parts) {
         if (parts == null || parts.isEmpty()) {

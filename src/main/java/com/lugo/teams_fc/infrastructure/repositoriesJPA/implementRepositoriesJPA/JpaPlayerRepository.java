@@ -79,4 +79,11 @@ public class JpaPlayerRepository implements PlayerRepository {
         // Necesitas crear este método en DataPlayerRepository
         return springDataRepo.findByPersonalDataResetToken(token);
     }
+
+
+    @Override
+    public List<Player> findAllById(Iterable<Long> ids) {
+        return springDataRepo.findAllById(ids);
+    }
+
 }

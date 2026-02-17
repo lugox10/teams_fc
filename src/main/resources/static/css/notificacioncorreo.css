@@ -1,0 +1,41 @@
+/* Mejora el espaciado de los checkboxes */
+.form-check {
+    padding-left: 2rem;
+    margin-bottom: 0.5rem;
+}
+.form-check-input {
+    margin-left: -1.5rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    border: 2px solid #0d6efd;
+    transition: all 0.2s;
+}
+.form-check-input:checked {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+.form-check-input:hover {
+    border-color: #0b5ed7;
+    cursor: pointer;
+}
+/* Para que el correo se vea más pequeño y en otro color */
+.form-check-label small {
+    font-size: 0.85rem;
+    color: #6c757d;
+    margin-top: 2px;
+}
+.form-check-label .fw-semibold {
+    font-weight: 600;
+    color: #212529;
+}
+/* El contenedor de la lista */
+#selectorJugadores .border {
+    background-color: #f8f9fa;
+    border-color: #dee2e6 !important;
+}
+/* Efecto hover en cada opción */
+#selectorJugadores .form-check:hover {
+    background-color: #e9ecef;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}

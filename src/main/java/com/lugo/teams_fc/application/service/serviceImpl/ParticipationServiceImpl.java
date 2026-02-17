@@ -617,4 +617,10 @@ public class ParticipationServiceImpl implements ParticipationService {
             case THE_BEST_PLAYER -> "THE BEST PLAYER (TBP)";
         };
     }
+
+    @Override
+    public List<ParticipationPlayerDTO> findDeudasPendientes(String username) {
+        List<ParticipationPlayer> deudas = participationRepo.findDeudasPendientesByUsername(username);
+        return deudas.stream().map(ParticipationPlayerMapper::toDTO).toList();
+    }
 }

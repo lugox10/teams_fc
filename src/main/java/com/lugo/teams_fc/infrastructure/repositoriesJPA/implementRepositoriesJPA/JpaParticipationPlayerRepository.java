@@ -118,4 +118,9 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
         return springDataRepo.findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(matchId);
     }
 
+    @Override
+    public List<ParticipationPlayer> findDeudasPendientesByUsername(String username) {
+        return springDataRepo.findDeudasPendientesByUsername(username);
+    }
+
 }

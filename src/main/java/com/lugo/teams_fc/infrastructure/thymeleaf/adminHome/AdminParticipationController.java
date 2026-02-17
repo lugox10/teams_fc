@@ -27,14 +27,17 @@ public class AdminParticipationController {
                             RedirectAttributes redirectAttributes) {
         try {
             participationService.adminConfirmarParticipacion(userName, posicion);
-            redirectAttributes.addFlashAttribute("success", "✅ Jugador confirmado con éxito en la posición " + posicion);
+            redirectAttributes.addFlashAttribute("alertMessage", "✅ Jugador confirmado con éxito en la posición " + posicion);
+            redirectAttributes.addFlashAttribute("alertType", "success");
+            redirectAttributes.addFlashAttribute("showToast", true);
             log.info("Admin: confirmado {} en posición {}", userName, posicion);
         } catch (Exception e) {
             log.error("Error confirmando participación de {}: {}", userName, e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("error",
-                    e.getMessage() != null ? e.getMessage() : "Error al confirmar participación.");
+            redirectAttributes.addFlashAttribute("alertMessage",
+                    e.getMessage() != null ? "❌ " + e.getMessage() : "❌ Error al confirmar participación.");
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("showToast", true);
         }
-        // Mantener al admin en la vista del jugador
         return "redirect:/web/stats/" + userName;
     }
 
@@ -43,12 +46,16 @@ public class AdminParticipationController {
                            RedirectAttributes redirectAttributes) {
         try {
             participationService.adminCancelarParticipacion(userName);
-            redirectAttributes.addFlashAttribute("success", "❌ Participación cancelada con éxito.");
+            redirectAttributes.addFlashAttribute("alertMessage", "✅ Participación cancelada con éxito.");
+            redirectAttributes.addFlashAttribute("alertType", "success");
+            redirectAttributes.addFlashAttribute("showToast", true);
             log.info("Admin: cancelada participación de {}", userName);
         } catch (Exception e) {
             log.error("Error cancelando participación de {}: {}", userName, e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("error",
-                    e.getMessage() != null ? e.getMessage() : "Error al cancelar participación.");
+            redirectAttributes.addFlashAttribute("alertMessage",
+                    e.getMessage() != null ? "❌ " + e.getMessage() : "❌ Error al cancelar participación.");
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("showToast", true);
         }
         return "redirect:/web/stats/" + userName;
     }

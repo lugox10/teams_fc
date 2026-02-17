@@ -74,10 +74,7 @@
                th:href="@{/web/player/perfil}" class="btn btn-outline-dark">
                 ← Volver al perfil
             </a>
-            <a th:if="${#authorization.expression('hasRole(''ADMIN'')')}"
-               th:href="@{/web/admin/adminPanel}" class="btn btn-outline-dark">
-                ← Volver al panel
-            </a>
+
         </div>
 
         <li class="nav-item">

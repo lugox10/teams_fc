@@ -70,7 +70,7 @@ public class PlayerParticipationController {
     // ===============================
     @PostMapping("/confirmar")
     public String procesarConfirmacion(@AuthenticationPrincipal UserDetailsImpl user,
-                                       @RequestParam("posicion") String posicion,
+                                       @RequestParam(value="posicion", required = false) String posicion,
                                        RedirectAttributes redirectAttributes) {
 
         log.info("POST /confirmar - usuario={} posicion={}", user.getUsername(), posicion);

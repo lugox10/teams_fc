@@ -51,4 +51,6 @@ public interface ParticipationPlayerRepository {
     Optional<ParticipationPlayer> findTopByJugadorIdOrderByEncuentro_FechaDesc(Long id);
 
     List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(Long matchId);
+
+    List<ParticipationPlayer> findDeudasPendientesByUsername(String username);
 }
