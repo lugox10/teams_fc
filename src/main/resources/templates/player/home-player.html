@@ -30,14 +30,13 @@
 
 
     <!-- HERO CON TARJETA ENCIMA -->
-    <div class="position-relative rounded overflow-hidden shadow mb-5">
-        <img class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
-             th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/descarga.jpg}"
-             alt="Foto de la cancha">
+        <div class="position-relative rounded overflow-hidden shadow mb-5">
+            <img class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
+                 th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
+                 alt="Foto de la cancha">
 
-
-        <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
-             style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
+            <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
+                 style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
 
             <h1 class="display-6 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">5</span></h1>
 
@@ -153,7 +152,9 @@
 
                         <!-- Subir comprobante -->
                         <div class="w-100 mt-3" th:if="${match != null}">
-                            <form th:action="@{/web/payments/{matchId}/player/upload-proof(matchId=${match.id})}"
+
+                            <form th:if="${match != null and match.id != null}"
+                                  th:action="@{/web/payments/{matchId}/player/upload-proof(matchId=${match.id})}"
                                   method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
                                 <input type="hidden" name="username" th:value="${userName}"/>
                                 <input type="file" name="file" accept="image/*" class="form-control form-control-sm" required />

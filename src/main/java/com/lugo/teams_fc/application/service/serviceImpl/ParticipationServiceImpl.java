@@ -80,7 +80,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         // Solo permitir confirmación si encuentro ACTUAL
         if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No se pueden confirmar participaciones en un encuentro que no está ACTUAL.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Mostro maneja la ansiedad, No se pueden confirmar participaciones en un encuentro que no está Creado.");
         }
 
         ParticipationPlayer participacion = obtenerOcrearParticipacion(jugador, encuentro);
@@ -92,7 +92,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         if (participacion.isCancelada()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Ya habías cancelado tu participación. No puedes volver a confirmarla.");
+                    "Ya habías cancelado tu participación. No puedes volver a confirmarla. Ajusta bien tus tiempos crack 😉");
         }
 
         PlayingPosition posicion = validarYObtenerPosicion(dto.getPosicion());
@@ -122,23 +122,29 @@ public class ParticipationServiceImpl implements ParticipationService {
     }
 
     // ------------------ Cancelaciones (USER / ADMIN) ------------------
-
     @Transactional
     public void cancelarParticipacion(String userName) {
         Player jugador = validarJugadorExistente(userName);
         Match encuentro = validarEncuentroActivo();
+
+        // 🔒 VALIDACIÓN NUEVA: evitar NPE si el encuentro no tiene fecha/hora
+        if (encuentro.getFecha() == null || encuentro.getHoraInicio() == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "El encuentro activo no tiene fecha u hora definida. Contacta al administrador.");
+        }
 
         LocalDateTime ahora = LocalDateTime.now();
         LocalDateTime fechaHoraEncuentro = LocalDateTime.of(encuentro.getFecha(), encuentro.getHoraInicio());
 
         if (ahora.isAfter(fechaHoraEncuentro.minusHours(2))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "No puedes cancelar tu asistencia faltando menos de 2 horas");
+                    "No puedes cancelar tu asistencia faltando menos de 2 horas,Recuerda la amonestación por cancelación tardía es de 1 punto. Si tienes dudas sobre tu amonestación, revisa tu perfil o contacta al admin.");
         }
 
         ParticipationPlayer participacion = participationRepo
                 .findByJugadorIdAndEncuentroIdAndCanceladaFalse(jugador.getId(), encuentro.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No estás registrado o ya cancelaste"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No estás registrado o ya cancelaste"));
 
         aplicarCancelacionYActualizarStats(participacion);
     }
@@ -623,4 +629,6 @@ public class ParticipationServiceImpl implements ParticipationService {
         List<ParticipationPlayer> deudas = participationRepo.findDeudasPendientesByUsername(username);
         return deudas.stream().map(ParticipationPlayerMapper::toDTO).toList();
     }
+
+
 }

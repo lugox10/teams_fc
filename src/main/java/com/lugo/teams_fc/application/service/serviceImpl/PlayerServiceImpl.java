@@ -225,22 +225,21 @@ public class PlayerServiceImpl implements PlayerService {
         );
     }
 
-    @Override
+    @Transactional
     public void actualizarPerfilCompleto(String username, PlayerEditProfileDTO dto, MultipartFile nuevaFoto) {
-        // 1) Obtengo el jugador
         Player player = playerRepository.findByUserNameIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
 
-        // 2) Actualizo datos básicos
+        // Actualizar campos básicos
         player.setName(dto.getName());
         player.setLastName(dto.getLastName());
-        // player.setPlayingPosition(dto.getPlayingPosition()); // si lo necesitas
 
-        // 3) Aseguro personalData
-        if (player.getPersonalData() == null) {
-            player.setPersonalData(new PersonalData());
-        }
+        // Actualizar datos personales
         PersonalData data = player.getPersonalData();
+        if (data == null) {
+            data = new PersonalData();
+            player.setPersonalData(data);
+        }
         data.setDireccion(dto.getDireccion());
         data.setTelefono(dto.getTelefono());
         data.setBarrioResidencia(dto.getBarrioResidencia());
@@ -251,20 +250,27 @@ public class PlayerServiceImpl implements PlayerService {
             data.setEmail(dto.getEmail());
         }
 
-        // 4) Solo si vino contraseña nueva y no está vacía, la codifico
+        // Contraseña
         if (dto.getNuevaPassword() != null && !dto.getNuevaPassword().isBlank()) {
             data.setPassword(passwordEncoder.encode(dto.getNuevaPassword()));
         }
 
-        // 5) Si suben foto, delego a guardarFotoJugador (ya guarda en disco y BD)
+        // Manejo de la foto
         if (nuevaFoto != null && !nuevaFoto.isEmpty()) {
+            // Guardar nueva foto
+            String rutaRelativa;
             try {
-                guardarFotoJugador(username, nuevaFoto);
+                rutaRelativa = fileStorageService.guardarArchivo(nuevaFoto, "players", username + "_foto");
             } catch (IOException e) {
                 throw new RuntimeException("Error al guardar la nueva foto", e);
             }
+            player.setPhoto("/uploads/" + rutaRelativa);
+        } else {
+            // Si no hay nueva foto, conservar la actual (que viene en el DTO)
+            // Nota: dto.getPhoto() contiene la foto actual del formulario (campo hidden)
+            player.setPhoto(dto.getPhoto());
         }
-        // 6) Guardo todos los cambios restantes
+
         playerRepository.save(player);
     }
 

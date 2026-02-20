@@ -339,24 +339,24 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
 
         // ----------------- IMPACTO OFENSIVO -----------------
         if (goles >= 3 && asist >= 2) {
-            frases.add("🔥 Partido tras partido estás marcando diferencias reales.");
+            frases.add("🔥 Partido tras partido estás marcando diferencias reales, Emer te enseño? Estas Nitido Nitido ?");
         } else if (goles >= 3) {
-            frases.add("⚽ Estás en racha goleadora, el arco te está sonriendo.");
+            frases.add("⚽ Estás en racha goleadora, Estas Nitido...");
         } else if (asist >= 3) {
-            frases.add("🎯 Tu juego hace crecer al equipo, gran visión.");
+            frases.add("🎯 Tu juego hace crecer al equipo, gran visión, Modo messi activado.");
         } else if (impacto == 1) {
-            frases.add("😐 Aporte ofensivo muy puntual, necesitas mayor continuidad.");
+            frases.add("😐 Aporte ofensivo muy puntual, necesitas mayor continuidad, Es a tope y sin bajarle.");
         } else if (impacto == 0) {
-            frases.add("❄️ Sin impacto ofensivo reciente: hoy pasas desapercibido.");
+            frases.add("❄️ Sin impacto ofensivo reciente: hoy pasas desapercibido. No lo esperaba de ti...");
         }
 
         // ----------------- FORMA RECIENTE -----------------
         if (impacto >= 4) {
-            frases.add("📈 Forma alta, estás siendo decisivo.");
+            frases.add("📈 Forma alta, estás siendo decisivo, Estas Nitido...");
         } else if (impacto == 2 || impacto == 3) {
-            frases.add("⚖️ Forma irregular, alternas buenos y malos momentos.");
+            frases.add("⚖️ Forma irregular, alternas buenos y malos momentos, Se va a armar...");
         } else {
-            frases.add("📉 Forma baja, es momento de reaccionar.");
+            frases.add("📉 Forma baja, es momento de reaccionar. Nolo esperaba de ti...");
         }
 
         // ----------------- COMPROMISO -----------------
@@ -365,9 +365,9 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         } else if (asistencia >= 70) {
             frases.add("✅ Cumples con el equipo, aunque puedes dar más.");
         } else if (asistencia >= 50) {
-            frases.add("⚠️ Asistencia irregular, falta constancia.");
+            frases.add("⚠️ Asistencia irregular, falta constancia,Se va a armar....");
         } else {
-            frases.add("🚨 Compromiso bajo: el equipo siente tus ausencias.");
+            frases.add("🚨 Compromiso bajo: el equipo siente tus ausencias, Nolo esperba de ti....");
         }
 
         return frases;
@@ -379,45 +379,45 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         int impacto = goles + asist;
 
         if (goles >= 3 && asist >= 2) {
-            return "🔥 Partido tras partido estás marcando diferencias reales.";
+            return "🔥 Partido tras partido estás marcando diferencias reales. Estas Nitido...";
         }
         if (goles >= 3) {
-            return "⚽ Estás en racha goleadora, el arco te está sonriendo.";
+            return "⚽ Estás en racha goleadora, el arco te está sonriendo, Estás on fire.";
         }
         if (impacto == 1) {
-            return "😐 Aporte ofensivo muy puntual, necesitas mayor continuidad.";
+            return "😐 Aporte ofensivo muy puntual, necesitas mayor continuidad, Es a tope y sin bajarle.";
         }
         if (impacto == 0) {
-            return "❄️ Sin impacto ofensivo reciente: hoy pasas desapercibido.";
+            return "❄️ Sin impacto ofensivo reciente: hoy pasas desapercibido. Nolo esperaba de ti...";
         }
-        return "⚽ Aporte ofensivo presente, pero sin racha clara.";
+        return "⚽ Aporte ofensivo presente, pero sin racha clara, Si no sabe como es preguntele a Emer.";
     }
 
     private String generarMensajeRachaAsistencias(PlayerStatsDTO stats) {
         int asist = stats.getPartidosRecientesConAsistencia();
 
         if (asist >= 3) {
-            return "🎯 Tu juego hace crecer al equipo, gran visión.";
+            return "🎯 Tu juego hace crecer al equipo, gran visión. Modo messi activado.";
         }
         if (asist == 1) {
             return "🔁 Aporte colectivo puntual, puedes involucrarte más.";
         }
-        return "🚫 Poco impacto colectivo en los últimos partidos.";
+        return "🚫 Poco impacto colectivo en los últimos partidos. No lo esperaba de ti...";
     }
 
     private String generarMensajeCompromiso(PlayerStatsDTO stats) {
         double asistencia = stats.getPorcentajeAsistencia();
 
         if (asistencia >= 90) {
-            return "🧠 Compromiso total: siempre das la cara.";
+            return "🧠 Compromiso total: siempre das la cara. Estas a tope y sin bajarle";
         }
         if (asistencia >= 70) {
             return "✅ Cumples con el equipo, aunque puedes dar un plus.";
         }
         if (asistencia >= 50) {
-            return "⚠️ Asistencia irregular, falta constancia.";
+            return "⚠️ Asistencia irregular, falta constancia. se va a armar....";
         }
-        return "🚨 Compromiso bajo: el equipo siente tus ausencias.";
+        return "🚨 Compromiso bajo: el equipo siente tus ausencias. Nolo esperaba de ti...";
     }
 
 
@@ -441,15 +441,15 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         if (indice >= 11) {
             dto.setNivelForma(2);
             dto.setLabelForma("Alto rendimiento");
-            dto.setDescripcionForma("Estas nitido en ataque últimamente");
+            dto.setDescripcionForma("Estas Nitido en ataque últimamente");
         } else if (indice >= 6) {
             dto.setNivelForma(1);
             dto.setLabelForma("Medio rendimiento");
-            dto.setDescripcionForma("Aporta, pero sin constancia");
+            dto.setDescripcionForma("Aporta, pero sin constancia, Se va a armar...");
         } else {
             dto.setNivelForma(0);
             dto.setLabelForma("Bajo rendimiento");
-            dto.setDescripcionForma("solo va a contribuir con la asistencia");
+            dto.setDescripcionForma("solo va a contribuir con la asistencia, Nolo esperaba de ti...");
         }
     }
 

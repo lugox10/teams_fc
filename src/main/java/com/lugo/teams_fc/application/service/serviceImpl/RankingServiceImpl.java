@@ -1,72 +1,74 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
-import com.lugo.teams_fc.application.mapper.PlayerRankingMapper;
-import com.lugo.teams_fc.domain.model.EstadoEncuentro;
-import com.lugo.teams_fc.domain.model.ParticipationPlayer;
-import com.lugo.teams_fc.domain.model.PlayingPosition;
-import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.application.service.RankingService;
+import com.lugo.teams_fc.domain.model.PlayerStats;
+import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.*;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class RankingServiceImpl implements RankingService {
 
-    private final ParticipationPlayerRepository participationRepo;
-
-    private List<PlayerRankingDTO> baseRankingFinalizados() {
-        List<ParticipationPlayer> participaciones = participationRepo.findAll().stream()
-                .filter(pp -> pp.getEncuentro() != null)
-                .filter(pp -> pp.getEncuentro().getEstado() == EstadoEncuentro.FINALIZADO)
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .filter(pp -> !Boolean.TRUE.equals(pp.isCancelada()))
-                .toList();
-
-        return PlayerRankingMapper.fromParticipations(participaciones);
-    }
-
-
+    private final PlayerStatsRepository statsRepo;
 
     @Override
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerRanking(int top) {
-
-        List<PlayerRankingDTO> ranking = baseRankingFinalizados();
-
-        ranking.sort(
-                Comparator.comparingLong(PlayerRankingDTO::getPuntaje).reversed()
-                        .thenComparingLong(PlayerRankingDTO::getTotalGoles)
-                        .thenComparingLong(PlayerRankingDTO::getTotalAsistencias)
-        );
-
-        return top > 0 && ranking.size() > top
-                ? ranking.subList(0, top)
-                : ranking;
+        return statsRepo.findAll().stream()
+                .map(this::toRankingDTO)
+                .sorted(Comparator.comparingLong(PlayerRankingDTO::getPuntaje).reversed())
+                .limit(top)
+                .collect(Collectors.toList());
     }
+
     @Override
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerTopGoleadores(int top) {
-        return baseRankingFinalizados().stream()
+        return statsRepo.findAll().stream()
+                .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getTotalGoles).reversed())
                 .limit(top)
-                .toList();
+                .collect(Collectors.toList());
     }
-
 
     @Override
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerTopAsistidores(int top) {
-        return baseRankingFinalizados().stream()
+        return statsRepo.findAll().stream()
+                .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getTotalAsistencias).reversed())
                 .limit(top)
-                .toList();
+                .collect(Collectors.toList());
     }
 
+    private PlayerRankingDTO toRankingDTO(PlayerStats stats) {
+        var jugador = stats.getJugador();
+        long goles = stats.getTotalGoles();
+        long asistencias = stats.getTotalAsistencias();
+        long participaciones = stats.getTotalParticipaciones();
+        long puntaje = goles * 2 + asistencias * 2 + participaciones;
+
+        // Limpiar la ruta de la foto para que la vista la use correctamente
+        String photo = jugador.getPhoto();
+        if (photo != null && photo.startsWith("/uploads/")) {
+            photo = photo.substring("/uploads/".length()); // quita el prefijo
+        }
+
+        return PlayerRankingDTO.builder()
+                .userName(jugador.getUserName())
+                .photo(photo)  // ahora solo el nombre del archivo
+                .totalGoles(goles)
+                .totalAsistencias(asistencias)
+                .totalParticipaciones(participaciones)
+                .posicionFrecuente(stats.getPosicionMasFrecuente())
+                .puntaje(puntaje)
+                .build();
+    }
 }

@@ -43,7 +43,7 @@ public class PlayerEditProfileDTO {
     @Pattern(regexp = "\\d{10}", message = "El teléfono de emergencia debe tener exactamente 10 dígitos")
     private String telefonoEmergencia;
 
-    @Min(value = 10, message = "La edad debe ser mayor o igual a 10")
+    @Min(value = 18, message = "La edad debe ser mayor o igual a 18")
     private int edad;
 
 

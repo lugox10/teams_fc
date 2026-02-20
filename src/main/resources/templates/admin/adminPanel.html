@@ -64,9 +64,9 @@
                class="btn btn-outline-secondary">✏️ Editar Encuentro</a>
 
             <!-- Botón para editar equipos en el panel admin -->
-            <a th:if="${match != null}"
+            <a th:if="${match != null and match.id != null}"
                th:href="@{/web/adminHome/admin/match/{id}/teams/edit(id=${match.id})}"
-               class="btn btn-primary">
+               class="btn btn-outline-primary">
                 ✏️ Editar Equipos
             </a>
 

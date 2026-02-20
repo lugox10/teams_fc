@@ -1,4 +1,3 @@
-/* Mejora el espaciado de los checkboxes */
 .form-check {
     padding-left: 2rem;
     margin-bottom: 0.5rem;
@@ -18,7 +17,6 @@
     border-color: #0b5ed7;
     cursor: pointer;
 }
-/* Para que el correo se vea más pequeño y en otro color */
 .form-check-label small {
     font-size: 0.85rem;
     color: #6c757d;
@@ -28,12 +26,10 @@
     font-weight: 600;
     color: #212529;
 }
-/* El contenedor de la lista */
 #selectorJugadores .border {
     background-color: #f8f9fa;
     border-color: #dee2e6 !important;
 }
-/* Efecto hover en cada opción */
 #selectorJugadores .form-check:hover {
     background-color: #e9ecef;
     border-radius: 4px;

@@ -1,83 +1,309 @@
-:root{
-  --bg-card: #ffffff;
-  --muted: #6c757d;
-  --primary: #0d6efd;
-  --success: #198754;
-  --warning: #ffc107;
-  --danger:  #dc3545;
-  --info:    #0dcaf0;
-  --dark:    #212529;
-  --card-radius: 12px;
-  --soft-shadow: 0 8px 22px rgba(13, 16, 30, 0.06);
-  --glow-shadow: 0 18px 40px rgba(13,110,253,0.09);
-  --accent-shadow: 0 8px 18px rgba(0,0,0,0.04);
+/* ============================================
+   ESTILOS DEFINITIVOS PARA ESTADÍSTICAS DE JUGADOR
+   Versión elegante con bordes redondeados y acento azul
+   ============================================ */
+
+:root {
+  /* Paleta de colores elegante */
+  --elegant-bg: #f8fafc;
+  --elegant-card-bg: #ffffff;
+  --elegant-border: #e2e8f0;
+  --elegant-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.03);
+  --elegant-shadow-hover: 0 20px 30px -10px rgba(0, 0, 0, 0.15);
+  --elegant-text-primary: #1e293b;
+  --elegant-text-secondary: #475569;
+  --elegant-text-muted: #64748b;
+  --elegant-accent: #2563eb;
+  --elegant-success: #059669;
+  --elegant-warning: #d97706;
+  --elegant-danger: #dc2626;
+  --elegant-info: #0891b2;
+  --elegant-progress-bg: #e2e8f0;
+
+  /* Escala tipográfica */
+  --fs-xxl: 2.5rem;
+  --fs-xl: 2rem;
+  --fs-lg: 1.5rem;
+  --fs-md: 1.2rem;
+  --fs-sm: 0.95rem;
+  --fs-xs: 0.85rem;
 }
 
-/* Card base */
-.stats-card{
-  background: var(--bg-card);
-  border-radius: var(--card-radius);
-  box-shadow: var(--soft-shadow);
-  transition: transform .18s ease, box-shadow .18s ease;
+/* Fondo general */
+body {
+  background-color: var(--elegant-bg);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ========== TARJETAS PRINCIPALES ========== */
+.stats-card {
+  background: var(--elegant-card-bg);
+  border: 1px solid var(--elegant-border);
+  border-radius: 1.5rem; /* Puntas más redondeadas */
+  box-shadow: var(--elegant-shadow-sm);
+  transition: all 0.25s ease;
   overflow: hidden;
-  border: 1px solid rgba(0,0,0,0.02);
-}
-.stats-card .card-body{ padding: 1.25rem; display:block; }
-
-/* Hover */
-.glow-on-hover:hover{
-  transform: translateY(-6px);
-  box-shadow: var(--glow-shadow);
 }
 
-/* Metric small cards */
-.metric-card{
-  border-radius: 10px;
-  padding: .9rem;
-  background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(250,250,250,0.98));
-  box-shadow: var(--accent-shadow);
-}
-.soft-primary{ border-left: 4px solid rgba(13,110,253,0.12); }
-.soft-success{ border-left: 4px solid rgba(25,135,84,0.12); }
-.soft-info{ border-left: 4px solid rgba(13,202,240,0.12); }
-
-/* Typography / sizes */
-.section-title{ font-size: 1rem; letter-spacing:.2px; }
-.metric-number-xl{ font-size: 2.15rem; font-weight:700; line-height:1; }
-.metric-number-lg{ font-size:1.4rem; font-weight:700; }
-.kpi-number{ font-size:2.4rem; font-weight:800; }
-.kpi-sub{ color:var(--muted); font-size:.95rem; }
-
-/* compact result boxes */
-.result-box{
-  text-align:center; padding: .9rem; background: #fbfcfd; border-radius:10px;
-  border: 1px solid rgba(0,0,0,0.02);
+.stats-card:hover {
+  box-shadow: var(--elegant-shadow-hover);
+  transform: translateY(-4px);
+  border-color: var(--elegant-accent); /* Borde azul al hacer hover */
 }
 
-/* Progress */
-.progress{ background: rgba(0,0,0,0.04); border-radius: 999px; overflow: hidden;}
-.progress.thin{ height: 8px; }
-.progress .progress-bar{ transition: width .6s cubic-bezier(.2,.9,.3,1); box-shadow: inset 0 -2px 6px rgba(0,0,0,0.06); }
-
-/* small lists */
-.stats-card ul.list-unstyled{ padding-left:0; margin:0; }
-.stats-card ul.list-unstyled li{ display:flex; justify-content:space-between; padding:.28rem 0; align-items:center; }
-.stats-card ul.list-unstyled li strong{ font-weight:700; }
-
-/* feedback card */
-.feedback-card{
-  border-radius: 10px; padding:.9rem; margin-bottom:.6rem;
-  background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,250,250,0.995));
-  border:1px solid rgba(0,0,0,0.03);
+.stats-card .card-body {
+  padding: 1.75rem;
 }
 
-/* badges */
-.badge{ border-radius:999px; font-weight:700; padding:.35rem .7rem; }
-
-/* responsive tweaks */
-@media (min-width: 992px){
-  .stats-card .card-body{ min-height: 220px; }
+/* ========== TÍTULOS DE SECCIÓN ========== */
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--elegant-text-primary);
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--elegant-border);
+  position: relative;
 }
 
-/* utility */
-.text-muted{ color:var(--muted) !important; }
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 50px;
+  height: 2px;
+  background: var(--elegant-accent);
+  border-radius: 2px;
+}
+
+/* ========== TARJETAS DE MÉTRICAS (Participaciones, Goles, Asistencias) ========== */
+.metric-card {
+  background: linear-gradient(145deg, #ffffff, #f9f9fc);
+  border-radius: 1.25rem; /* Redondeadas */
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--elegant-border);
+  box-shadow: var(--elegant-shadow-sm);
+  transition: all 0.2s;
+}
+
+.metric-card:hover {
+  background: #ffffff;
+  border-color: var(--elegant-accent);
+  box-shadow: 0 8px 16px rgba(37, 99, 235, 0.08);
+}
+
+.metric-card .metric-number-xl {
+  font-size: var(--fs-xxl);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--elegant-text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.metric-card .fw-bold.text-uppercase.small {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--elegant-text-muted) !important;
+}
+
+/* ========== BARRAS DE PROGRESO ========== */
+.progress {
+  background-color: var(--elegant-progress-bg);
+  border-radius: 999px;
+  height: 6px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  background: var(--elegant-accent);
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progress-bar.bg-success { background: var(--elegant-success); }
+.progress-bar.bg-warning { background: var(--elegant-warning); }
+.progress-bar.bg-danger { background: var(--elegant-danger); }
+.progress-bar.bg-info { background: var(--elegant-info); }
+.progress-bar.bg-primary { background: var(--elegant-accent); }
+.progress-bar.bg-dark { background: var(--elegant-text-primary); }
+
+/* ========== CAJAS DE RESULTADOS (Ganados, Empatados, Perdidos) ========== */
+.result-box {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--elegant-border);
+  box-shadow: var(--elegant-shadow-sm);
+  text-align: center;
+  transition: transform 0.2s;
+}
+
+.result-box:hover {
+  transform: scale(1.02);
+  border-color: var(--elegant-accent);
+}
+
+.result-box .display-6 {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.result-box .text-success { color: var(--elegant-success) !important; }
+.result-box .text-warning { color: var(--elegant-warning) !important; }
+.result-box .text-danger { color: var(--elegant-danger) !important; }
+
+/* ========== KPI GRANDES (Impacto Ofensivo, etc.) ========== */
+.kpi-number {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--elegant-text-primary);
+  line-height: 1;
+}
+
+.kpi-sub {
+  font-size: 0.9rem;
+  color: var(--elegant-text-muted);
+  font-weight: 400;
+}
+
+/* ========== LISTAS DE IMPACTO EN EQUIPO ========== */
+.stats-card ul.list-unstyled li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px dashed var(--elegant-border);
+  font-size: 0.95rem;
+  color: var(--elegant-text-secondary);
+}
+
+.stats-card ul.list-unstyled li:last-child {
+  border-bottom: none;
+}
+
+.stats-card ul.list-unstyled li strong {
+  font-weight: 600;
+  color: var(--elegant-text-primary);
+}
+
+/* ========== TARJETAS DE FEEDBACK (Racha) ========== */
+.feedback-card {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--elegant-border);
+  box-shadow: var(--elegant-shadow-sm);
+  transition: border-color 0.2s;
+}
+
+.feedback-card.border-success { border-left: 4px solid var(--elegant-success); }
+.feedback-card.border-warning { border-left: 4px solid var(--elegant-warning); }
+.feedback-card.border-danger { border-left: 4px solid var(--elegant-danger); }
+.feedback-card.border-primary { border-left: 4px solid var(--elegant-accent); }
+.feedback-card.border-dark { border-left: 4px solid var(--elegant-text-primary); }
+
+.feedback-message {
+  font-size: 0.95rem;
+  color: var(--elegant-text-secondary);
+  line-height: 1.5;
+}
+
+/* ========== BADGES ========== */
+.badge {
+  font-weight: 500;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+.badge.bg-success { background: var(--elegant-success) !important; }
+.badge.bg-warning { background: var(--elegant-warning) !important; }
+.badge.bg-danger { background: var(--elegant-danger) !important; }
+.badge.bg-primary { background: var(--elegant-accent) !important; }
+.badge.bg-dark { background: var(--elegant-text-primary) !important; }
+
+/* ========== POSICIONES FRECUENTES ========== */
+.metric-card.soft-info {
+  background: #ffffff;
+  border: 1px solid var(--elegant-border);
+}
+
+.metric-card.soft-info .fw-bold.fs-5 {
+  color: var(--elegant-text-primary);
+  font-weight: 600;
+}
+
+.metric-card.soft-info .display-2 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--elegant-accent);
+}
+
+/* ========== PERFIL (información personal) ========== */
+.list-group-item {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--elegant-border);
+  padding: 0.75rem 0;
+  font-size: 0.95rem;
+  color: var(--elegant-text-secondary);
+}
+
+.list-group-item strong {
+  font-weight: 600;
+  color: var(--elegant-text-primary);
+  width: 140px;
+  display: inline-block;
+}
+
+/* ========== BOTÓN QR ========== */
+.btn-outline-secondary {
+  border: 1px solid var(--elegant-border);
+  color: var(--elegant-text-secondary);
+  background: transparent;
+  border-radius: 999px;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-outline-secondary:hover {
+  background: var(--elegant-border);
+  color: var(--elegant-text-primary);
+  border-color: transparent;
+}
+
+/* ========== ANIMACIONES ========== */
+.animate-fadeInUp {
+  animation: fadeInUp 0.6s ease both;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+  .stats-card .card-body {
+    padding: 1.25rem;
+  }
+  .metric-number-xl {
+    font-size: 2rem;
+  }
+  .kpi-number {
+    font-size: 2.2rem;
+  }
+}

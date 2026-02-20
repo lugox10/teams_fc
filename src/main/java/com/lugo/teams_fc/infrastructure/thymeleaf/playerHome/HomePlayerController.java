@@ -9,7 +9,6 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
     import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
     import com.lugo.teams_fc.domain.model.Match;
-    import com.lugo.teams_fc.domain.model.ParticipationPlayer;
     import com.lugo.teams_fc.security.UserDetailsImpl;
     import jakarta.servlet.http.HttpServletRequest;
     import org.springframework.web.servlet.support.RequestContextUtils;
@@ -25,7 +24,6 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import org.springframework.web.bind.annotation.*;
     import org.springframework.web.multipart.MultipartFile;
     import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-    import org.springframework.web.servlet.support.RequestContextUtils;
 
     import java.time.LocalDateTime;
     import java.util.Collections;
@@ -265,8 +263,6 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             return "player/perfil";
         }
 
-
-
         @PostMapping("/actualizar")
         public String actualizarPerfilDesdeWeb(
                 @ModelAttribute("jugador") @Valid PlayerEditProfileDTO dto,
@@ -276,20 +272,34 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                 @AuthenticationPrincipal UserDetails userDetails,
                 RedirectAttributes redirectAttributes) {
 
+            // Siempre agregar posiciones si la vista las necesita (opcional)
+            // model.addAttribute("positions", PlayingPosition.values());
+
+            // Si hay errores de validación, mostrar toast y volver al formulario
             if (result.hasErrors()) {
-                model.addAttribute("error", "Revisa los campos del formulario");
-                return "player/editarPerfil";
+                model.addAttribute("alertMessage", "❌ Por favor, corrige los errores en el formulario");
+                model.addAttribute("alertType", "danger");
+                model.addAttribute("showToast", true);
+                return "player/editarPerfil"; // misma vista
             }
 
             try {
+                // Actualizar perfil (incluye foto si se subió)
                 playerServiceImpl.actualizarPerfilCompleto(userDetails.getUsername(), dto, nuevaFoto);
-                redirectAttributes.addFlashAttribute("success", "Perfil actualizado correctamente");
+
+                // Éxito: redirigir al perfil con mensaje toast
+                redirectAttributes.addFlashAttribute("alertMessage", "✅ Perfil actualizado correctamente");
+                redirectAttributes.addFlashAttribute("alertType", "success");
+                redirectAttributes.addFlashAttribute("showToast", true);
+                return "redirect:/web/player/perfil";
+
             } catch (Exception e) {
-                model.addAttribute("error", "Ocurrió un error: " + e.getMessage());
+                // Error inesperado: mostrar toast en la misma página
+                model.addAttribute("alertMessage", "❌ Error inesperado: " + e.getMessage());
+                model.addAttribute("alertType", "danger");
+                model.addAttribute("showToast", true);
                 return "player/editarPerfil";
             }
-
-            return "redirect:/web/player/perfil";
         }
 
 
@@ -339,6 +349,18 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             model.addAttribute("posicionesDisponibles", posicionesDisponibles);
             model.addAttribute("participacion", new com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO());
             // No se agrega estadoPago aquí porque solo aplica para admin/estadísticas avanzadas
+
+            // Al final del método, antes del return
+            String qrGlobalPath = null;
+            try {
+                qrGlobalPath = qrStorageService.getGlobalQrPath();
+                if (qrGlobalPath != null && !qrGlobalPath.startsWith("/") && !qrGlobalPath.startsWith("http")) {
+                    qrGlobalPath = "/uploads/" + qrGlobalPath;
+                }
+            } catch (Exception e) {
+                qrGlobalPath = null;
+            }
+            model.addAttribute("qrWebPath", qrGlobalPath);
             return "player/player-stats";
         }
 

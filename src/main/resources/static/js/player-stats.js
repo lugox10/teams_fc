@@ -236,3 +236,15 @@
         })();
     });
 })();
+
+// Toggle para mostrar/ocultar QR en estadísticas
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleBtn = document.getElementById('toggleQrBtn');
+    const qrContainer = document.getElementById('qrContainer');
+    if (toggleBtn && qrContainer) {
+        toggleBtn.addEventListener('click', function() {
+            qrContainer.classList.toggle('d-none');
+            toggleBtn.textContent = qrContainer.classList.contains('d-none') ? 'Mostrar QR' : 'Ocultar QR';
+        });
+    }
+});

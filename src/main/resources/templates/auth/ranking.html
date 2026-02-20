@@ -27,7 +27,7 @@
             <div class="col-md-4">
                 <div class="card p-3 h-100">
                     <h5 class="mb-1">Top por Puntaje</h5>
-                    <p class="text-muted small mb-2">Lista combinada ordenada por puntaje calculado Goles, Asitencias, participaciones.</p>
+                    <p class="text-muted small mb-2">Lista por puntaje calculado Goles *2 + Asitencias *2 + participaciones *1 =</p>
                     <div class="small text-muted" th:text="'Mostrando top ' + ${topCount}"> Top 10</div>
                 </div>
             </div>
@@ -202,5 +202,14 @@
         <div class="small text-muted">Nota: Las fotos se cargan. Si no existen, se usa imagen por defecto.</div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function(tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
 </body>
 </html>

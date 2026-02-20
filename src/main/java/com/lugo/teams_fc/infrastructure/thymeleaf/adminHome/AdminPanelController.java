@@ -2,6 +2,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
 import com.lugo.teams_fc.application.dto.*;
 import com.lugo.teams_fc.application.mapper.MatchMapper;
+import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerService;
@@ -10,10 +11,7 @@ import com.lugo.teams_fc.application.service.serviceImpl.NotificacionService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
-import com.lugo.teams_fc.domain.model.EstadoEncuentro;
-import com.lugo.teams_fc.domain.model.Match;
-import com.lugo.teams_fc.domain.model.PaymentProofEntity;
-import com.lugo.teams_fc.domain.model.Player;
+import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.PaymentProofJpaRepository;
 import com.lugo.teams_fc.security.UserDetailsImpl;
@@ -56,6 +54,7 @@ public class AdminPanelController {
     private final PaymentProofRepository paymentProofRepository;
     private final QrStorageService qrStorageService;
     private final NotificacionService notificacionService;
+
 
     public AdminPanelController(MatchService matchService,
                                 FileStorageService fileStorageService,
@@ -552,6 +551,9 @@ public class AdminPanelController {
         }
     }
 
+
+
+
     @GetMapping("/editar-encuentro")
     public String mostrarFormularioEdicion(Model model, RedirectAttributes redirectAttributes) {
         Optional<Match> optional = matchService.verEncuentroSegunCrud();
@@ -579,10 +581,22 @@ public class AdminPanelController {
     }
 
     @PostMapping("/editar-encuentro")
-    public String editarEncuentro(@Valid @ModelAttribute MatchDTO matchDTO,
+    public String editarEncuentro(@Valid @ModelAttribute("matchDTO") MatchDTO matchDTO,
                                   BindingResult result,
                                   Model model,
                                   RedirectAttributes redirectAttributes) {
+
+        // ==================== 1. VERIFICAR ENCUENTRO ACTIVO ====================
+        Optional<Match> optional = matchService.verEncuentroSegunCrud();
+        if (optional.isEmpty() || optional.get().getEstado() != EstadoEncuentro.ACTUAL) {
+            redirectAttributes.addFlashAttribute("alertMessage", "❌ Ya no hay un encuentro activo para editar.");
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("showToast", true);
+            return "redirect:/web/adminHome/admin/panel";
+        }
+        Match existing = optional.get(); // Guardamos el encuentro activo
+
+        // ==================== 2. VALIDACIONES DEL FORMULARIO ====================
         if (result.hasErrors()) {
             model.addAttribute("alertMessage", "⚠️ Revisá los campos del formulario.");
             model.addAttribute("alertType", "danger");
@@ -591,7 +605,9 @@ public class AdminPanelController {
             return "admin/form-editar-encuentro";
         }
 
-        // Validaciones básicas
+        // ==================== 3. VALIDACIONES DE NEGOCIO ====================
+
+        // 3.1 Nombres de equipos
         if (matchDTO.getEquipoA() == null || matchDTO.getEquipoA().getNombre() == null
                 || matchDTO.getEquipoA().getNombre().isBlank()) {
             model.addAttribute("alertMessage", "⚠️ El nombre del Equipo A es obligatorio.");
@@ -616,6 +632,7 @@ public class AdminPanelController {
             return "admin/form-editar-encuentro";
         }
 
+        // 3.2 Fecha y hora
         if (matchDTO.getFecha() == null || matchDTO.getFecha().isBefore(LocalDate.now())) {
             model.addAttribute("alertMessage", "⚠️ La fecha no puede ser en el pasado.");
             model.addAttribute("alertType", "danger");
@@ -631,7 +648,7 @@ public class AdminPanelController {
             return "admin/form-editar-encuentro";
         }
 
-        // ✅ VALIDACIÓN DE NOTIFICACIONES
+        // 3.3 Notificaciones: si se elige enviar a jugadores específicos, debe haber al menos uno seleccionado
         if (!matchDTO.isNotificarATodos() && (matchDTO.getJugadoresSeleccionados() == null || matchDTO.getJugadoresSeleccionados().isEmpty())) {
             model.addAttribute("alertMessage", "⚠️ Has elegido enviar a jugadores específicos, pero no seleccionaste ninguno.");
             model.addAttribute("alertType", "danger");
@@ -640,11 +657,12 @@ public class AdminPanelController {
             return "admin/form-editar-encuentro";
         }
 
+        // 3.4 Valores por defecto
         if (matchDTO.getGolesEquipoA() == null) matchDTO.setGolesEquipoA(0);
         if (matchDTO.getGolesEquipoB() == null) matchDTO.setGolesEquipoB(0);
         if (matchDTO.getEstado() == null) matchDTO.setEstado(EstadoEncuentro.ACTUAL);
 
-        // Subida de foto
+        // ==================== 4. SUBIDA DE FOTO (OPCIONAL) ====================
         MultipartFile file = matchDTO.getFotoCancha();
         if (file != null && !file.isEmpty()) {
             try {
@@ -664,51 +682,42 @@ public class AdminPanelController {
             }
         }
 
+        // ==================== 5. VALIDACIÓN DE SOLAPAMIENTO DE HORARIOS ====================
+        List<Match> todos = matchService.listarTodosLosEncuentros();
+        LocalTime newStart = matchDTO.getHoraInicio();
+        LocalTime newEnd = newStart.plusMinutes(matchDTO.getDuracion() <= 0 ? 60 : matchDTO.getDuracion());
+        boolean conflict = todos.stream()
+                .filter(m -> !m.getId().equals(existing.getId())) // Excluir el encuentro actual
+                .filter(m -> m.getFecha() != null && m.getFecha().equals(matchDTO.getFecha()))
+                .anyMatch(m -> {
+                    if (m.getHoraInicio() == null) return false;
+                    int dur = m.getDuracion() <= 0 ? 60 : m.getDuracion();
+                    LocalTime s = m.getHoraInicio();
+                    LocalTime e = s.plusMinutes(dur);
+                    return newStart.isBefore(e) && s.isBefore(newEnd);
+                });
+
+        if (conflict) {
+            model.addAttribute("alertMessage", "⚠️ La nueva fecha/hora solapa con otro encuentro.");
+            model.addAttribute("alertType", "danger");
+            model.addAttribute("showToast", true);
+            model.addAttribute("todosJugadores", playerService.findAll());
+            return "admin/form-editar-encuentro";
+        }
+
+        // ==================== 6. ACTUALIZAR OBSERVACIONES DE EQUIPOS ====================
+        if (matchDTO.getEquipoA() != null && existing.getEquipoA() != null) {
+            existing.getEquipoA().setObservacionesTeam(matchDTO.getEquipoA().getObservacionesTeam());
+        }
+        if (matchDTO.getEquipoB() != null && existing.getEquipoB() != null) {
+            existing.getEquipoB().setObservacionesTeam(matchDTO.getEquipoB().getObservacionesTeam());
+        }
+
+        // ==================== 7. GUARDAR CAMBIOS ====================
         try {
-            Optional<Match> optional = matchService.verEncuentroSegunCrud();
-            if (optional.isEmpty() || optional.get().getEstado() != EstadoEncuentro.ACTUAL) {
-                redirectAttributes.addFlashAttribute("alertMessage", "❌ Ya no hay un encuentro activo para editar.");
-                redirectAttributes.addFlashAttribute("alertType", "danger");
-                redirectAttributes.addFlashAttribute("showToast", true);
-                return "redirect:/web/adminHome/admin/panel";
-            }
-            Match existing = optional.get();
-
-            // Validar solapamiento de horarios
-            List<Match> todos = matchService.listarTodosLosEncuentros();
-            LocalTime newStart = matchDTO.getHoraInicio();
-            LocalTime newEnd = newStart.plusMinutes(matchDTO.getDuracion());
-            boolean conflict = todos.stream()
-                    .filter(m -> !m.getId().equals(existing.getId()))
-                    .filter(m -> m.getFecha() != null && m.getFecha().equals(matchDTO.getFecha()))
-                    .anyMatch(m -> {
-                        if (m.getHoraInicio() == null) return false;
-                        int dur = m.getDuracion() <= 0 ? 60 : m.getDuracion();
-                        LocalTime s = m.getHoraInicio();
-                        LocalTime e = s.plusMinutes(dur);
-                        return newStart.isBefore(e) && s.isBefore(newEnd);
-                    });
-
-            if (conflict) {
-                model.addAttribute("alertMessage", "⚠️ La nueva fecha/hora solapa con otro encuentro.");
-                model.addAttribute("alertType", "danger");
-                model.addAttribute("showToast", true);
-                model.addAttribute("todosJugadores", playerService.findAll());
-                return "admin/form-editar-encuentro";
-            }
-
-            // Actualizar observaciones de equipos
-            if (matchDTO.getEquipoA() != null && existing.getEquipoA() != null) {
-                existing.getEquipoA().setObservacionesTeam(matchDTO.getEquipoA().getObservacionesTeam());
-            }
-            if (matchDTO.getEquipoB() != null && existing.getEquipoB() != null) {
-                existing.getEquipoB().setObservacionesTeam(matchDTO.getEquipoB().getObservacionesTeam());
-            }
-
-            // Guardar cambios
             Match actualizado = matchService.actualizarEncuentro(existing.getId(), matchDTO);
 
-            // ✅ ENVÍO DE NOTIFICACIONES
+            // ==================== 8. ENVÍO DE NOTIFICACIONES ====================
             if (matchDTO.isNotificarATodos() || (matchDTO.getJugadoresSeleccionados() != null && !matchDTO.getJugadoresSeleccionados().isEmpty())) {
                 List<Long> seleccionados = matchDTO.isNotificarATodos() ? List.of() : matchDTO.getJugadoresSeleccionados();
                 notificacionService.enviarInvitacionNuevoEncuentro(actualizado, matchDTO.isNotificarATodos(), seleccionados);
@@ -734,6 +743,7 @@ public class AdminPanelController {
             return "admin/form-editar-encuentro";
         }
     }
+
     @PostMapping("/procesar-estadisticas")
     public String procesarEstadisticas(
             @ModelAttribute EncuentroCierreDTO cierreDTO,
@@ -829,4 +839,6 @@ public class AdminPanelController {
         model.addAttribute("jugadores", jugadores);
         return "admin/jugadores";
     }
+
+
 }
