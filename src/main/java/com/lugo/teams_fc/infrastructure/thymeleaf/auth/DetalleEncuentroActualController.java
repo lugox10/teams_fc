@@ -1,9 +1,8 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.ParticipationService;
-import com.lugo.teams_fc.domain.model.Match;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;

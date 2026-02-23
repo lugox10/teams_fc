@@ -7,4 +7,7 @@ import java.util.List;
 
 public interface DataTeamRepository extends JpaRepository<Team, Long> {
     List<Team> findByEncuentroId(Long matchId);
+
+    // NUEVO: filtrar por liga
+    List<Team> findByLeagueId(Long leagueId);
 }

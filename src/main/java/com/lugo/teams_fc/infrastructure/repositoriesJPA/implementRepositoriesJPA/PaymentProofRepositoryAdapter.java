@@ -6,6 +6,7 @@ import com.lugo.teams_fc.infrastructure.repositoriesJPA.PaymentProofJpaRepositor
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -27,5 +28,10 @@ public class PaymentProofRepositoryAdapter implements PaymentProofRepository {
     @Override
     public PaymentProofEntity save(PaymentProofEntity paymentProofEntity) {
         return jpaRepository.save(paymentProofEntity);
+    }
+
+    @Override
+    public List<PaymentProofEntity> findByLeagueId(Long leagueId) {
+        return jpaRepository.findByLeagueId(leagueId);
     }
 }

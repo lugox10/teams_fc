@@ -1,13 +1,13 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.mapper.MatchMapper;
-import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerService;
 import com.lugo.teams_fc.application.service.TeamService;
 import com.lugo.teams_fc.application.service.serviceImpl.NotificacionService;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
@@ -15,7 +15,6 @@ import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.PaymentProofJpaRepository;
 import com.lugo.teams_fc.security.UserDetailsImpl;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +53,7 @@ public class AdminPanelController {
     private final PaymentProofRepository paymentProofRepository;
     private final QrStorageService qrStorageService;
     private final NotificacionService notificacionService;
+    private final ActiveLeagueService activeLeagueService;
 
 
     public AdminPanelController(MatchService matchService,
@@ -65,7 +65,7 @@ public class AdminPanelController {
                                 MatchMapper matchMapper,
                                 PaymentService paymentService,
                                 PaymentProofRepository paymentProofRepository,
-                                QrStorageService qrStorageService, NotificacionService notificacionService) {
+                                QrStorageService qrStorageService, NotificacionService notificacionService, ActiveLeagueService activeLeagueService) {
         this.matchService = matchService;
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
@@ -76,6 +76,7 @@ public class AdminPanelController {
         this.paymentProofRepository = paymentProofRepository;
         this.qrStorageService = qrStorageService;
         this.notificacionService = notificacionService;
+        this.activeLeagueService = activeLeagueService;
     }
 
     @GetMapping("/panel")
@@ -835,7 +836,13 @@ public class AdminPanelController {
 
     @GetMapping("/jugadores")
     public String listarJugadores(@RequestParam(required = false) String query, Model model) {
-        List<PlayerDTO> jugadores = (query == null || query.isBlank()) ? playerService.findAll() : playerService.searchByUsernameOrNameOrLastName(query);
+        Long leagueId = activeLeagueService.getCurrentLeagueId(); // obtener liga activa
+        List<PlayerDTO> jugadores;
+        if (query == null || query.isBlank()) {
+            jugadores = playerService.findAll(); // ya filtrado por liga
+        } else {
+            jugadores = playerService.searchByUsernameOrNameOrLastName(query, leagueId); // nuevo método
+        }
         model.addAttribute("jugadores", jugadores);
         return "admin/jugadores";
     }

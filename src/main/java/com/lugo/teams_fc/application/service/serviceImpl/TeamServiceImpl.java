@@ -1,69 +1,81 @@
-// TeamServiceImpl.java (versión corregida con uso de getEquipoA/B en lugar de getEquipos())
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-import com.lugo.teams_fc.application.service.MatchService;
+
 import com.lugo.teams_fc.application.service.TeamService;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
-import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
-
 public class TeamServiceImpl implements TeamService {
 
     private final PlayerRepository playerRepo;
-    private final MatchService matchService;
+    private final MatchRepository matchRepo;
     private final TeamRepository teamRepo;
     private final ParticipationPlayerRepository participationRepo;
+    private final ActiveLeagueService activeLeagueService;
 
     public TeamServiceImpl(PlayerRepository playerRepo,
-                           MatchService matchService,
+                           MatchRepository matchRepo,
                            TeamRepository teamRepo,
-                           ParticipationPlayerRepository participationRepo) {
+                           ParticipationPlayerRepository participationRepo,
+                           ActiveLeagueService activeLeagueService) {
         this.playerRepo = playerRepo;
-        this.matchService = matchService;
+        this.matchRepo = matchRepo;
         this.teamRepo = teamRepo;
         this.participationRepo = participationRepo;
+        this.activeLeagueService = activeLeagueService;
     }
 
     @Override
     @Transactional
     public Team asignarJugadorAlEncuentroDeHoy(String userName) {
-        Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
+        // Obtener jugador autenticado y liga activa
+        Player jugador = activeLeagueService.getCurrentPlayer();
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
 
-        Match encuentro = matchService.verEncuentroSegunCrud ()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+        // Buscar encuentro activo de la liga
+        Match encuentro = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No hay encuentro activo en tu liga."));
 
+        // Verificar que el jugador no esté ya registrado
         if (participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Jugador ya registrado en este encuentro");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Jugador ya registrado en este encuentro");
         }
 
+        // Límite global de 18 jugadores
         long totalConfirmados = participationRepo.findByEncuentroId(encuentro.getId()).stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .count();
         if (totalConfirmados >= 18) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Se alcanzó el límite de 18 jugadores");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Se alcanzó el límite de 18 jugadores");
         }
 
         Team equipoA = encuentro.getEquipoA();
         Team equipoB = encuentro.getEquipoB();
 
+        // Verificar que no estén ambos equipos completos
         if (equipoA.getParticipaciones().size() >= 9 && equipoB.getParticipaciones().size() >= 9) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ambos equipos completos");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ambos equipos completos");
         }
 
         CuposEquipo cupos = new CuposEquipo(equipoA, equipoB);
         PlayingPosition pos = jugador.getPlayingPosition();
         Team destino = null;
 
+        // Lógica de asignación por posición (idéntica a la original)
         switch (pos) {
             case DEFENSA:
             case VOLANTE:
@@ -84,28 +96,33 @@ public class TeamServiceImpl implements TeamService {
                 break;
             case ARQUERO:
                 if (jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo arqueros pueden ocupar esta posición");
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Solo arqueros pueden ocupar esta posición");
                 }
                 if (totalConfirmados >= 16) {
                     destino = cupos.libresArqA() > 0 ? equipoA
                             : cupos.libresArqB() > 0 ? equipoB
                             : null;
                 } else {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Espera a que se llenen otros puestos antes de confirmar como arquero");
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Espera a que se llenen otros puestos antes de confirmar como arquero");
                 }
                 break;
         }
 
         if (destino == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "No hay cupo para tu posición: " + pos);
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No hay cupo para tu posición: " + pos);
         }
 
+        // Crear participación
         ParticipationPlayer part = new ParticipationPlayer();
         part.setJugador(jugador);
         part.setEncuentro(encuentro);
         part.setEquipo(destino);
         part.setAsistenciaConfirmada(true);
         part.setPosicionDeJuego(pos);
+        part.setLeagueId(encuentro.getLeagueId()); // asignar liga
         participationRepo.save(part);
 
         return destino;
@@ -113,10 +130,18 @@ public class TeamServiceImpl implements TeamService {
 
     @Override
     public ParticipationPlayer obtenerParticipacionDeJugadorEnMatch(Player jugador, Match match) {
+        // Verificar que el match pertenezca a la liga activa
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "El encuentro no pertenece a tu liga.");
+        }
         return participationRepo.findByJugadorIdAndEncuentroId(jugador.getId(), match.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Participación no encontrada"));
     }
 
+    // Clase interna auxiliar (sin cambios)
     private static class CuposEquipo {
         private final Map<PlayingPosition, Long> countA, countB;
 

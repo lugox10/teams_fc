@@ -1,8 +1,8 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.SeeCurrentMeetingDTO;
-import com.lugo.teams_fc.application.dto.TeamDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.SeeCurrentMeetingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.TeamDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Team;

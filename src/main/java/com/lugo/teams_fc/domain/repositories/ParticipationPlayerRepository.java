@@ -1,6 +1,5 @@
 package com.lugo.teams_fc.domain.repositories;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,4 +52,9 @@ public interface ParticipationPlayerRepository {
     List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(Long matchId);
 
     List<ParticipationPlayer> findDeudasPendientesByUsername(String username);
+    List<ParticipationPlayer> findByLeagueId(Long leagueId);
+
+    long countDistinctEncuentrosByLeagueId(Long leagueId);
+    List<ParticipationPlayer> findByJugadorIdAndLeagueIdAndCanceladaFalse(Long jugadorId, Long leagueId);
+    List<ParticipationPlayer> findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(Long jugadorId, Long leagueId);
 }

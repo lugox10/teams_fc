@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
-    import com.lugo.teams_fc.application.dto.*;
+    import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
     import com.lugo.teams_fc.application.service.MatchService;
     import com.lugo.teams_fc.application.service.ParticipationService;
     import com.lugo.teams_fc.application.service.PlayerService;
@@ -327,7 +327,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                 player.setUserName(user.getUsername());
             }
             if (player.getPersonalData() == null) {
-                player.setPersonalData(new com.lugo.teams_fc.application.dto.PersonalDataDTO());
+                player.setPersonalData(new PersonalDataDTO());
             }
             ParticipationStatusDTO estado = new ParticipationStatusDTO();
             try {
@@ -336,7 +336,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             } catch (Exception e) {
                 estado = new ParticipationStatusDTO();
             }
-            List<com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO> posicionesDisponibles;
+            List<PositionDisponibilidadDTO> posicionesDisponibles;
             try {
                 posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
                 if (posicionesDisponibles == null) posicionesDisponibles = java.util.Collections.emptyList();
@@ -347,7 +347,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             model.addAttribute("stats", statsDto);
             model.addAttribute("estadoParticipacion", estado);
             model.addAttribute("posicionesDisponibles", posicionesDisponibles);
-            model.addAttribute("participacion", new com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO());
+            model.addAttribute("participacion", new ParticipationConfirmationDTO());
             // No se agrega estadoPago aquí porque solo aplica para admin/estadísticas avanzadas
 
             // Al final del método, antes del return

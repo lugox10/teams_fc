@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.domain.repositories;
 
 import com.lugo.teams_fc.domain.model.Player;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -33,4 +34,10 @@ public interface PlayerRepository {
 
 
     List<Player> findAllById(Iterable<Long> ids);
+    List<Player> findByLeagueId(Long leagueId);
+
+    List<Player> searchByQueryAndLeagueId(String query, Long leagueId, Pageable pageable);
+    List<Player> findPlayersByLeagueId(Long leagueId, Pageable pageable);
+
+
 }

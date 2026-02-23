@@ -4,6 +4,7 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJP
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PlayerStats;
+import com.lugo.teams_fc.domain.model.PlayerStatsId;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataPlayerStatsRepository;
 import org.springframework.stereotype.Repository;
@@ -50,5 +51,18 @@ public class JpaPlayerStatsRepository implements PlayerStatsRepository {
     public List<PlayerStats> findAll() {
         return springDataRepo.findAll();
     }
+
+
+
+    @Override
+    public Optional<PlayerStats> findByJugadorIdAndLeagueId(Long jugadorId, Long leagueId) {
+        return springDataRepo.findById(new PlayerStatsId(jugadorId, leagueId));
+    }
+
+    @Override
+    public List<PlayerStats> findByLeagueId(Long leagueId) {
+        return springDataRepo.findByLeagueId(leagueId);
+    }
+
 
 }

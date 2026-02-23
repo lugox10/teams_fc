@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.service;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 
 import java.util.List;
 import java.util.Optional;

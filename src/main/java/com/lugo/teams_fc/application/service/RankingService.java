@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.service;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
 
 import java.util.List;
 

@@ -1,6 +1,5 @@
 package com.lugo.teams_fc.infrastructure.repositoriesJPA;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -62,6 +61,13 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     @Query("SELECT DISTINCT p.jugador FROM ParticipationPlayer p WHERE p.pagaraDespues = true AND p.confirmadoPorAdmin = false AND p.encuentro.estado = 'FINALIZADO'")
     List<Player> findDeudores();
 
+    // NUEVO: filtrar por liga
+    List<ParticipationPlayer> findByLeagueId(Long leagueId);
+    @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p WHERE p.leagueId = :leagueId")
+    long countDistinctEncuentrosByLeagueId(@Param("leagueId") Long leagueId);
 
+    List<ParticipationPlayer> findByJugadorIdAndLeagueIdAndCanceladaFalse(Long jugadorId, Long leagueId);
+
+    List<ParticipationPlayer> findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(Long jugadorId, Long leagueId);
 
 }

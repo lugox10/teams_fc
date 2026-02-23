@@ -15,18 +15,24 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PersonalData {
-
+    @Column(nullable = true)
     private String direccion;
+    @Column(nullable = true)
     private String telefono;
     @Column(name = "email", unique = true, nullable = false)
     private String email;
     @Column(name = "personal_data_password", nullable = false)
     private String password;
+    @Column(nullable = true)
     private String barrioResidencia;
+    @Column(nullable = true)
     private String telefonoEmergencia;
+    @Column(nullable = true)
     private int edad;
+    @Column(nullable = true)
     private String eps;
-    @Column(nullable = false)
+
+
     private boolean termsAccepted;
 
     @Column(nullable = true)

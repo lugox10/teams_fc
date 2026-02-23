@@ -3,8 +3,8 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PersonalData;
 
-import com.lugo.teams_fc.application.dto.ForgotPasswordRequestDTO;
-import com.lugo.teams_fc.application.dto.ResetPasswordDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ForgotPasswordRequestDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ResetPasswordDTO;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;

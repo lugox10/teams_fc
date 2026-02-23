@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import org.springframework.stereotype.Component;

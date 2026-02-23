@@ -1,12 +1,11 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lugo.teams_fc.application.dto.*;
-import com.lugo.teams_fc.application.service.ParticipationService;
-import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.application.service.PlayerStatsService;
-import com.lugo.teams_fc.application.service.MatchService;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+import com.lugo.teams_fc.application.service.*;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
+import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,19 +29,22 @@ public class PlayerStatsWebController {
     private final ParticipationService participationService;
     private final PaymentService paymentService;
     private final MatchService matchService;
+    private final UserLeagueRepository userLeagueRepository;
+    private final ActiveLeagueService activeLeagueService;
 
     private static final Logger log = LoggerFactory.getLogger(PlayerStatsWebController.class);
-
 
     @GetMapping("/buscar")
     public String buscarStats(@RequestParam(name = "userName", required = false) String username,
                               Model model) {
         String query = (username != null) ? username.trim() : "";
+        Long leagueId = activeLeagueService.getCurrentLeagueId(); // liga del usuario autenticado
 
         List<PlayerDTO> resultados = List.of();
-        if (!query.isEmpty()) {
+        if (!query.isEmpty() && leagueId != null) {
             try {
-                resultados = playerService.searchByUsernameOrNameOrLastName(query);
+                // Usar método optimizado con límite y filtro por liga
+                resultados = playerService.searchByUsernameOrNameOrLastName(query, leagueId);
                 if (resultados == null) resultados = List.of();
             } catch (Exception e) {
                 log.warn("Error buscando players con query '{}': {}", query, e.getMessage());
@@ -59,7 +61,6 @@ public class PlayerStatsWebController {
             model.addAttribute("resultadosJson", "[]");
         }
 
-        // si hay exactamente un resultado -> redirigir a sus stats
         if (resultados.size() == 1 && resultados.get(0).getUserName() != null) {
             return "redirect:/web/stats/" + resultados.get(0).getUserName();
         }
@@ -69,25 +70,30 @@ public class PlayerStatsWebController {
 
     @GetMapping("/busqueda")
     public String mostrarBuscador(Model model) {
-        List<PlayerDTO> jugadores = playerService.findAll();
-        model.addAttribute("jugadores", jugadores);
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        if (leagueId == null) {
+            // Si el usuario no tiene liga, no mostrar lista
+            model.addAttribute("jugadores", List.of());
+        } else {
+            // Obtener solo jugadores de su liga, con límite para evitar sobrecarga
+            List<PlayerDTO> jugadores = playerService.findTop20ByLeagueId(leagueId);
+            model.addAttribute("jugadores", jugadores);
+        }
         return "player/buscador";
     }
 
-    // ===================== RANKINGS =====================
     @GetMapping("/ranking/goleadores")
     public String rankingGoleadores(Model model) {
-        model.addAttribute("ranking", statsService.obtenerRankingPorGoles());
+        model.addAttribute("ranking", statsService.obtenerRankingPorGoles()); // filtrado por liga
         return "player/ranking-goleadores";
     }
 
     @GetMapping("/ranking/asistencias")
     public String rankingAsistencias(Model model) {
-        model.addAttribute("ranking", statsService.obtenerRankingPorAsistencias());
+        model.addAttribute("ranking", statsService.obtenerRankingPorAsistencias()); // filtrado por liga
         return "player/ranking-asistencias";
     }
 
-    // dentro de PlayerStatsWebController (asegúrate de tener paymentService en el constructor)
     @GetMapping("/{userName}")
     public String verEstadisticasJugador(@PathVariable("userName") String userName,
                                          Authentication auth,
@@ -100,21 +106,46 @@ public class PlayerStatsWebController {
             model.addAttribute("query", userName);
             return "player/buscador";
         }
-        if (player.getPersonalData() == null) {
-            player.setPersonalData(new com.lugo.teams_fc.application.dto.PersonalDataDTO());
+
+        // 2) Obtener la liga del jugador (desde user_leagues)
+        Long ligaJugador = userLeagueRepository.findByPlayerId(player.getId())
+                .stream()
+                .findFirst()
+                .map(ul -> ul.getLeague().getId())
+                .orElse(null);
+        if (ligaJugador == null) {
+            model.addAttribute("error", "El jugador no pertenece a ninguna liga.");
+            return "player/buscador";
         }
 
-        // 2) Stats
+        // 3) Verificar permisos: el usuario autenticado puede ver stats si es el mismo jugador,
+        //    o si pertenece a la misma liga, o si es admin.
+        Long ligaUsuario = activeLeagueService.getCurrentLeagueId();
+        boolean mismoUsuario = auth != null && auth.getName() != null && auth.getName().equalsIgnoreCase(userName);
+        boolean mismaLiga = ligaUsuario != null && ligaUsuario.equals(ligaJugador);
+        boolean esAdmin = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!mismoUsuario && !mismaLiga && !esAdmin) {
+            model.addAttribute("error", "No tienes permiso para ver las estadísticas de este jugador.");
+            return "player/buscador";
+        }
+
+        // 4) Datos personales por defecto
+        if (player.getPersonalData() == null) {
+            player.setPersonalData(new PersonalDataDTO());
+        }
+
+        // 5) Stats
         PlayerStatsDTO stats;
         try {
             stats = statsService.obtenerStatsPorUsername(userName);
-            if (stats == null) stats = new PlayerStatsDTO();
         } catch (Exception e) {
             log.warn("Error obteniendo stats para {}: {}", userName, e.getMessage());
             stats = new PlayerStatsDTO();
         }
 
-        // 3) Estado de participación consolidado (match + flags)
+        // 6) Estado de participación (el resto del método igual que tenías)
         ParticipationStatusDTO estadoParticipacion;
         Long encuentroId = null;
         try {
@@ -133,46 +164,13 @@ public class PlayerStatsWebController {
                         .build();
             }
             encuentroId = estadoParticipacion.getEncuentroId();
-
-            log.info("Estado participación: user={}, confirmado={}, equipo={}, posicion={}, encuentroId={}, pagoInmediato={}, pagaraDespues={}, confirmadoPorAdmin={}, cancelada={}",
-                    userName,
-                    estadoParticipacion.isConfirmado(),
-                    estadoParticipacion.getEquipo(),
-                    estadoParticipacion.getPosicion(),
-                    estadoParticipacion.getEncuentroId(),
-                    estadoParticipacion.isPagoInmediato(),
-                    estadoParticipacion.isPagaraDespues(),
-                    estadoParticipacion.isConfirmadoPorAdmin(),
-                    estadoParticipacion.isCancelada()
-            );
         } catch (ResponseStatusException rse) {
-            log.info("No se pudo obtener estadoParticipacion para {}: {}", userName, rse.getReason());
-            estadoParticipacion = ParticipationStatusDTO.builder()
-                    .confirmado(false)
-                    .encuentroId(null)
-                    .jornada(null)
-                    .fecha(null)
-                    .hora(null)
-                    .pagoInmediato(false)
-                    .pagaraDespues(false)
-                    .confirmadoPorAdmin(false)
-                    .cancelada(false)
-                    .build();
+            estadoParticipacion = ParticipationStatusDTO.builder().confirmado(false).build();
         } catch (Exception e) {
-            log.warn("Error al obtener estadoParticipacion para {}: {}", userName, e.getMessage());
-            estadoParticipacion = ParticipationStatusDTO.builder()
-                    .confirmado(false)
-                    .encuentroId(null)
-                    .jornada(null)
-                    .fecha(null)
-                    .hora(null)
-                    .pagoInmediato(false)
-                    .pagaraDespues(false)
-                    .confirmadoPorAdmin(false)
-                    .cancelada(false)
-                    .build();
+            estadoParticipacion = ParticipationStatusDTO.builder().confirmado(false).build();
         }
 
+        // 7) ParticipationPlayerDTO
         ParticipationPlayerDTO participationPlayer = null;
         try {
             Optional<ParticipationPlayerDTO> optPart = participationService.obtenerParticipacionActualDTO(userName);
@@ -182,7 +180,6 @@ public class PlayerStatsWebController {
         } catch (Exception e) {
             log.warn("Error obteniendo ParticipationPlayerDTO para {}: {}", userName, e.getMessage());
         }
-        // fallback: si no hay participationPlayer pero el estado consolidado dice confirmado -> crear DTO mínimo
         if (participationPlayer == null && estadoParticipacion != null && estadoParticipacion.isConfirmado()) {
             participationPlayer = ParticipationPlayerDTO.builder()
                     .jugadorId(player.getId())
@@ -201,11 +198,9 @@ public class PlayerStatsWebController {
                     .posicionNombre(estadoParticipacion.getPosicion() != null ? estadoParticipacion.getPosicion().name() : null)
                     .posicion(estadoParticipacion.getPosicion())
                     .build();
-            log.debug("Fallback participationPlayer creado desde estadoParticipacion para user={}", userName);
         }
 
-
-        // 5) Estado de pago: consultamos paymentService SOLO si hay encuentro
+        // 8) Estado de pago
         MatchPaymentDTO.PlayerPaymentDTO estadoPago = null;
         if (encuentroId != null) {
             try {
@@ -215,42 +210,29 @@ public class PlayerStatsWebController {
                             .filter(p -> p.getUserName() != null && p.getUserName().equalsIgnoreCase(userName))
                             .findFirst()
                             .orElse(null);
-                    if (estadoPago != null) {
-                        log.info("Estado pago para {}: inmediato={}, despues={}, confirmado={}",
-                                userName, estadoPago.isPagoInmediato(), estadoPago.isPagaraDespues(), estadoPago.isConfirmadoPorAdmin());
-                    }
                 }
             } catch (Exception e) {
                 log.warn("No se pudo obtener estado de pago para {}: {}", userName, e.getMessage());
             }
         }
 
-        // 6) Posiciones disponibles (para admin form)
+        // 9) Posiciones disponibles
         List<PositionDisponibilidadDTO> posicionesDisponibles;
         try {
             posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
             if (posicionesDisponibles == null) posicionesDisponibles = Collections.emptyList();
         } catch (Exception e) {
-            log.debug("No hay encuentro activo o error obteniendo posiciones disponibles: {}", e.getMessage());
             posicionesDisponibles = Collections.emptyList();
         }
 
-        // 7) Nombre de jornada (tomado del DTO consolidado si está)
-        String nombreJornada = (estadoParticipacion != null) ? estadoParticipacion.getJornada() : null;
-
-        // 8) Agregar al modelo (ahora tenemos 3 fuentes)
         model.addAttribute("player", player);
         model.addAttribute("stats", stats);
         model.addAttribute("estadoParticipacion", estadoParticipacion);
-        model.addAttribute("participationPlayer", participationPlayer); // <-- fila real (si existe)
+        model.addAttribute("participationPlayer", participationPlayer);
         model.addAttribute("estadoPago", estadoPago);
         model.addAttribute("posicionesDisponibles", posicionesDisponibles);
         model.addAttribute("participacion", new ParticipationConfirmationDTO());
-        model.addAttribute("nombreJornada", nombreJornada);
-
-
-        log.debug("Model payload: estadoParticipacion={}, participationPlayer={}, estadoPago={}",
-                estadoParticipacion, participationPlayer, estadoPago);
+        model.addAttribute("nombreJornada", estadoParticipacion != null ? estadoParticipacion.getJornada() : null);
 
         return "player/player-stats";
     }

@@ -15,6 +15,7 @@
 <body class="bg-light">
 <section th:fragment="section">
 <div class="container mt-5 ">
+
     <div class="row justify-content-center">
         <div class="col-md-12 col-lg-8 ">
             <div class="card shadow-lg">
@@ -35,6 +36,8 @@
                                 <li th:each="err : ${#fields.errors('*')}" th:text="${err}"></li>
                             </ul>
                         </div>
+
+                        <input type="hidden" name="ligaId" th:value="${ligaId}" />
 
                         <!-- Nombre / Apellido -->
                         <div class="row mb-3">

@@ -17,4 +17,10 @@ public interface PlayerStatsRepository {
 
 
     List<PlayerStats> findAll();
+
+
+    Optional<PlayerStats> findByJugadorIdAndLeagueId(Long jugadorId, Long leagueId);
+    List<PlayerStats> findByLeagueId(Long leagueId);
+
+
 }

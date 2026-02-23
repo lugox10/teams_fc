@@ -1,8 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
-import com.lugo.teams_fc.application.dto.PlayerStatsDTO;
-import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerStatsDTO;
 import com.lugo.teams_fc.application.service.PlayerStatsService;
 import com.lugo.teams_fc.application.service.RankingService;
 

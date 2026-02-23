@@ -1,10 +1,9 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
-import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.dto.PlayerEditProfileDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
 import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;

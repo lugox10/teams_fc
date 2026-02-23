@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
-import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
-import com.lugo.teams_fc.application.dto.PaymentStatsDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchPaymentDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PaymentStatsDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.Match;

@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
-import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchPaymentDTO;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
 import org.springframework.web.bind.annotation.*;
 

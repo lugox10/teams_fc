@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.service;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.domain.model.Match;
 import org.springframework.transaction.annotation.Transactional;
 

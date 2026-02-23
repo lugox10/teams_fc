@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('Registro de Administrador y Liga - Teams FC', ~{::section})}">
+<body>
+<section th:fragment="section">
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4><i class="bi bi-person-plus"></i> Crear cuenta de administrador y liga</h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Mensaje de prueba gratis -->
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> Al crear la liga, obtienes <strong>30 días de prueba gratis</strong>. Luego podrás elegir un plan de pago para continuar.
+                        </div>
+
+                        <form th:action="@{/web/league/registro-league}" th:object="${registroDTO}" method="post" enctype="multipart/form-data">
+                            <h5 class="mb-3">Datos del administrador</h5>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Nombre de usuario *</label>
+                                    <input type="text" class="form-control" th:field="*{userName}" placeholder="Ej: admin123">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('userName')}" th:errors="*{userName}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Correo electrónico *</label>
+                                    <input type="email" class="form-control" th:field="*{email}" placeholder="admin@ejemplo.com">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Nombre *</label>
+                                    <input type="text" class="form-control" th:field="*{name}" placeholder="Carlos">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Apellido *</label>
+                                    <input type="text" class="form-control" th:field="*{lastName}" placeholder="Pérez">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Contraseña *</label>
+                                    <input type="password" class="form-control" th:field="*{password}" placeholder="Mínimo 6 caracteres">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Teléfono (opcional)</label>
+                                    <input type="text" class="form-control" th:field="*{telefono}" placeholder="3001234567">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+                            <h5 class="mb-3">Datos de la liga</h5>
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label class="form-label">Nombre de la liga *</label>
+                                    <input type="text" class="form-control" th:field="*{nombreLiga}" placeholder="Ej: Liga de los cracks">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('nombreLiga')}" th:errors="*{nombreLiga}"></div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Capacidad máxima</label>
+                                    <input type="number" class="form-control" th:field="*{maxPlayers}" min="1" value="60">
+                                    <div class="text-danger" th:if="${#fields.hasErrors('maxPlayers')}" th:errors="*{maxPlayers}"></div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Logo de la liga (opcional)</label>
+                                <input type="file" class="form-control" th:field="*{logoLiga}" accept="image/*">
+                                <div class="form-text">Tamaño máximo: 5MB. Formatos: JPG, PNG, WEBP</div>
+                            </div>
+
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" th:field="*{termsAccepted}">
+                                <label class="form-check-label">Acepto los términos y condiciones *</label>
+                                <div class="text-danger" th:if="${#fields.hasErrors('termsAccepted')}" th:errors="*{termsAccepted}"></div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Registrarse</button>
+                            <a th:href="@{/web/auth/login}" class="btn btn-link">¿Ya tienes cuenta? Inicia sesión</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

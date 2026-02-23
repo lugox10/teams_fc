@@ -29,7 +29,6 @@ public class Player {
     private String photo;
 
     @Enumerated(EnumType.STRING)
-    @NotNull
     private PlayingPosition playingPosition;
 
     @Embedded
@@ -42,4 +41,11 @@ public class Player {
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private RoleType role = RoleType.USER;
+
+    @Column(name = "league_id", nullable = true)
+    private Long leagueId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "league_id", insertable = false, updatable = false)
+    private League league;
 }

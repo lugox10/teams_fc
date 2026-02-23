@@ -3,6 +3,7 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJP
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataPlayerRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -85,5 +86,21 @@ public class JpaPlayerRepository implements PlayerRepository {
     public List<Player> findAllById(Iterable<Long> ids) {
         return springDataRepo.findAllById(ids);
     }
+
+    @Override
+    public List<Player> findByLeagueId(Long leagueId) {
+        return springDataRepo.findByLeagueId(leagueId);
+    }
+
+    @Override
+    public List<Player> searchByQueryAndLeagueId(String query, Long leagueId, Pageable pageable) {
+        return springDataRepo.searchByQueryAndLeagueId(query, leagueId, pageable);
+    }
+
+    @Override
+    public List<Player> findPlayersByLeagueId(Long leagueId, Pageable pageable) {
+        return springDataRepo.findPlayersByLeagueId(leagueId, pageable);
+    }
+
 
 }

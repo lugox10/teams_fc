@@ -1,17 +1,15 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
-import com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
-import com.lugo.teams_fc.application.dto.ParticipationStatusDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationConfirmationDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationStatusDTO;
 import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.domain.model.Player;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;

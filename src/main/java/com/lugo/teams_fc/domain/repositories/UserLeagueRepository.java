@@ -1,0 +1,19 @@
+package com.lugo.teams_fc.domain.repositories;
+
+import com.lugo.teams_fc.domain.model.UserLeague;
+import com.lugo.teams_fc.domain.model.UserLeagueId;
+import java.util.List;
+import java.util.Optional;
+
+public interface UserLeagueRepository {
+    UserLeague save(UserLeague userLeague);
+    Optional<UserLeague> findById(UserLeagueId id);
+    List<UserLeague> findByPlayerId(Long playerId);
+    List<UserLeague> findByLeagueId(Long leagueId);
+    boolean existsByPlayerIdAndLeagueId(Long playerId, Long leagueId);
+    Optional<UserLeague> findByPlayerIdAndLeagueId(Long playerId, Long leagueId);
+    void delete(UserLeague userLeague);
+    long countByLeagueId(Long leagueId);
+    boolean existsByPlayerIdAndLeagueIdAndRole(Long playerId, Long leagueId, String role);
+    // <-- NUEVO
+}

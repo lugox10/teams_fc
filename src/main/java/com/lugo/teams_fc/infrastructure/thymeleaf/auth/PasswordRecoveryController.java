@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
-import com.lugo.teams_fc.application.dto.ForgotPasswordRequestDTO;
-import com.lugo.teams_fc.application.dto.ResetPasswordDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ForgotPasswordRequestDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ResetPasswordDTO;
 import com.lugo.teams_fc.application.service.serviceImpl.PasswordRecoveryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

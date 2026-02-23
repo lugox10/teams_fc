@@ -1,7 +1,9 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
+
 import com.lugo.teams_fc.application.service.RankingService;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.PlayerStats;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,11 +19,13 @@ import java.util.stream.Collectors;
 public class RankingServiceImpl implements RankingService {
 
     private final PlayerStatsRepository statsRepo;
+    private final ActiveLeagueService activeLeagueService;
 
     @Override
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerRanking(int top) {
-        return statsRepo.findAll().stream()
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return statsRepo.findByLeagueId(leagueId).stream()
                 .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getPuntaje).reversed())
                 .limit(top)
@@ -31,7 +35,8 @@ public class RankingServiceImpl implements RankingService {
     @Override
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerTopGoleadores(int top) {
-        return statsRepo.findAll().stream()
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return statsRepo.findByLeagueId(leagueId).stream()
                 .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getTotalGoles).reversed())
                 .limit(top)
@@ -41,7 +46,8 @@ public class RankingServiceImpl implements RankingService {
     @Override
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerTopAsistidores(int top) {
-        return statsRepo.findAll().stream()
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return statsRepo.findByLeagueId(leagueId).stream()
                 .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getTotalAsistencias).reversed())
                 .limit(top)
@@ -55,15 +61,14 @@ public class RankingServiceImpl implements RankingService {
         long participaciones = stats.getTotalParticipaciones();
         long puntaje = goles * 2 + asistencias * 2 + participaciones;
 
-        // Limpiar la ruta de la foto para que la vista la use correctamente
         String photo = jugador.getPhoto();
         if (photo != null && photo.startsWith("/uploads/")) {
-            photo = photo.substring("/uploads/".length()); // quita el prefijo
+            photo = photo.substring("/uploads/".length());
         }
 
         return PlayerRankingDTO.builder()
                 .userName(jugador.getUserName())
-                .photo(photo)  // ahora solo el nombre del archivo
+                .photo(photo)
                 .totalGoles(goles)
                 .totalAsistencias(asistencias)
                 .totalParticipaciones(participaciones)

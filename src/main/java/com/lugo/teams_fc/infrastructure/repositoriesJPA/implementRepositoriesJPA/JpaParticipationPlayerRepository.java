@@ -1,7 +1,6 @@
 // JpaParticipationRepository.java
 package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJPA;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataParticipationPlayerRepository;
@@ -121,6 +120,27 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     @Override
     public List<ParticipationPlayer> findDeudasPendientesByUsername(String username) {
         return springDataRepo.findDeudasPendientesByUsername(username);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findByLeagueId(Long leagueId) {
+        return springDataRepo.findByLeagueId(leagueId);
+    }
+
+    @Override
+    public long countDistinctEncuentrosByLeagueId(Long leagueId) {
+        return springDataRepo.countDistinctEncuentrosByLeagueId(leagueId);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findByJugadorIdAndLeagueIdAndCanceladaFalse(Long jugadorId, Long leagueId) {
+        return springDataRepo.findByJugadorIdAndLeagueIdAndCanceladaFalse(jugadorId, leagueId);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(Long jugadorId, Long leagueId) {
+
+        return springDataRepo.findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(jugadorId, leagueId);
     }
 
 }

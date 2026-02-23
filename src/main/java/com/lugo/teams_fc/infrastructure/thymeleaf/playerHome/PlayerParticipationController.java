@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
-import com.lugo.teams_fc.application.dto.ParticipationConfirmationDTO;
-import com.lugo.teams_fc.application.dto.PositionDisponibilidadDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationConfirmationDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PositionDisponibilidadDTO;
 import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;

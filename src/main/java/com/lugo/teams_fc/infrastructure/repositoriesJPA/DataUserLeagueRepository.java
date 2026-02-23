@@ -1,0 +1,29 @@
+package com.lugo.teams_fc.infrastructure.repositoriesJPA;
+
+import com.lugo.teams_fc.domain.model.UserLeague;
+import com.lugo.teams_fc.domain.model.UserLeagueId;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface DataUserLeagueRepository extends JpaRepository<UserLeague, UserLeagueId> {
+
+    // Todas las ligas de un jugador
+    List<UserLeague> findByPlayerId(Long playerId);
+
+    // Todos los miembros de una liga
+    List<UserLeague> findByLeagueId(Long leagueId);
+
+    // Verificar si un jugador pertenece a una liga
+    boolean existsByPlayerIdAndLeagueId(Long playerId, Long leagueId);
+
+    // Obtener el registro específico (ya existe por id, pero podemos tener este método más explícito)
+    Optional<UserLeague> findByPlayerIdAndLeagueId(Long playerId, Long leagueId);
+
+    long countByLeagueId(Long leagueId);
+
+    boolean existsByPlayerIdAndLeagueIdAndRole(Long playerId, Long leagueId, String role);
+
+}

@@ -13,7 +13,6 @@ import org.springframework.security.web.SecurityFilterChain;
 public class WebSecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
-
     private final CustomLoginSuccessHandler successHandler;
 
     public WebSecurityConfig(UserDetailsServiceImpl userDetailsService,
@@ -22,26 +21,35 @@ public class WebSecurityConfig {
         this.successHandler = successHandler;
     }
 
-
     @Bean
     @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/web/**", "/login", "/registro", "/logout", "/") // HTML only
-
+                .securityMatcher("/web/**", "/login", "/registro", "/logout", "/")
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/web/public/**").permitAll()
-                        .requestMatchers("/web/public/**").permitAll()
+                        // Rutas públicas
                         .requestMatchers(
-                                "/", "/web/**", "/web/auth/**", "/auth/**",
-                                "/css/**", "/js/**", "/images/**", "/web/public/**",
+                                "/",
+                                "/web/public/**",
+                                "/web/auth/**",
+                                "/web/home",
+                                "/web/leagues/public/**",      // Detalle público de ligas
+                                "/web/league/registro-league",// Registro de admin con liga
+                                "/auth/**",
+                                "/css/**",
+                                "/js/**",
+                                "/images/**",
                                 "/uploads/**"
                         ).permitAll()
 
+                        // Rutas que requieren autenticación
                         .requestMatchers("/web/payments/**").authenticated()
 
+                        // Rutas por rol
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
                         .requestMatchers("/web/player/**").hasAnyRole("USER")
+
+                        // Cualquier otra ruta (incluyendo /web/league/mi-liga, /web/league/crear, etc.)
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
@@ -49,12 +57,11 @@ public class WebSecurityConfig {
                         .loginProcessingUrl("/login")
                         .failureUrl("/web/login?error")
                         .successHandler(successHandler)
-                        .failureUrl("/web/login?error")
                         .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/") // 👈 Redirección elegante
+                        .logoutSuccessUrl("/")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
                 )
@@ -70,8 +77,4 @@ public class WebSecurityConfig {
         provider.setPasswordEncoder(new BCryptPasswordEncoder());
         return provider;
     }
-
-
-
-
 }

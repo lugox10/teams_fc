@@ -91,4 +91,16 @@ public class Match {
     public int getCantidadJugadoresConfirmados() {
         return getJugadoresConfirmados().size();
     }
+
+    // === NUEVOS CAMPOS PARA MULTI‑LIGA ===
+    @Column(name = "league_id", nullable = false)
+    private Long leagueId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "league_id", insertable = false, updatable = false)
+    private League league;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by", nullable = false)
+    private Player createdBy;   // quién creó el partido
 }

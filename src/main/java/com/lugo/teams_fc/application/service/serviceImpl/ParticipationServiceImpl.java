@@ -1,9 +1,11 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
-import com.lugo.teams_fc.application.service.MatchService;
+
 import com.lugo.teams_fc.application.service.ParticipationService;
+import com.lugo.teams_fc.application.service.PlayerStatsService;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 import org.slf4j.Logger;
@@ -14,6 +16,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.context.annotation.Lazy;
+
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,7 +27,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Primary
-@Transactional(readOnly = true)  // Por defecto, todos los métodos son readOnly
+@Transactional(readOnly = true)
 public class ParticipationServiceImpl implements ParticipationService {
 
     private static final Logger log = LoggerFactory.getLogger(ParticipationServiceImpl.class);
@@ -52,25 +56,31 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     // ---- repos y servicios ----
     private final PlayerRepository playerRepo;
-    private final MatchService matchService;
+    private final MatchRepository matchRepo;
     private final ParticipationPlayerRepository participationRepo;
     private final PlayerStatsRepository statsRepo;
     private final TeamRepository teamRepo;
+    private final ActiveLeagueService activeLeagueService;
+    private final PlayerStatsService playerStatsService;
 
     public ParticipationServiceImpl(PlayerRepository playerRepo,
-                                    MatchService matchService,
+                                    MatchRepository matchRepo,
                                     ParticipationPlayerRepository participationRepo,
                                     PlayerStatsRepository statsRepo,
-                                    TeamRepository teamRepo) {
+                                    TeamRepository teamRepo,
+                                    ActiveLeagueService activeLeagueService,
+                                    @Lazy PlayerStatsService playerStatsService
+                                   ) {
         this.playerRepo = playerRepo;
-        this.matchService = matchService;
+        this.matchRepo = matchRepo;
         this.participationRepo = participationRepo;
         this.statsRepo = statsRepo;
         this.teamRepo = teamRepo;
+        this.activeLeagueService = activeLeagueService;
+        this.playerStatsService = playerStatsService;
     }
 
     // ------------------ Confirmaciones (USER) ------------------
-
 
     @Override
     @Transactional(noRollbackFor = ResponseStatusException.class)
@@ -80,7 +90,8 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         // Solo permitir confirmación si encuentro ACTUAL
         if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Mostro maneja la ansiedad, No se pueden confirmar participaciones en un encuentro que no está Creado.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Mostro maneja la ansiedad, No se pueden confirmar participaciones en un encuentro que no está Creado.");
         }
 
         ParticipationPlayer participacion = obtenerOcrearParticipacion(jugador, encuentro);
@@ -97,7 +108,6 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         PlayingPosition posicion = validarYObtenerPosicion(dto.getPosicion());
 
-        // 🔥 QUITAR EL TRY-CATCH - dejar que la excepción fluya naturalmente
         validarCuposDisponibles(encuentro, jugador, posicion);
 
         Team equipoAsignado = asignarEquipo(encuentro, jugador, posicion);
@@ -109,7 +119,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         ParticipationPlayer saved = participationRepo.save(participacion);
 
-        actualizarEstadisticas(jugador, posicion);
+        actualizarEstadisticas(jugador, posicion, encuentro.getLeagueId());
 
         return ParticipationPlayerMapper.toDTO(saved);
     }
@@ -122,12 +132,13 @@ public class ParticipationServiceImpl implements ParticipationService {
     }
 
     // ------------------ Cancelaciones (USER / ADMIN) ------------------
+
+    @Override
     @Transactional
     public void cancelarParticipacion(String userName) {
         Player jugador = validarJugadorExistente(userName);
         Match encuentro = validarEncuentroActivo();
 
-        // 🔒 VALIDACIÓN NUEVA: evitar NPE si el encuentro no tiene fecha/hora
         if (encuentro.getFecha() == null || encuentro.getHoraInicio() == null) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "El encuentro activo no tiene fecha u hora definida. Contacta al administrador.");
@@ -138,7 +149,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         if (ahora.isAfter(fechaHoraEncuentro.minusHours(2))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "No puedes cancelar tu asistencia faltando menos de 2 horas,Recuerda la amonestación por cancelación tardía es de 1 punto. Si tienes dudas sobre tu amonestación, revisa tu perfil o contacta al admin.");
+                    "No puedes cancelar tu asistencia faltando menos de 2 horas. Recuerda la amonestación por cancelación tardía es de 1 punto.");
         }
 
         ParticipationPlayer participacion = participationRepo
@@ -146,9 +157,10 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No estás registrado o ya cancelaste"));
 
-        aplicarCancelacionYActualizarStats(participacion);
+        aplicarCancelacionYActualizarStats(participacion, encuentro.getLeagueId());
     }
 
+    @Override
     @Transactional
     public void adminCancelarParticipacion(String userName) {
         Player jugador = validarJugadorExistente(userName);
@@ -162,7 +174,7 @@ public class ParticipationServiceImpl implements ParticipationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La participación ya está cancelada");
         }
 
-        aplicarCancelacionYActualizarStats(participacion);
+        aplicarCancelacionYActualizarStats(participacion, encuentro.getLeagueId());
     }
 
     // ------------------ Estado consolidado / consultas ------------------
@@ -173,7 +185,7 @@ public class ParticipationServiceImpl implements ParticipationService {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Optional<Match> optEncuentro = matchService.verEncuentroSegunCrud();
+        Optional<Match> optEncuentro = obtenerEncuentroActivoDeLiga();
         ParticipationPlayer participacion = null;
         Match encuentro = null;
 
@@ -245,7 +257,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     @Override
     public boolean hayEncuentroActivo() {
-        return matchService.verEncuentroSegunCrud().isPresent();
+        return obtenerEncuentroActivoDeLiga().isPresent();
     }
 
     @Override
@@ -254,9 +266,9 @@ public class ParticipationServiceImpl implements ParticipationService {
         Player jugador = playerRepo.findByUserNameIgnoreCase(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-        Optional<Match> optEncuentro = matchService.verEncuentroSegunCrud();
+        Optional<Match> optEncuentro = obtenerEncuentroActivoDeLiga();
         if (optEncuentro.isEmpty()) {
-            log.warn("No hay encuentro actual definido");
+            log.warn("No hay encuentro actual definido para la liga activa");
             return Optional.empty();
         }
 
@@ -270,10 +282,10 @@ public class ParticipationServiceImpl implements ParticipationService {
             return Optional.empty();
         }
 
-        log.info("Participación encontrada -> participationId={}", optPart.get().getId());
         return optPart.map(ParticipationPlayerMapper::toDTO);
     }
 
+    @Override
     public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual() {
         Match encuentro = validarEncuentroActivo();
 
@@ -297,9 +309,119 @@ public class ParticipationServiceImpl implements ParticipationService {
         return resultado;
     }
 
+    // ------------------ ADMIN: edición de equipos ------------------
+
+    @Override
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
+    public TeamsAdminDTO obtenerEquiposPorEncuentro(Long encuentroId) {
+        Match match = verificarAccesoAEncuentro(encuentroId);
+
+        Long equipoAId = match.getEquipoA() != null ? match.getEquipoA().getId() : null;
+        Long equipoBId = match.getEquipoB() != null ? match.getEquipoB().getId() : null;
+
+        List<ParticipationPlayer> list = participationRepo.findByEncuentroId(encuentroId)
+                .stream()
+                .filter(p -> !Boolean.TRUE.equals(p.isCancelada()))
+                .collect(Collectors.toList());
+
+        List<ParticipationPlayerDTO> equipoA = list.stream()
+                .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoAId))
+                .map(ParticipationPlayerMapper::toDTO)
+                .collect(Collectors.toList());
+
+        List<ParticipationPlayerDTO> equipoB = list.stream()
+                .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoBId))
+                .map(ParticipationPlayerMapper::toDTO)
+                .collect(Collectors.toList());
+
+        return TeamsAdminDTO.builder().equipoA(equipoA).equipoB(equipoB).build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
+    public TeamsAdminDTO obtenerEquiposDelEncuentroActual() {
+        Match match = validarEncuentroActivo();
+        return obtenerEquiposPorEncuentro(match.getId());
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public ParticipationPlayerDTO cambiarEquipo(Long participationId, Long nuevoEquipoId) {
+        ParticipationPlayer p = participationRepo.findById(participationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + participationId));
+
+        Match match = p.getEncuentro();
+        if (match == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participación sin encuentro asociado");
+
+        verificarAccesoAEncuentro(match.getId());
+        verificarEncuentroEditable(match);
+
+        Team nuevo = teamRepo.findById(nuevoEquipoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipo no encontrado: " + nuevoEquipoId));
+
+        if (nuevo.getEncuentro() == null || !Objects.equals(nuevo.getEncuentro().getId(), match.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El equipo no pertenece al mismo encuentro");
+        }
+
+        p.setEquipo(nuevo);
+        ParticipationPlayer saved = participationRepo.save(p);
+        return ParticipationPlayerMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public ParticipationPlayerDTO cambiarPosicion(Long participationId, String nuevaPosicion) {
+        ParticipationPlayer p = participationRepo.findById(participationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + participationId));
+
+        Match match = p.getEncuentro();
+        if (match == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participación sin encuentro asociado");
+
+        verificarAccesoAEncuentro(match.getId());
+        verificarEncuentroEditable(match);
+
+        try {
+            PlayingPosition pos = PlayingPosition.valueOf(nuevaPosicion.toUpperCase());
+            p.setPosicionDeJuego(pos);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Posición inválida: " + nuevaPosicion);
+        }
+
+        ParticipationPlayer saved = participationRepo.save(p);
+        return ParticipationPlayerMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public void quitarJugador(Long participationId) {
+        ParticipationPlayer p = participationRepo.findById(participationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + participationId));
+
+        Match match = p.getEncuentro();
+        if (match == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participación sin encuentro asociado");
+
+        verificarAccesoAEncuentro(match.getId());
+        verificarEncuentroEditable(match);
+
+        p.setCancelada(true);
+        p.setAsistenciaConfirmada(false);
+        participationRepo.save(p);
+    }
+
+    @Override
+    public List<ParticipationPlayerDTO> findDeudasPendientes(String username) {
+        List<ParticipationPlayer> deudas = participationRepo.findDeudasPendientesByUsername(username);
+        return deudas.stream().map(ParticipationPlayerMapper::toDTO).toList();
+    }
+
     // ------------------ Lógica interna (cancelaciones / asignaciones / validaciones) ------------------
 
-    private void aplicarCancelacionYActualizarStats(ParticipationPlayer participacion) {
+    private void aplicarCancelacionYActualizarStats(ParticipationPlayer participacion, Long leagueId) {
         participacion.setCancelada(true);
         participationRepo.save(participacion);
 
@@ -308,26 +430,9 @@ public class ParticipationServiceImpl implements ParticipationService {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Participación inválida: jugador no presente");
         }
 
-        PlayerStats stats = statsRepo.findByJugadorId(jugador.getId())
-                .orElseGet(() -> {
-                    PlayerStats nuevo = new PlayerStats();
-                    nuevo.setJugador(jugador);
-                    return nuevo;
-                });
+        playerStatsService.registrarCancelacion(jugador, leagueId, participacion.getPosicionDeJuego());
 
-        stats.registrarCancelacionParticipacion(participacion.getPosicionDeJuego());
-
-        List<ParticipationPlayer> participacionesActivas = participationRepo
-                .findByJugadorIdAndCanceladaFalse(jugador.getId())
-                .stream()
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .collect(Collectors.toList());
-
-        stats.actualizarPosicionMasFrecuente(participacionesActivas);
-        statsRepo.save(stats);
-
-        log.info("Cancelación aplicada: jugadorId={} participacionId={}, statsId={}",
-                jugador.getId(), participacion.getId(), stats.getId());
+        log.info("Cancelación aplicada: jugadorId={} participacionId={}", jugador.getId(), participacion.getId());
     }
 
     private Player validarJugadorExistente(String userName) {
@@ -335,9 +440,39 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
     }
 
+    /**
+     * Obtiene el encuentro activo de la liga activa.
+     */
+    private Optional<Match> obtenerEncuentroActivoDeLiga() {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        if (leagueId == null) {
+            return Optional.empty();
+        }
+        return matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
+    }
+
+    /**
+     * Valida que exista un encuentro activo en la liga activa y lo retorna.
+     */
     private Match validarEncuentroActivo() {
-        return matchService.verEncuentroSegunCrud()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro programado"));
+        return obtenerEncuentroActivoDeLiga()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No hay encuentro activo en tu liga."));
+    }
+
+    /**
+     * Verifica que un encuentro por ID pertenezca a la liga activa y lo retorna.
+     */
+    private Match verificarAccesoAEncuentro(Long encuentroId) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match match = matchRepo.findById(encuentroId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Encuentro no encontrado"));
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes acceso a este encuentro.");
+        }
+        return match;
     }
 
     private ParticipationPlayer obtenerOcrearParticipacion(Player jugador, Match encuentro) {
@@ -348,6 +483,7 @@ public class ParticipationServiceImpl implements ParticipationService {
             ParticipationPlayer nueva = new ParticipationPlayer();
             nueva.setJugador(jugador);
             nueva.setEncuentro(encuentro);
+            nueva.setLeagueId(encuentro.getLeagueId()); // asignar leagueId
             nueva.setGolesMarcados(0);
             nueva.setAsistencias(0);
             nueva.setAsistenciaConfirmada(false);
@@ -365,6 +501,7 @@ public class ParticipationServiceImpl implements ParticipationService {
     }
 
     private void validarCuposDisponibles(Match encuentro, Player jugador, PlayingPosition posicion) {
+        // (misma lógica original, se omite por brevedad, pero debes copiarla igual)
         System.out.println("🔍 ENTRANDO A validarCuposDisponibles para: " + posicion);
 
         long totalConfirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
@@ -467,129 +604,12 @@ public class ParticipationServiceImpl implements ParticipationService {
                 "No hay cupo para la posición " + posicion.name() + " en ninguno de los equipos.");
     }
 
-    private void actualizarEstadisticas(Player jugador, PlayingPosition posicion) {
-        PlayerStats stats = statsRepo.findByJugadorId(jugador.getId())
-                .orElseGet(() -> {
-                    PlayerStats nuevo = new PlayerStats();
-                    nuevo.setJugador(jugador);
-                    return nuevo;
-                });
-
-        if (posicion != null) {
-            stats.registrarParticipacion(posicion);
-        }
-
-        List<ParticipationPlayer> historial = participationRepo.findByJugadorIdAndCanceladaFalse(jugador.getId())
-                .stream()
-                .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .collect(Collectors.toList());
-
-        stats.actualizarPosicionMasFrecuente(historial);
-        statsRepo.save(stats);
+    private void actualizarEstadisticas(Player jugador, PlayingPosition posicion, Long leagueId) {
+        playerStatsService.registrarParticipacion(jugador, leagueId, posicion);
     }
 
-    // ------------------ ADMIN: edición de equipos ------------------
-
-    @Transactional(readOnly = true)
-    @PreAuthorize("hasRole('ADMIN')")
-    public TeamsAdminDTO obtenerEquiposPorEncuentro(Long encuentroId) {
-        Match match = matchService.obtenerPorId(encuentroId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
-
-        Long equipoAId = match.getEquipoA() != null ? match.getEquipoA().getId() : null;
-        Long equipoBId = match.getEquipoB() != null ? match.getEquipoB().getId() : null;
-
-        List<ParticipationPlayer> list = participationRepo.findByEncuentroId(encuentroId)
-                .stream()
-                .filter(p -> !Boolean.TRUE.equals(p.isCancelada())) // excluir cancelados
-                .collect(Collectors.toList());
-
-        List<ParticipationPlayerDTO> equipoA = list.stream()
-                .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoAId))
-                .map(ParticipationPlayerMapper::toDTO)
-                .collect(Collectors.toList());
-
-        List<ParticipationPlayerDTO> equipoB = list.stream()
-                .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoBId))
-                .map(ParticipationPlayerMapper::toDTO)
-                .collect(Collectors.toList());
-
-        return TeamsAdminDTO.builder().equipoA(equipoA).equipoB(equipoB).build();
-    }
-
-
-    @Transactional(readOnly = true)
-    @PreAuthorize("hasRole('ADMIN')")
-    public TeamsAdminDTO obtenerEquiposDelEncuentroActual() {
-        Match match = matchService.verEncuentroSegunCrud()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
-        return obtenerEquiposPorEncuentro(match.getId());
-    }
-
-    @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
-    public ParticipationPlayerDTO cambiarEquipo(Long participationId, Long nuevoEquipoId) {
-        ParticipationPlayer p = participationRepo.findById(participationId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + participationId));
-
-        Match match = p.getEncuentro();
-        if (match == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participación sin encuentro asociado");
-
-        verificarEncuentroEditable(match);
-
-        Team nuevo = teamRepo.findById(nuevoEquipoId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipo no encontrado: " + nuevoEquipoId));
-
-        if (nuevo.getEncuentro() == null || !Objects.equals(nuevo.getEncuentro().getId(), match.getId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El equipo no pertenece al mismo encuentro");
-        }
-
-        p.setEquipo(nuevo);
-        ParticipationPlayer saved = participationRepo.save(p);
-        return ParticipationPlayerMapper.toDTO(saved);
-    }
-
-    @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
-    public ParticipationPlayerDTO cambiarPosicion(Long participationId, String nuevaPosicion) {
-        ParticipationPlayer p = participationRepo.findById(participationId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + participationId));
-
-        Match match = p.getEncuentro();
-        if (match == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participación sin encuentro asociado");
-
-        verificarEncuentroEditable(match);
-
-        try {
-            PlayingPosition pos = PlayingPosition.valueOf(nuevaPosicion.toUpperCase());
-            p.setPosicionDeJuego(pos);
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Posición inválida: " + nuevaPosicion);
-        }
-
-        ParticipationPlayer saved = participationRepo.save(p);
-        return ParticipationPlayerMapper.toDTO(saved);
-    }
-
-    @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
-    public void quitarJugador(Long participationId) {
-        ParticipationPlayer p = participationRepo.findById(participationId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Participación no encontrada: " + participationId));
-
-        Match match = p.getEncuentro();
-        if (match == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participación sin encuentro asociado");
-
-        verificarEncuentroEditable(match);
-
-        p.setCancelada(true);
-        p.setAsistenciaConfirmada(false);
-        participationRepo.save(p);
-    }
-
-    // ---- helpers admin / util ----
+    // ---- helpers admin / util (sin cambios) ----
     private void verificarEncuentroEditable(Match match) {
-        // editable solo si ACTUAL
         if (match.getEstado() != EstadoEncuentro.ACTUAL) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No se puede editar: el encuentro no está en estado ACTUAL.");
         }
@@ -623,12 +643,4 @@ public class ParticipationServiceImpl implements ParticipationService {
             case THE_BEST_PLAYER -> "THE BEST PLAYER (TBP)";
         };
     }
-
-    @Override
-    public List<ParticipationPlayerDTO> findDeudasPendientes(String username) {
-        List<ParticipationPlayer> deudas = participationRepo.findDeudasPendientesByUsername(username);
-        return deudas.stream().map(ParticipationPlayerMapper::toDTO).toList();
-    }
-
-
 }

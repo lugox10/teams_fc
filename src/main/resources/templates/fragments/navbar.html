@@ -49,11 +49,14 @@
                     </li>
 
                     <!-- Usuario jugador -->
+                    <!-- Usuario jugador -->
                     <li class="nav-item dropdown" sec:authorize="hasRole('USER')">
                         <a class="nav-link dropdown-toggle" href="#" id="navbarJugador" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1"></i>
                             <span th:text="${#authentication.name}">Jugador</span>
+                            <!-- Badge con la liga -->
+                            <span th:if="${currentUserLeague != null}" class="badge bg-info ms-2" th:text="${currentUserLeague}"></span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarJugador">
                             <li><a class="dropdown-item" th:href="@{/web/player/perfil}">👤 Mi Perfil</a></li>
@@ -64,11 +67,14 @@
                     </li>
 
                     <!-- Admin -->
+                    <!-- Admin -->
                     <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link dropdown-toggle" href="#" id="navbarAdmin" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-gear me-1"></i>
                             <span th:text="${#authentication.name}">Admin</span>
+                            <!-- Badge con la liga -->
+                            <span th:if="${currentUserLeague != null}" class="badge bg-info ms-2" th:text="${currentUserLeague}"></span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarAdmin">
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/crear-encuentro}">👤 Admin</a></li>
@@ -77,17 +83,13 @@
                                    th:href="@{/web/adminHome/admin/editar-encuentro}">⚙ Editar encuentro</a>
                                 <span th:if="${match == null}" class="text-muted">⚙ Editar encuentro</span>
                             </li>
-
-
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}">📂 Historial de Cotejos</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/crear-encuentro}">➕ Crear Encuentro</a></li>
-
-                            <li><a class="dropdown-item"
-                                   th:if="${match != null}"
+                            <li>
+                                <a class="dropdown-item" th:if="${match != null}"
                                    th:href="@{/web/adminHome/admin/match-teams-edit}">⚙ Editar Equipos</a>
                                 <span th:if="${match == null}" class="text-muted">⚙ Editar Equipos</span>
                             </li>
-
                         </ul>
                     </li>
 

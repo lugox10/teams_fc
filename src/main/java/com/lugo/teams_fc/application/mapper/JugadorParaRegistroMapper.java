@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.JugadorParaRegistroDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.JugadorParaRegistroDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
 

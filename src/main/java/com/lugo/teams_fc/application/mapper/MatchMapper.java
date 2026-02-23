@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.PlayingPosition;

@@ -68,6 +68,11 @@ public class JpaMatchRepository implements MatchRepository {
         return springDataRepo.findBetweenDatesWithParticipations(desde, hasta);
     }
 
+    @Override
+    public List<Match> findByLeagueId(Long leagueId) {
+        return springDataRepo.findByLeagueId(leagueId);
+    }
+
 
     @Override
     public List<Match> findAll() {
@@ -87,6 +92,21 @@ public class JpaMatchRepository implements MatchRepository {
     @Override
     public boolean existsByEstado(EstadoEncuentro estado) {
         return springDataRepo.existsByEstado(estado);
+    }
+
+    @Override
+    public Optional<Match> findByEstadoAndLeagueId(EstadoEncuentro estado, Long leagueId) {
+        return springDataRepo.findByEstadoAndLeagueId(estado, leagueId);
+    }
+
+    @Override
+    public List<Match> findMatchesInWeek(LocalDate start, LocalDate end, Long leagueId) {
+        return springDataRepo.findMatchesInWeek(start, end, leagueId);
+    }
+
+    @Override
+    public List<Match> findBetweenDatesWithParticipations(LocalDate desde, LocalDate hasta, Long leagueId) {
+        return springDataRepo.findBetweenDatesWithParticipations(desde, hasta, leagueId);
     }
 
 }

@@ -1,9 +1,9 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.domain.model.RoleType;
-import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.dto.LoginRequestDTO;
-import com.lugo.teams_fc.application.dto.PersonalDataDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.LoginRequestDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PersonalDataDTO;
 import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
 import com.lugo.teams_fc.security.JwtUtil;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,12 +14,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Map;

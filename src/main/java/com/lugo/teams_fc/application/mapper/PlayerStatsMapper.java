@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
-import com.lugo.teams_fc.application.dto.PlayerStatsDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerStatsDTO;
 import com.lugo.teams_fc.domain.model.PlayerStats;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -24,7 +24,7 @@ public class PlayerStatsMapper {
                 : null;
 
         PlayerStatsDTO.PlayerStatsDTOBuilder builder = PlayerStatsDTO.builder()
-                .id(stats.getId())
+                // .id(stats.getId())  // ← ELIMINADO porque stats.getId() es PlayerStatsId
                 .userName(jugador != null ? jugador.getUserName() : null)
                 .totalParticipaciones(stats.getTotalParticipaciones())
                 .totalGoles(stats.getTotalGoles())
@@ -32,13 +32,11 @@ public class PlayerStatsMapper {
                 .vecesComoArquero(stats.getVecesComoArquero())
                 .partidosGanados(stats.getPartidosGanados())
                 .partidosEmpatados(stats.getPartidosEmpatados())
-                .posicionPrincipal(posicionPrincipal)           // String en DTO
-                .porcentajePosicionPrincipal(0)                 // el service lo calculará
+                .posicionPrincipal(posicionPrincipal)
+                .porcentajePosicionPrincipal(0)
                 .photo(jugador != null ? jugador.getPhoto() : null)
                 .jugador(jugador != null ? playerMapper.toDTO(jugador) : null)
                 .totalCancelaciones(Optional.ofNullable(stats.getCancelaciones()).orElse(0));
-
-
 
         return builder.build();
     }

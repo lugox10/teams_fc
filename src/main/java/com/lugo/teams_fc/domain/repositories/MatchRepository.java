@@ -33,4 +33,9 @@ public interface MatchRepository {
 
     List<Match> findBetweenDatesWithParticipations(LocalDate desde, LocalDate hasta);
 
+    List<Match> findByLeagueId(Long leagueId);
+    Optional<Match> findByEstadoAndLeagueId(EstadoEncuentro estado, Long leagueId);
+    List<Match> findMatchesInWeek(LocalDate start, LocalDate end, Long leagueId);
+    List<Match> findBetweenDatesWithParticipations(LocalDate desde, LocalDate hasta, Long leagueId);
+
 }

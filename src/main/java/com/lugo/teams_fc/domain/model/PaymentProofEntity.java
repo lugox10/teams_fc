@@ -42,4 +42,11 @@ public class PaymentProofEntity {
         if (this.uploadedAt == null) this.uploadedAt = LocalDateTime.now();
         this.active = true;
     }
+
+    @Column(name = "league_id", nullable = false)
+    private Long leagueId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "league_id", insertable = false, updatable = false)
+    private League league;
 }

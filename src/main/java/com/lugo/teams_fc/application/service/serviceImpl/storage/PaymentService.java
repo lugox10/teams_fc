@@ -1,8 +1,8 @@
 package com.lugo.teams_fc.application.service.serviceImpl.storage;
 
-import com.lugo.teams_fc.application.dto.MatchPaymentDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
-import com.lugo.teams_fc.application.dto.PaymentStatsDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchPaymentDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PaymentStatsDTO;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Service central de pagos (ya existentes). Aquí lo dejé consistente, con helpers para M2.

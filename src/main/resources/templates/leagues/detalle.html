@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('Detalle de Liga - Teams FC', ~{::section})}">
+<body>
+<section th:fragment="section">
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4><i class="bi bi-trophy"></i> [[${liga.name}]]</h4>
+                    </div>
+                    <div class="card-body text-center">
+                        <img th:if="${liga.logoPath}" th:src="@{${liga.logoPath}}"
+                             class="card-img-top" style="height: 150px; object-fit: cover;">
+                        <img th:unless="${liga.logoPath}" th:src="@{/images/canchaLiga.jpg}"
+                             class="card-img-top" style="height: 150px; object-fit: cover;">
+                        <div th:unless="${liga.logoPath}" class="bg-light p-5 mb-3">
+                            <i class="bi bi-image" style="font-size: 5rem;"></i>
+                        </div>
+                        <p><strong>Creada:</strong> [[${#temporals.format(liga.createdAt, 'dd/MM/yyyy')}]]</p>
+                        <p><strong>Plan:</strong>
+                            <span th:if="${liga.plan == 'FREE'}" class="badge bg-success">Gratuito</span>
+                            <span th:if="${liga.plan == 'PREMIUM'}" class="badge bg-warning">Premium</span>
+                        </p>
+                        <p><strong>Jugadores:</strong> [[${miembros.size()}]] / [[${liga.maxPlayers}]]</p>
+
+                        <a th:href="@{'/web/auth/registro?ligaId=' + ${liga.id}}" class="btn btn-success">
+                            <i class="bi bi-person-plus"></i> Registrarme en esta liga
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5><i class="bi bi-people"></i> Miembros de la liga</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Nombre</th>
+                                <th>Rol</th>
+                                <th>Fecha de ingreso</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="m : ${miembros}">
+                                <td>[[${m.username}]]</td>
+                                <td>[[${m.fullName}]]</td>
+                                <td>
+                                    <span th:if="${m.role == 'ADMIN'}" class="badge bg-danger">Admin</span>
+                                    <span th:if="${m.role == 'MEMBER'}" class="badge bg-secondary">Miembro</span>
+                                </td>
+                                <td>[[${#temporals.format(m.joinedAt, 'dd/MM/yyyy')}]]</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="mt-3">
+            <a th:href="@{/}" class="btn btn-secondary">Volver al inicio</a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,15 +1,9 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.MatchAdminViewDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
-import com.lugo.teams_fc.domain.model.Match;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 
-import java.lang.reflect.Method;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
 
 public final class ParticipationPlayerMapper {
 

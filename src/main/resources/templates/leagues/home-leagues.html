@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('Inicio - Teams FC', ~{::section})}">
+<body>
+<section th:fragment="section">
+    <div class="container mt-4">
+        <h2 class="mb-4">Ligas disponibles</h2>
+        <div class="row">
+            <div class="col-md-4 mb-3" th:each="liga : ${ligas}">
+                <div class="card h-100">
+                    <img th:if="${liga.logoPath}" th:src="@{${liga.logoPath}}"
+                         class="card-img-top" style="height: 150px; object-fit: cover;">
+                    <img th:unless="${liga.logoPath}" th:src="@{/images/canchaLiga.jpg}"
+                         class="card-img-top" style="height: 150px; object-fit: cover;">
+                    <div th:unless="${liga.logoPath}" class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                        <i class="bi bi-image" style="font-size: 3rem;"></i>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${liga.name}">Nombre Liga</h5>
+                        <p class="card-text">
+                            <span class="badge bg-info" th:text="${liga.miembrosCount} + ' miembros'">0 miembros</span>
+                        </p>
+                        <a th:href="@{'/web/leagues/public/' + ${liga.id}}" class="btn btn-primary">Ver liga</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 border-success">
+                    <div class="card-body text-center">
+                        <i class="bi bi-plus-circle" style="font-size: 3rem;"></i>
+                        <h5 class="card-title mt-2">Crear nueva liga</h5>
+                        <p class="card-text">¿Quieres administrar tu propia liga?</p>
+                        <a th:href="@{/web/league/registro-league}" class="btn btn-success">Crear liga</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

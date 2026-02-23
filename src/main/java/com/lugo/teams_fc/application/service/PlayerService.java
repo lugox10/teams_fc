@@ -1,10 +1,10 @@
 package com.lugo.teams_fc.application.service;
 
-import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.dto.PlayerEditProfileDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
+import com.lugo.teams_fc.application.dto.leagueDTO.RegistroYCrearAdminLigaDTO;
 import com.lugo.teams_fc.domain.model.Player;
 import org.springframework.web.multipart.MultipartFile;
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
 
 import java.io.IOException;
 import java.util.List;
@@ -25,17 +25,23 @@ public interface PlayerService {
 
     void actualizarPerfilCompleto(String username, PlayerEditProfileDTO dto, MultipartFile nuevaFoto);
 
-    // ✅ Este es el que te faltaba definir bien
+
     String guardarFotoJugador(String username, MultipartFile archivo) throws IOException;
 
     PlayerDTO findByUsername(String username);
 
-    // ✅ Agregar este método para buscar por email
+
     Optional<PlayerDTO> findByEmailIgnoreCase(String email);
 
-    // ✅ También podrías agregar para validaciones
+
     boolean existsByEmail(String email);
 
+    List<PlayerDTO> searchByUsernameOrNameOrLastName(String query, Long leagueId);
+
+    PlayerDTO registrarAdminConLiga(RegistroYCrearAdminLigaDTO dto) throws IOException;
+
+    void asociarJugadorALiga(Long playerId, Long ligaId);
 
 
+    List<PlayerDTO> findTop20ByLeagueId(Long leagueId);
 }

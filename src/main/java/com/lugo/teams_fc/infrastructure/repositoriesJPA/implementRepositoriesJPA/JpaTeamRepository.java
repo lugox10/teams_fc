@@ -32,4 +32,9 @@ public class JpaTeamRepository implements TeamRepository {
     public List<Team> findByEncuentroId (Long matchId) {
         return springDataRepo.findByEncuentroId(matchId);
     }
+
+    @Override
+    public List<Team> findByLeagueId(Long leagueId) {
+        return springDataRepo.findByLeagueId(leagueId);
+    }
 }

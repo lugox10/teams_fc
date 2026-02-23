@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.TeamDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.TeamDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
 import com.lugo.teams_fc.domain.model.Team;
 import org.springframework.stereotype.Component;
 

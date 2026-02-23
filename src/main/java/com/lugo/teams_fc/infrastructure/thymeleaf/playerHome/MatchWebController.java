@@ -1,13 +1,13 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
-import com.lugo.teams_fc.application.dto.MatchDetalleDTO;
-import com.lugo.teams_fc.application.dto.MatchStatsDTO;
-import com.lugo.teams_fc.application.dto.ParticipationPlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchDetalleDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchStatsDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import com.lugo.teams_fc.application.dto.MatchResumenDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchResumenDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.time.LocalDate;

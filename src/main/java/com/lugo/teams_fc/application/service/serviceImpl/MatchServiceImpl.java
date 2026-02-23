@@ -1,8 +1,10 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.mapper.*;
+
 import com.lugo.teams_fc.application.service.MatchService;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
@@ -28,8 +30,7 @@ public class MatchServiceImpl implements MatchService {
     private final PlayerStatsRepository statsRepo;
     private final TeamMapper teamMapper;
     private final MatchMapper matchMapper;
-
-    private final DataMatchRepository dataMatchRepo;
+    private final ActiveLeagueService activeLeagueService;
 
     public MatchServiceImpl(
             MatchRepository matchRepo,
@@ -37,7 +38,8 @@ public class MatchServiceImpl implements MatchService {
             TeamRepository teamRepo,
             PlayerStatsRepository statsRepo,
             TeamMapper teamMapper,
-            MatchMapper matchMapper, DataMatchRepository dataMatchRepo
+            MatchMapper matchMapper,
+            ActiveLeagueService activeLeagueService
     ) {
         this.matchRepo = matchRepo;
         this.participationRepo = participationRepo;
@@ -45,27 +47,29 @@ public class MatchServiceImpl implements MatchService {
         this.statsRepo = statsRepo;
         this.teamMapper = teamMapper;
         this.matchMapper = matchMapper;
-        this.dataMatchRepo = dataMatchRepo;
+        this.activeLeagueService = activeLeagueService;
     }
 
-
+    // ----------------------------------------------------------------------
+    // Ver encuentro actual (ACTUAL) de la liga activa
+    // ----------------------------------------------------------------------
     @Override
     @Transactional(readOnly = true)
     public SeeCurrentMeetingDTO verEncuentroActual() {
-        Match match = matchRepo.findByEstado(EstadoEncuentro.ACTUAL)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro pendiente"));
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match match = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No hay encuentro activo en tu liga."));
 
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
                 .stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .toList();
 
-        // mapear participaciones
         List<ParticipationPlayerDTO> jugadoresDTO = confirmados.stream()
                 .map(ParticipationPlayerMapper::toDTO)
                 .toList();
 
-        // agrupar por equipoId
         Map<Long, List<ParticipationPlayerDTO>> jugadoresPorEquipo = confirmados.stream()
                 .collect(Collectors.groupingBy(
                         pp -> pp.getEquipo() != null ? pp.getEquipo().getId() : -1L,
@@ -79,7 +83,6 @@ public class MatchServiceImpl implements MatchService {
                     jugadoresPorEquipo.getOrDefault(match.getEquipoA().getId(), List.of())
             ));
         }
-
         if (match.getEquipoB() != null) {
             equipos.add(teamMapper.toDTO(
                     match.getEquipoB(),
@@ -101,60 +104,72 @@ public class MatchServiceImpl implements MatchService {
                 .build();
     }
 
-
-
     @Override
     public Optional<Match> verEncuentroSegunCrud() {
-        return matchRepo.findCurrentMatch();
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
     }
 
+    // ----------------------------------------------------------------------
+    // Listar confirmados del encuentro actual
+    // ----------------------------------------------------------------------
     @Override
     @Transactional
     public List<JugadorParaRegistroDTO> listarConfirmadosDelEncuentroActual() {
-        Match match = matchRepo.findCurrentMatch()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay encuentro activo"));
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Optional<Match> matchOpt = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
+        if (matchOpt.isEmpty()) {
+            return Collections.emptyList(); // ← retorna lista vacía, no lanza excepción
+        }
+        Match match = matchOpt.get();
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
                 .stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .toList();
         return confirmados.stream().map(JugadorParaRegistroMapper::toDto).toList();
     }
-
-
+    // ----------------------------------------------------------------------
+    // Crear encuentro
+    // ----------------------------------------------------------------------
     @Override
     @Transactional
     public Match crearEncuentro(MatchDTO dto) {
-        if (matchRepo.existsByEstado(EstadoEncuentro.ACTUAL)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya hay un encuentro pendiente.");
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+
+        // Verificar si ya hay un encuentro ACTUAL en esta liga
+        if (matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya hay un encuentro pendiente en tu liga.");
         }
 
-        // 1) Crear entidad base y guardar para obtener ID
+        // Crear entidad base
         Match nuevo = crearEntidadMatchBase(dto);
+        nuevo.setLeagueId(leagueId);
+        nuevo.setCreatedBy(currentPlayer);
         nuevo = matchRepo.save(nuevo);
 
-        // 2) Preparar nombres/observaciones desde DTO (safe null checks)
+        // Preparar nombres/observaciones
         String nombreA = dto.getEquipoA() != null ? dto.getEquipoA().getNombre() : "Equipo A";
         String obsA = dto.getEquipoA() != null ? dto.getEquipoA().getObservacionesTeam() : "";
-
         String nombreB = dto.getEquipoB() != null ? dto.getEquipoB().getNombre() : "Equipo B";
         String obsB = dto.getEquipoB() != null ? dto.getEquipoB().getObservacionesTeam() : "";
 
-        // 3) Crear y guardar equipos apuntando al match ya guardado
+        // Crear y guardar equipos
         Team equipoA = crearEquipo(nombreA, obsA, nuevo);
         Team equipoB = crearEquipo(nombreB, obsB, nuevo);
-
+        equipoA.setLeagueId(leagueId);   // ← asignar leagueId
+        equipoB.setLeagueId(leagueId);   // ← asignar leagueId
         equipoA = teamRepo.save(equipoA);
         equipoB = teamRepo.save(equipoB);
 
-        // 4) Asociar equipos al match y persistir
         nuevo.setEquipoA(equipoA);
         nuevo.setEquipoB(equipoB);
 
         return matchRepo.save(nuevo);
     }
 
-
-    // 🔹 Métodos privados originales (sin cambios, limpios)
+    // Métodos privados auxiliares (sin cambios)
     private Match crearEntidadMatchBase(MatchDTO dto) {
         Match match = new Match();
         match.setFecha(dto.getFecha());
@@ -169,8 +184,6 @@ public class MatchServiceImpl implements MatchService {
         match.setObservaciones(dto.getObservaciones());
         match.setGolesEquipoA(Optional.ofNullable(dto.getGolesEquipoA()).orElse(0));
         match.setGolesEquipoB(Optional.ofNullable(dto.getGolesEquipoB()).orElse(0));
-
-
         return match;
     }
 
@@ -183,15 +196,16 @@ public class MatchServiceImpl implements MatchService {
         return team;
     }
 
-
-
+    // ----------------------------------------------------------------------
+    // Cerrar encuentro actual (solo lectura)
+    // ----------------------------------------------------------------------
     @Override
     @Transactional(readOnly = true)
     public MatchDetalleDTO cerrarEncuentroActual() {
-
-        Match match = matchRepo.findByEstado(EstadoEncuentro.ACTUAL)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "No hay encuentro activo"));
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match match = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No hay encuentro activo en tu liga."));
 
         List<ParticipationPlayer> participaciones =
                 participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId());
@@ -207,13 +221,152 @@ public class MatchServiceImpl implements MatchService {
 
         MatchDetalleDTO dto = matchMapper.toDetalleDTO(match, jugadoresDTO);
         dto.setCantidadPorPosicion(cantidadPorPosicion);
-
         return dto;
     }
 
-
+    // ----------------------------------------------------------------------
+    // Cerrar y registrar estadísticas (finalizar encuentro)
+    // ----------------------------------------------------------------------
+    @Override
     @Transactional
-    private void actualizarParticipacionesYStats(Long encuentroId, List<RegistroEstadisticasPorUsernameDTO> estadisticas) {
+    public MatchDetalleDTO cerrarYRegistrarEstadisticas(Long encuentroId, EncuentroCierreDTO cierreDto) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match match = matchRepo.findById(encuentroId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Encuentro no encontrado"));
+
+        // Verificar pertenencia a la liga activa
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para modificar este encuentro.");
+        }
+
+        if (match.getEstado() == EstadoEncuentro.FINALIZADO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El encuentro ya fue cerrado");
+        }
+
+        // Actualizar participaciones y stats (goles, asistencias)
+        actualizarParticipacionesYStats(encuentroId, cierreDto.getEstadisticas());
+
+        // Recalcular goles por equipo
+        List<ParticipationPlayer> participaciones =
+                participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
+
+        int golesEquipoA = participaciones.stream()
+                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoA()))
+                .mapToInt(p -> p.getGolesMarcados() == null ? 0 : p.getGolesMarcados())
+                .sum();
+        int golesEquipoB = participaciones.stream()
+                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoB()))
+                .mapToInt(p -> p.getGolesMarcados() == null ? 0 : p.getGolesMarcados())
+                .sum();
+
+        // Definir resultado
+        if (golesEquipoA > golesEquipoB) {
+            match.getEquipoA().setResultado(ResultadoEquipo.GANO);
+            match.getEquipoB().setResultado(ResultadoEquipo.PERDIO);
+        } else if (golesEquipoB > golesEquipoA) {
+            match.getEquipoB().setResultado(ResultadoEquipo.GANO);
+            match.getEquipoA().setResultado(ResultadoEquipo.PERDIO);
+        } else {
+            match.getEquipoA().setResultado(ResultadoEquipo.EMPATE);
+            match.getEquipoB().setResultado(ResultadoEquipo.EMPATE);
+        }
+
+        // Cerrar encuentro
+        match.setGolesEquipoA(golesEquipoA);
+        match.setGolesEquipoB(golesEquipoB);
+        match.setObservaciones(cierreDto.getObservacionesGenerales());
+        match.setEstado(EstadoEncuentro.FINALIZADO);
+        matchRepo.save(match);
+
+        // Actualizar equipos
+        if (match.getEquipoA() != null) {
+            match.getEquipoA().setTotalGolesMarcados(golesEquipoA);
+            match.getEquipoA().setObservacionesTeam(cierreDto.getObservacionesEquipoA());
+            teamRepo.save(match.getEquipoA());
+        }
+        if (match.getEquipoB() != null) {
+            match.getEquipoB().setTotalGolesMarcados(golesEquipoB);
+            match.getEquipoB().setObservacionesTeam(cierreDto.getObservacionesEquipoB());
+            teamRepo.save(match.getEquipoB());
+        }
+
+        // Actualizar stats por resultado
+        actualizarStatsResultadoJugadores(match);
+
+        // Construir DTO respuesta
+        List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
+                .map(ParticipationPlayerMapper::toDTO)
+                .toList();
+
+        MatchDetalleDTO detalle = matchMapper.toDetalleDTO(match, jugadoresDTO);
+        Map<PlayingPosition, Long> conteo = jugadoresDTO.stream()
+                .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
+                .collect(Collectors.groupingBy(
+                        ParticipationPlayerDTO::getPosicionDeJuego,
+                        Collectors.counting()
+                ));
+        detalle.setCantidadPorPosicion(conteo);
+        return detalle;
+    }
+
+    // ----------------------------------------------------------------------
+    // Guardar estadísticas parcialmente (sin cerrar)
+    // ----------------------------------------------------------------------
+    @Override
+    @Transactional
+    public void guardarEstadisticasDelEncuentro(Long encuentroId, EncuentroCierreDTO dto) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match match = matchRepo.findById(encuentroId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Encuentro no encontrado"));
+
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para modificar este encuentro.");
+        }
+
+        // Actualizar participaciones y stats
+        actualizarParticipacionesYStats(encuentroId, dto.getEstadisticas());
+
+        // Recalcular goles por equipo
+        List<ParticipationPlayer> participaciones =
+                participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
+
+        int golesEquipoA = participaciones.stream()
+                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoA()))
+                .mapToInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
+                .sum();
+        int golesEquipoB = participaciones.stream()
+                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoB()))
+                .mapToInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
+                .sum();
+
+        // Persistir en match
+        match.setGolesEquipoA(golesEquipoA);
+        match.setGolesEquipoB(golesEquipoB);
+        matchRepo.save(match);
+
+        // Reflejar en equipos
+        if (match.getEquipoA() != null) {
+            match.getEquipoA().setTotalGolesMarcados(golesEquipoA);
+            teamRepo.save(match.getEquipoA());
+        }
+        if (match.getEquipoB() != null) {
+            match.getEquipoB().setTotalGolesMarcados(golesEquipoB);
+            teamRepo.save(match.getEquipoB());
+        }
+
+        actualizarStatsResultadoJugadores(match);
+    }
+
+    // ----------------------------------------------------------------------
+    // Métodos auxiliares de estadísticas
+    // ----------------------------------------------------------------------
+    @Transactional
+    protected void actualizarParticipacionesYStats(Long encuentroId, List<RegistroEstadisticasPorUsernameDTO> estadisticas) {
         if (estadisticas == null) return;
 
         estadisticas.forEach(stat -> {
@@ -224,19 +377,17 @@ public class MatchServiceImpl implements MatchService {
 
             int prevGoles = p.getGolesMarcados() == null ? 0 : p.getGolesMarcados();
             int prevAsis  = p.getAsistencias()   == null ? 0 : p.getAsistencias();
-
             int newGoles = stat.getGoles() == null ? 0 : stat.getGoles();
             int newAsis  = stat.getAsistencias() == null ? 0 : stat.getAsistencias();
 
             int deltaGoles = newGoles - prevGoles;
             int deltaAsis  = newAsis - prevAsis;
 
-            // actualizar participation
             p.setGolesMarcados(newGoles);
             p.setAsistencias(newAsis);
             participationRepo.save(p);
 
-            // aplicar delta a estadísticas globales del jugador (si existe registro global)
+            // Actualizar estadísticas globales (por liga, se ajustará después)
             statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(gs -> {
                 gs.setTotalGoles(gs.getTotalGoles() + deltaGoles);
                 gs.setTotalAsistencias(gs.getTotalAsistencias() + deltaAsis);
@@ -245,176 +396,41 @@ public class MatchServiceImpl implements MatchService {
         });
     }
 
-    @Override
-    @Transactional
-    public MatchDetalleDTO cerrarYRegistrarEstadisticas(Long encuentroId, EncuentroCierreDTO cierreDto) {
-
-        Match match = matchRepo.findById(encuentroId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
-
-        // 🔒 candado
-        if (match.getEstado() == EstadoEncuentro.FINALIZADO) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El encuentro ya fue cerrado"
-            );
-        }
-
-        // 1️⃣ actualizar participaciones y stats (goles, asistencias, etc)
-        actualizarParticipacionesYStats(encuentroId, cierreDto.getEstadisticas());
-
-        // 2️⃣ recalcular goles por equipo (fuente de verdad)
-        List<ParticipationPlayer> participaciones =
-                participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
-
-        int golesEquipoA = participaciones.stream()
-                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoA()))
-                .mapToInt(p -> p.getGolesMarcados() == null ? 0 : p.getGolesMarcados())
-                .sum();
-
-        int golesEquipoB = participaciones.stream()
-                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoB()))
-                .mapToInt(p -> p.getGolesMarcados() == null ? 0 : p.getGolesMarcados())
-                .sum();
-
-        // 3️⃣ definir resultado del encuentro
-        if (golesEquipoA > golesEquipoB) {
-            match.getEquipoA().setResultado(ResultadoEquipo.GANO);
-            match.getEquipoB().setResultado(ResultadoEquipo.PERDIO); // futuro: PERDIO
-        } else if (golesEquipoB > golesEquipoA) {
-            match.getEquipoB().setResultado(ResultadoEquipo.GANO);
-            match.getEquipoA().setResultado(ResultadoEquipo.PERDIO);
-        } else {
-            match.getEquipoA().setResultado(ResultadoEquipo.EMPATE);
-            match.getEquipoB().setResultado(ResultadoEquipo.EMPATE);
-        }
-
-        // 4️⃣ cerrar encuentro
-        match.setGolesEquipoA(golesEquipoA);
-        match.setGolesEquipoB(golesEquipoB);
-        match.setObservaciones(cierreDto.getObservacionesGenerales());
-        match.setEstado(EstadoEncuentro.FINALIZADO);
-        matchRepo.save(match);
-
-        // 5️⃣ reflejar en teams
-        if (match.getEquipoA() != null) {
-            match.getEquipoA().setTotalGolesMarcados(golesEquipoA);
-            match.getEquipoA().setObservacionesTeam(cierreDto.getObservacionesEquipoA());
-            teamRepo.save(match.getEquipoA());
-        }
-
-        if (match.getEquipoB() != null) {
-            match.getEquipoB().setTotalGolesMarcados(golesEquipoB);
-            match.getEquipoB().setObservacionesTeam(cierreDto.getObservacionesEquipoB());
-            teamRepo.save(match.getEquipoB());
-        }
-
-        // ✅ 6️⃣ PARCHE CLAVE: actualizar stats por resultado
-        actualizarStatsResultadoJugadores(match);
-
-        // 7️⃣ construir DTO respuesta
-        List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
-                .map(ParticipationPlayerMapper::toDTO)
-                .toList();
-
-        MatchDetalleDTO detalle = matchMapper.toDetalleDTO(match, jugadoresDTO);
-
-        Map<PlayingPosition, Long> conteo = jugadoresDTO.stream()
-                .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
-                .collect(Collectors.groupingBy(
-                        ParticipationPlayerDTO::getPosicionDeJuego,
-                        Collectors.counting()
-                ));
-
-        detalle.setCantidadPorPosicion(conteo);
-
-        return detalle;
-    }
-
-
-    // --- guardar parcial: persistir sin cerrar el match (mantener modal sin cambiar estado) ---
-    @Transactional
-    @Override
-    public void guardarEstadisticasDelEncuentro(Long encuentroId, EncuentroCierreDTO dto) {
-
-        Match match = matchRepo.findById(encuentroId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
-
-        // 1️⃣ actualizar goles por jugador + stats globales (delta)
-        actualizarParticipacionesYStats(encuentroId, dto.getEstadisticas());
-
-        // 2️⃣ recalcular goles por equipo DESDE participaciones (fuente de verdad)
-        List<ParticipationPlayer> participaciones =
-                participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
-
-        int golesEquipoA = participaciones.stream()
-                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoA()))
-                .mapToInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
-                .sum();
-
-        int golesEquipoB = participaciones.stream()
-                .filter(p -> p.getEquipo() != null && p.getEquipo().equals(match.getEquipoB()))
-                .mapToInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
-                .sum();
-
-        // 3️⃣ persistir en match
-        match.setGolesEquipoA(golesEquipoA);
-        match.setGolesEquipoB(golesEquipoB);
-        matchRepo.save(match);
-
-        // 4️⃣ opcional pero recomendado: reflejar en Team
-        if (match.getEquipoA() != null) {
-            match.getEquipoA().setTotalGolesMarcados(golesEquipoA);
-            teamRepo.save(match.getEquipoA());
-        }
-        if (match.getEquipoB() != null) {
-            match.getEquipoB().setTotalGolesMarcados(golesEquipoB);
-            teamRepo.save(match.getEquipoB());
-        }
-
-        actualizarStatsResultadoJugadores(match);
-    }
-
     private void actualizarStatsResultadoJugadores(Match match) {
-
         if (match.getEquipoA() != null) {
             aplicarResultadoEquipo(match.getEquipoA());
         }
-
         if (match.getEquipoB() != null) {
             aplicarResultadoEquipo(match.getEquipoB());
         }
     }
 
     private void aplicarResultadoEquipo(Team team) {
-
         ResultadoEquipo resultado = team.getResultado();
         if (resultado == null) return;
 
         for (ParticipationPlayer p : team.getParticipaciones()) {
-
             if (!p.isAsistenciaConfirmada()) continue;
 
-            statsRepo.findByJugadorId(p.getJugador().getId())
-                    .ifPresent(stats -> {
-
-                        if (resultado == ResultadoEquipo.GANO) {
-                            stats.setPartidosGanados(stats.getPartidosGanados() + 1);
-                        } else if (resultado == ResultadoEquipo.EMPATE) {
-                            stats.setPartidosEmpatados(stats.getPartidosEmpatados() + 1);
-                        }
-                    });
+            statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(stats -> {
+                if (resultado == ResultadoEquipo.GANO) {
+                    stats.setPartidosGanados(stats.getPartidosGanados() + 1);
+                } else if (resultado == ResultadoEquipo.EMPATE) {
+                    stats.setPartidosEmpatados(stats.getPartidosEmpatados() + 1);
+                }
+                statsRepo.save(stats);
+            });
         }
     }
 
-
-
-
+    // ----------------------------------------------------------------------
+    // Obtener jugadores para registro (por encuentro)
+    // ----------------------------------------------------------------------
     @Override
     @Transactional(readOnly = true)
     public List<JugadorParaRegistroDTO> obtenerJugadoresParaRegistro(Long encuentroId) {
+        verificarAccesoAEncuentro(encuentroId);
         List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
-
         return participaciones.stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .map(JugadorParaRegistroMapper::toDto)
@@ -423,39 +439,53 @@ public class MatchServiceImpl implements MatchService {
 
     @Override
     public Optional<Match> obtenerPorId(Long matchId) {
+        verificarAccesoAEncuentro(matchId);
         return matchRepo.findById(matchId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public MatchDetalleDTO obtenerDetalleDelEncuentro(Long id) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
         Match match = matchRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Encuentro no encontrado"));
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes acceso a este encuentro");
+        }
 
         List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId());
-
         List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
                 .map(ParticipationPlayerMapper::toDTO)
                 .toList();
-
         return matchMapper.toDetalleDTO(match, jugadoresDTO);
     }
 
-
+    // ----------------------------------------------------------------------
+    // Listados generales (siempre filtrados por liga activa)
+    // ----------------------------------------------------------------------
     @Override
     @Transactional(readOnly = true)
     public List<Match> listarTodosLosEncuentros() {
-        return matchRepo.findAll();
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return matchRepo.findByLeagueId(leagueId);
     }
 
     @Override
     @Transactional
     public Match actualizarEncuentro(Long id, MatchDTO dto) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
         Match existente = matchRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
-
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Encuentro no encontrado"));
+        if (!existente.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para modificar este encuentro.");
+        }
         if (existente.getEstado() != EstadoEncuentro.ACTUAL) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "⚠️ Solo se puede editar el encuentro actual.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "⚠️ Solo se puede editar el encuentro actual.");
         }
 
         existente.setFecha(dto.getFecha());
@@ -472,23 +502,33 @@ public class MatchServiceImpl implements MatchService {
         if (existente.getEquipoB() != null && dto.getEquipoB() != null) {
             existente.getEquipoB().setNombre(dto.getEquipoB().getNombre());
         }
-
         return matchRepo.save(existente);
     }
 
     @Override
     @Transactional
     public void eliminarEncuentro(Long id) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
         Match match = matchRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el encuentro con ID: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No se encontró el encuentro con ID: " + id));
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para eliminar este encuentro.");
+        }
         match.setEstado(EstadoEncuentro.CANCELADO);
         matchRepo.save(match);
-        // si luego necesitas borrado físico, lo haces con otra llamada explícita
     }
 
     @Override
     @Transactional
     public Match guardarEncuentro(Match match) {
+        // Este método probablemente no se usa, pero por si acaso verificamos
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para guardar este encuentro.");
+        }
         if (match.getEstado() == null) {
             match.setEstado(EstadoEncuentro.ACTUAL);
         }
@@ -504,61 +544,68 @@ public class MatchServiceImpl implements MatchService {
         return encuentroActual.getEquipos();
     }
 
-
-
-    @Transactional(readOnly = true)
     @Override
+    @Transactional(readOnly = true)
     public List<MatchResumenDTO> obtenerEncuentrosEntreFechas(LocalDate desde, LocalDate hasta) {
-        // Buscar matches en repo (tu método existente findMatchesInWeek)
-        List<Match> matches = matchRepo.findMatchesInWeek(desde, hasta);
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        List<Match> matches = matchRepo.findMatchesInWeek(desde, hasta, leagueId);
 
-        // Mapear cada match a MatchResumenDTO con estadisticas calculadas al vuelo (null-safe)
-        return matches.stream()
-                .map(match -> {
-                    MatchResumenDTO dto = new MatchResumenDTO();
-                    dto.setId(match.getId());
-                    dto.setFecha(match.getFecha());
-                    dto.setJornada(match.getJornada());
-                    dto.setEstado(match.getEstado());
-                    dto.setJugadoresConfirmados(Optional.ofNullable(match.getCantidadJugadoresConfirmados()).orElse(0));
-                    dto.setGolesEquipoA(Optional.ofNullable(match.getGolesEquipoA()).orElse(0));
-                    dto.setGolesEquipoB(Optional.ofNullable(match.getGolesEquipoB()).orElse(0));
+        return matches.stream().map(match -> {
+            MatchResumenDTO dto = new MatchResumenDTO();
+            dto.setId(match.getId());
+            dto.setFecha(match.getFecha());
+            dto.setJornada(match.getJornada());
+            dto.setEstado(match.getEstado());
+            dto.setJugadoresConfirmados(Optional.ofNullable(match.getCantidadJugadoresConfirmados()).orElse(0));
+            dto.setGolesEquipoA(Optional.ofNullable(match.getGolesEquipoA()).orElse(0));
+            dto.setGolesEquipoB(Optional.ofNullable(match.getGolesEquipoB()).orElse(0));
+            dto.setEstadisticas(calcularEstadisticas(match.getId()));
 
-                    // Estadísticas (puede costar si hay muchos matches, pero útil para "resumen rápido")
-                    dto.setEstadisticas(calcularEstadisticas(match.getId()));
-
-                    // Mapear equipo A/B a TeamDTO (si existe), si no crear placeholder
-                    if (match.getEquipoA() != null) {
-                        dto.setEquipoA(teamMapper.toDTO(match.getEquipoA()));
-                    } else {
-                        TeamDTO placeholderA = new TeamDTO();
-                        placeholderA.setNombre("Equipo A");
-                        dto.setEquipoA(placeholderA);
-                    }
-
-                    if (match.getEquipoB() != null) {
-                        dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
-                    } else {
-                        TeamDTO placeholderB = new TeamDTO();
-                        placeholderB.setNombre("Equipo B");
-                        dto.setEquipoB(placeholderB);
-                    }
-
-                    dto.setObservaciones(Optional.ofNullable(match.getObservaciones()).orElse(""));
-
-                    return dto;
-                })
-                .toList();
+            if (match.getEquipoA() != null) {
+                dto.setEquipoA(teamMapper.toDTO(match.getEquipoA()));
+            } else {
+                TeamDTO placeholderA = new TeamDTO();
+                placeholderA.setNombre("Equipo A");
+                dto.setEquipoA(placeholderA);
+            }
+            if (match.getEquipoB() != null) {
+                dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
+            } else {
+                TeamDTO placeholderB = new TeamDTO();
+                placeholderB.setNombre("Equipo B");
+                dto.setEquipoB(placeholderB);
+            }
+            dto.setObservaciones(Optional.ofNullable(match.getObservaciones()).orElse(""));
+            return dto;
+        }).toList();
     }
 
-    @Transactional(readOnly = true)
     @Override
-    public MatchStatsDTO calcularEstadisticas(Long matchId) {
-        // obtenemos participaciones (no canceladas)
-        List<ParticipationPlayer> participaciones =
-                participationRepo.findByEncuentroIdAndCanceladaFalse(matchId);
+    @Transactional(readOnly = true)
+    public List<MatchResumenDTO> obtenerEncuentrosEntreFechasConParticipaciones(LocalDate desde, LocalDate hasta) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        List<Match> matches = matchRepo.findBetweenDatesWithParticipations(desde, hasta, leagueId);
 
-        // Totales (null-safe)
+        return matches.stream().map(match -> {
+            List<ParticipationPlayer> parts = Optional.ofNullable(match.getParticipaciones())
+                    .orElse(Collections.emptyList())
+                    .stream()
+                    .filter(p -> !p.isCancelada())
+                    .collect(Collectors.toList());
+
+            int confirmados = (int) parts.stream().filter(ParticipationPlayer::isAsistenciaConfirmada).count();
+            MatchResumenDTO dto = matchMapper.toResumenDTO(match, confirmados);
+            dto.setEstadisticas(calcularStatsDesdeParticipaciones(parts));
+            return dto;
+        }).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MatchStatsDTO calcularEstadisticas(Long matchId) {
+        verificarAccesoAEncuentro(matchId);
+        List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(matchId);
+
         int totalGoles = participaciones.stream()
                 .mapToInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
                 .sum();
@@ -566,7 +613,6 @@ public class MatchServiceImpl implements MatchService {
                 .mapToInt(p -> Optional.ofNullable(p.getAsistencias()).orElse(0))
                 .sum();
 
-        // Map de username -> nombre legible (usamos el mapper para intentar obtener nombre completo)
         List<ParticipationPlayerDTO> dtoList = participaciones.stream()
                 .map(ParticipationPlayerMapper::toDTO)
                 .toList();
@@ -576,10 +622,9 @@ public class MatchServiceImpl implements MatchService {
                 .collect(Collectors.toMap(
                         ParticipationPlayerDTO::getUserName,
                         d -> Optional.ofNullable(d.getNombreJugador()).filter(s -> !s.isBlank()).orElse(d.getUserName()),
-                        (a, b) -> a // si hay duplicados, mantener el primero
+                        (a, b) -> a
                 ));
 
-        // Conteo de goles por userName
         Map<String, Integer> golesPorJugador = participaciones.stream()
                 .filter(p -> p.getJugador() != null && p.getJugador().getUserName() != null)
                 .collect(Collectors.groupingBy(
@@ -599,7 +644,6 @@ public class MatchServiceImpl implements MatchService {
             goleadorNombre = usernameToNombre.getOrDefault(goleadorUser, goleadorUser);
         }
 
-        // Conteo de asistencias por userName
         Map<String, Integer> asistPorJugador = participaciones.stream()
                 .filter(p -> p.getJugador() != null && p.getJugador().getUserName() != null)
                 .collect(Collectors.groupingBy(
@@ -631,30 +675,23 @@ public class MatchServiceImpl implements MatchService {
                 .build();
     }
 
-    @Transactional(readOnly = true)
-    @Override
-    public List<MatchResumenDTO> obtenerEncuentrosEntreFechasConParticipaciones(LocalDate desde, LocalDate hasta) {
-        List<Match> matches = dataMatchRepo.findBetweenDatesWithParticipations(desde, hasta);
-
-        return matches.stream().map(match -> {
-            List<ParticipationPlayer> parts = Optional.ofNullable(match.getParticipaciones())
-                    .orElse(Collections.emptyList())
-                    .stream()
-                    .filter(p -> !p.isCancelada())
-                    .collect(Collectors.toList());
-
-            int confirmados = (int) parts.stream().filter(ParticipationPlayer::isAsistenciaConfirmada).count();
-
-            MatchResumenDTO dto = matchMapper.toResumenDTO(match, confirmados);
-
-            dto.setEstadisticas(calcularStatsDesdeParticipaciones(parts));
-
-            return dto;
-        }).toList();
+    // ----------------------------------------------------------------------
+    // Método auxiliar para verificar acceso a un encuentro (pertenencia a liga activa)
+    // ----------------------------------------------------------------------
+    private void verificarAccesoAEncuentro(Long matchId) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match match = matchRepo.findById(matchId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Encuentro no encontrado"));
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes acceso a este encuentro.");
+        }
     }
 
-
-
+    // ----------------------------------------------------------------------
+    // Método auxiliar para calcular estadísticas desde lista de participaciones
+    // ----------------------------------------------------------------------
     private MatchStatsDTO calcularStatsDesdeParticipaciones(List<ParticipationPlayer> parts) {
         if (parts == null || parts.isEmpty()) {
             return MatchStatsDTO.builder().totalGoles(0).totalAsistencias(0).build();
@@ -663,7 +700,6 @@ public class MatchServiceImpl implements MatchService {
         int totalGoles = parts.stream()
                 .mapToInt(p -> Optional.ofNullable(p.getGolesMarcados()).orElse(0))
                 .sum();
-
         int totalAsist = parts.stream()
                 .mapToInt(p -> Optional.ofNullable(p.getAsistencias()).orElse(0))
                 .sum();
@@ -676,7 +712,6 @@ public class MatchServiceImpl implements MatchService {
                         Collectors.summingInt(ParticipationPlayer::getGolesMarcados)
                 ));
 
-
         Optional<Map.Entry<String, Integer>> goleadorOpt = golesPorUser.entrySet().stream()
                 .max(Map.Entry.comparingByValue());
 
@@ -684,7 +719,7 @@ public class MatchServiceImpl implements MatchService {
         String goleadorNombre = null;
         int goleadorGoles = 0;
         if (goleadorOpt.isPresent() && goleadorOpt.get().getValue() > 0) {
-            final String goleadorKey = goleadorOpt.get().getKey(); // final local
+            final String goleadorKey = goleadorOpt.get().getKey();
             goleadorGoles = goleadorOpt.get().getValue();
             goleadorUser = goleadorKey;
 
@@ -705,7 +740,6 @@ public class MatchServiceImpl implements MatchService {
                         Collectors.summingInt(ParticipationPlayer::getAsistencias)
                 ));
 
-
         Optional<Map.Entry<String, Integer>> asistidorOpt = asistPorUser.entrySet().stream()
                 .max(Map.Entry.comparingByValue());
 
@@ -713,7 +747,7 @@ public class MatchServiceImpl implements MatchService {
         String asistidorNombre = null;
         int asistidorAsistencias = 0;
         if (asistidorOpt.isPresent() && asistidorOpt.get().getValue() > 0) {
-            final String asistidorKey = asistidorOpt.get().getKey(); // final local
+            final String asistidorKey = asistidorOpt.get().getKey();
             asistidorAsistencias = asistidorOpt.get().getValue();
             asistidorUser = asistidorKey;
 
@@ -737,7 +771,4 @@ public class MatchServiceImpl implements MatchService {
                 .asistidorAsistencias(asistidorAsistencias)
                 .build();
     }
-
-
-
 }

@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.mapper;
 
-import com.lugo.teams_fc.application.dto.PersonalDataDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PersonalDataDTO;
 import com.lugo.teams_fc.domain.model.PersonalData;
 
 public class PersonalDataMapper {

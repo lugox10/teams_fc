@@ -1,8 +1,8 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
-import com.lugo.teams_fc.application.dto.EncuentroCierreDTO;
-import com.lugo.teams_fc.application.dto.JugadorParaRegistroDTO;
-import com.lugo.teams_fc.application.dto.RegistroEstadisticasPorUsernameDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.EncuentroCierreDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.JugadorParaRegistroDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.RegistroEstadisticasPorUsernameDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;

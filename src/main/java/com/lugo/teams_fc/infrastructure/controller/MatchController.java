@@ -1,6 +1,9 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
-import com.lugo.teams_fc.application.dto.*;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchDetalleDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchResumenDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.SeeCurrentMeetingDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 
 import com.lugo.teams_fc.domain.model.Match;

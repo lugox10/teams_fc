@@ -45,6 +45,33 @@ public interface DataMatchRepository extends JpaRepository<Match, Long> {
     );
 
 
+    // NUEVO: filtrar por liga
+    List<Match> findByLeagueId(Long leagueId);
 
+    Optional<Match> findByEstadoAndLeagueId(EstadoEncuentro estado, Long leagueId);
+
+    @Query("SELECT m FROM Match m " +
+            "LEFT JOIN FETCH m.equipoA a " +
+            "LEFT JOIN FETCH m.equipoB b " +
+            "WHERE m.fecha BETWEEN :start AND :end " +
+            "AND m.leagueId = :leagueId " +
+            "ORDER BY m.fecha ASC")
+    List<Match> findMatchesInWeek(@Param("start") LocalDate start,
+                                  @Param("end") LocalDate end,
+                                  @Param("leagueId") Long leagueId);
+
+    @Query("""
+        select distinct m from Match m
+        left join fetch m.equipoA
+        left join fetch m.equipoB
+        left join fetch m.participaciones p
+        left join fetch p.jugador
+        where m.fecha between :desde and :hasta
+        and m.leagueId = :leagueId
+        order by m.fecha asc
+    """)
+    List<Match> findBetweenDatesWithParticipations(@Param("desde") LocalDate desde,
+                                                   @Param("hasta") LocalDate hasta,
+                                                   @Param("leagueId") Long leagueId);
 
 }

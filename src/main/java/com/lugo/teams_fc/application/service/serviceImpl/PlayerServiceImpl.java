@@ -1,88 +1,79 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-
-import com.lugo.teams_fc.application.dto.PersonalDataDTO;
-import com.lugo.teams_fc.application.dto.PlayerDTO;
-import com.lugo.teams_fc.application.dto.PlayerEditProfileDTO;
-import com.lugo.teams_fc.application.dto.PlayerRankingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PersonalDataDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
+import com.lugo.teams_fc.application.dto.leagueDTO.RegistroYCrearAdminLigaDTO; // Ajusta el package según tu estructura
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
-import com.lugo.teams_fc.application.mapper.PlayerRankingMapper;
 import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.domain.model.*;
-import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
-import com.lugo.teams_fc.domain.repositories.PlayerRepository;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
+import com.lugo.teams_fc.domain.model.*;
+import com.lugo.teams_fc.domain.repositories.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-
 import java.io.IOException;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class PlayerServiceImpl implements PlayerService {
+
     private final PlayerRepository playerRepository;
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
-    private final ParticipationPlayerRepository participationPlayerRepository; // ¡Ojo con esto!
+    private final ParticipationPlayerRepository participationPlayerRepository;
+    private final ActiveLeagueService activeLeagueService;
+    private final UserLeagueRepository userLeagueRepository;
+    // Nuevas dependencias
+    private final LeagueRepository leagueRepository;
+    private final PlayerStatsRepository playerStatsRepository;
 
-    public PlayerServiceImpl(PlayerRepository playerRepository,
-                             PasswordEncoder passwordEncoder,
-                             FileStorageService fileStorageService,
-                             ParticipationPlayerRepository participationPlayerRepository) {
-        this.playerRepository = playerRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.fileStorageService = fileStorageService;
-        this.participationPlayerRepository = participationPlayerRepository;
+    // ======================== MÉTODOS PRIVADOS DE VALIDACIÓN ========================
+
+    private void validateUniqueFieldsForCreate(PlayerDTO dto) {
+        if (existsByUsername(dto.getUserName())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El nombre de usuario '" + dto.getUserName() + "' ya está registrado"
+            );
+        }
+        if (existsByEmail(dto.getPersonalData().getEmail())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El email '" + dto.getPersonalData().getEmail() + "' ya está registrado"
+            );
+        }
     }
 
+    private void validateUniqueFieldsForUpdate(Long id, PlayerDTO dto) {
+        Player existingPlayer = playerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
 
-
-// ... imports existentes ...
-
-
-        // ... campos y constructor existentes ...
-
-        // ================================================
-        // ✅ MÉTODOS NUEVOS QUE FALTAN IMPLEMENTAR
-        // ================================================
-
-        @Override
-        public Optional<PlayerDTO> findByEmailIgnoreCase(String email) {
-            return playerRepository.findByPersonalData_EmailIgnoreCase(email)
-                    .map(PlayerMapper::toDTO);
-        }
-
-        @Override
-        public boolean existsByEmail(String email) {
-            return playerRepository.findByPersonalData_EmailIgnoreCase(email).isPresent();
-        }
-
-        // ================================================
-        // ✅ MÉTODO PARA VALIDAR CAMPOS ÚNICOS (RECOMENDADO)
-        // ================================================
-
-        private void validateUniqueFieldsForCreate(PlayerDTO dto) {
-            // Validar username único
+        if (!existingPlayer.getUserName().equalsIgnoreCase(dto.getUserName())) {
             if (existsByUsername(dto.getUserName())) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "El nombre de usuario '" + dto.getUserName() + "' ya está registrado"
                 );
             }
+        }
 
-            // Validar email único
+        if (!existingPlayer.getPersonalData().getEmail().equalsIgnoreCase(dto.getPersonalData().getEmail())) {
             if (existsByEmail(dto.getPersonalData().getEmail())) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -90,120 +81,384 @@ public class PlayerServiceImpl implements PlayerService {
                 );
             }
         }
-
-        private void validateUniqueFieldsForUpdate(Long id, PlayerDTO dto) {
-            // Buscar el jugador existente
-            Player existingPlayer = playerRepository.findById(id)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
-
-            // Validar username único (si cambió)
-            if (!existingPlayer.getUserName().equalsIgnoreCase(dto.getUserName())) {
-                if (existsByUsername(dto.getUserName())) {
-                    throw new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST,
-                            "El nombre de usuario '" + dto.getUserName() + "' ya está registrado"
-                    );
-                }
-            }
-
-            // Validar email único (si cambió)
-            if (!existingPlayer.getPersonalData().getEmail().equalsIgnoreCase(dto.getPersonalData().getEmail())) {
-                if (existsByEmail(dto.getPersonalData().getEmail())) {
-                    throw new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST,
-                            "El email '" + dto.getPersonalData().getEmail() + "' ya está registrado"
-                    );
-                }
-            }
-        }
-
-        // ================================================
-        // ✅ ACTUALIZAR MÉTODO save() CON VALIDACIONES
-        // ================================================
-
-        @Override
-        public PlayerDTO save(PlayerDTO dto) {
-            // Validar campos únicos antes de guardar
-            validateUniqueFieldsForCreate(dto);
-
-            PersonalDataDTO personal = dto.getPersonalData();
-            if (personal == null || !personal.isTermsAccepted()) {
-                throw new IllegalStateException("Términos no aceptados");
-            }
-
-            if (personal.getTermsAcceptedAt() == null) {
-                personal.setTermsAcceptedAt(LocalDateTime.now());
-            }
-
-            personal.setPassword(passwordEncoder.encode(personal.getPassword()));
-
-            Player player = PlayerMapper.toEntity(dto);
-            Player saved = playerRepository.save(player);
-
-            return PlayerMapper.toDTO(saved);
-        }
-
-        // ================================================
-        // ✅ ACTUALIZAR MÉTODO update() CON VALIDACIONES
-        // ================================================
-
-        @Override
-        public PlayerDTO update(Long id, PlayerDTO dto) {
-            // Validar campos únicos antes de actualizar
-            validateUniqueFieldsForUpdate(id, dto);
-
-            return playerRepository.findById(id)
-                    .map(existing -> {
-                        // Mantener el ID existente
-                        Player updated = PlayerMapper.toEntity(dto);
-                        updated.setId(id);
-
-                        // Mantener la contraseña si no se proporciona una nueva
-                        if (dto.getPersonalData().getPassword() == null ||
-                                dto.getPersonalData().getPassword().isBlank()) {
-                            updated.getPersonalData().setPassword(
-                                    existing.getPersonalData().getPassword()
-                            );
-                        } else {
-                            // Codificar nueva contraseña
-                            updated.getPersonalData().setPassword(
-                                    passwordEncoder.encode(dto.getPersonalData().getPassword())
-                            );
-                        }
-
-                        // Mantener la foto si no se proporciona una nueva
-                        if (dto.getPhoto() == null || dto.getPhoto().isBlank()) {
-                            updated.setPhoto(existing.getPhoto());
-                        }
-
-                        return PlayerMapper.toDTO(playerRepository.save(updated));
-                    })
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
-                            "Jugador no encontrado con id: " + id
-                    ));
-        }
-
-        // ... resto de métodos existentes ...
-
-
-
-// ya lo tenías bien
-
-    @Override
-    public String guardarFotoJugador(String username, MultipartFile archivo) throws IOException {
-        Player jugador = playerRepository.findByUserNameIgnoreCase(username)
-                .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
-
-        // Usamos FileStorageService para guardar la imagen
-        String rutaRelativa = fileStorageService.guardarArchivo(archivo, "players", username + "_foto");
-
-        jugador.setPhoto("/uploads/" + rutaRelativa);
-        playerRepository.save(jugador);
-
-        return rutaRelativa;
     }
 
+    private void verificarPermisoParaModificar(Long targetPlayerId) {
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        Player targetPlayer = playerRepository.findById(targetPlayerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
+
+        if (currentPlayer.getId().equals(targetPlayerId)) {
+            return;
+        }
+
+        boolean esAdmin = userLeagueRepository.existsByPlayerIdAndLeagueIdAndRole(
+                currentPlayer.getId(),
+                targetPlayer.getLeagueId(),
+                "ADMIN"
+        );
+        if (!esAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para modificar este jugador.");
+        }
+    }
+
+    // ======================== CRUD ========================
+
+    @Override
+    @Transactional
+    public PlayerDTO save(PlayerDTO dto) {
+        validateUniqueFieldsForCreate(dto);
+
+        PersonalDataDTO personal = dto.getPersonalData();
+        if (personal == null || !personal.isTermsAccepted()) {
+            throw new IllegalStateException("Términos no aceptados");
+        }
+        if (personal.getTermsAcceptedAt() == null) {
+            personal.setTermsAcceptedAt(LocalDateTime.now());
+        }
+        personal.setPassword(passwordEncoder.encode(personal.getPassword()));
+
+        // Para un jugador normal, leagueId es null
+        Player player = PlayerMapper.toEntity(dto, null); // ← CAMBIO AQUÍ
+
+        Player saved = playerRepository.save(player);
+        return PlayerMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public PlayerDTO update(Long id, PlayerDTO dto) {
+        verificarPermisoParaModificar(id);
+        validateUniqueFieldsForUpdate(id, dto);
+
+        return playerRepository.findById(id)
+                .map(existing -> {
+                    // Conservar leagueId original (no se puede cambiar por este medio)
+                    Player updated = PlayerMapper.toEntity(dto, existing.getLeagueId());
+                    updated.setId(id);
+
+                    // Mantener contraseña si no se proporciona nueva
+                    if (dto.getPersonalData().getPassword() == null ||
+                            dto.getPersonalData().getPassword().isBlank()) {
+                        updated.getPersonalData().setPassword(
+                                existing.getPersonalData().getPassword()
+                        );
+                    } else {
+                        updated.getPersonalData().setPassword(
+                                passwordEncoder.encode(dto.getPersonalData().getPassword())
+                        );
+                    }
+
+                    // Mantener foto si no se proporciona nueva
+                    if (dto.getPhoto() == null || dto.getPhoto().isBlank()) {
+                        updated.setPhoto(existing.getPhoto());
+                    }
+
+                    return PlayerMapper.toDTO(playerRepository.save(updated));
+                })
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Jugador no encontrado con id: " + id
+                ));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlayerDTO> findAll() {
+        return playerRepository.findAll().stream()
+                .map(PlayerMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PlayerDTO> findById(Long id) {
+        return playerRepository.findById(id).map(PlayerMapper::toDTO);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        verificarPermisoParaModificar(id);
+        playerRepository.deleteById(id);
+    }
+
+    // ======================== BÚSQUEDAS ========================
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Player> findByUsernameIgnoreCase(String username) {
+        return playerRepository.findByUserNameIgnoreCase(username);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByUsername(String username) {
+        return playerRepository.findByUserNameIgnoreCase(username).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlayerDTO> searchByUsernameOrNameOrLastName(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        try {
+            List<Player> players = playerRepository.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                    query, query, query
+            );
+            return players.stream()
+                    .map(PlayerMapper::toDTO)
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PlayerDTO findByUsername(String username) {
+        return playerRepository
+                .findByUserNameIgnoreCase(username)
+                .map(PlayerMapper::toDTO)
+                .orElseThrow(() ->
+                        new UsernameNotFoundException("Usuario no encontrado: " + username)
+                );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PlayerDTO> findByEmailIgnoreCase(String email) {
+        return playerRepository.findByPersonalData_EmailIgnoreCase(email)
+                .map(PlayerMapper::toDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByEmail(String email) {
+        return playerRepository.findByPersonalData_EmailIgnoreCase(email).isPresent();
+    }
+
+
+
+    @Override
+    @Transactional
+    public PlayerDTO registrarAdminConLiga(RegistroYCrearAdminLigaDTO dto) throws IOException {
+        // 1. Validar unicidad de username y email
+        if (existsByUsername(dto.getUserName())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El nombre de usuario '" + dto.getUserName() + "' ya está registrado");
+        }
+        if (existsByEmail(dto.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El email '" + dto.getEmail() + "' ya está registrado");
+        }
+
+        // 2. Crear PersonalData
+        PersonalData personalData = PersonalData.builder()
+                .email(dto.getEmail())
+                .password(passwordEncoder.encode(dto.getPassword()))
+                .telefono(dto.getTelefono())
+                .termsAccepted(true)
+                .termsAcceptedAt(LocalDateTime.now())
+                .build();
+
+        // 3. Crear Player (admin) SIN FOTO, con leagueId = null
+        Player admin = Player.builder()
+                .userName(dto.getUserName())
+                .name(dto.getName())
+                .lastName(dto.getLastName())
+                .playingPosition(null)
+                .personalData(personalData)
+                .registrationDate(LocalDateTime.now())
+                .role(RoleType.ADMIN)
+                .photo(null) // explícitamente sin foto
+                .build();
+
+        admin = playerRepository.save(admin); // leagueId es null (requiere columna nullable)
+
+        // 4. Crear la liga
+        League league = League.builder()
+                .name(dto.getNombreLiga())
+                .createdAt(LocalDateTime.now())
+                .createdBy(admin)
+                .plan(LeaguePlan.FREE)
+                .isTrial(true)
+                .trialEndDate(LocalDateTime.now().plusDays(30))
+                .maxPlayers(dto.getMaxPlayers() != null ? dto.getMaxPlayers() : 60)
+                .build();
+
+        league = leagueRepository.save(league);
+
+        // 5. Guardar logo de la liga si se proporcionó
+        if (dto.getLogoLiga() != null && !dto.getLogoLiga().isEmpty()) {
+            String logoPath = fileStorageService.guardarArchivo(
+                    dto.getLogoLiga(),
+                    "leagues",
+                    "logo_league_" + league.getId()
+            );
+            league.setLogoPath("/uploads/" + logoPath);
+            league = leagueRepository.save(league);
+        }
+
+        // 6. Asignar leagueId al admin
+        admin.setLeagueId(league.getId());
+        admin = playerRepository.save(admin);
+
+        // 7. Crear UserLeague como ADMIN
+        UserLeague userLeague = UserLeague.builder()
+                .id(new UserLeagueId(admin.getId(), league.getId()))
+                .player(admin)
+                .league(league)
+                .role("ADMIN")
+                .joinedAt(LocalDateTime.now())
+                .build();
+        userLeagueRepository.save(userLeague);
+
+        // 8. Crear PlayerStats iniciales
+        PlayerStats stats = PlayerStats.builder()
+                .id(new PlayerStatsId(admin.getId(), league.getId()))
+                .jugador(admin)
+                .league(league)
+                .cancelaciones(0)
+                .build();
+        playerStatsRepository.save(stats);
+
+        log.info("Admin y liga creados: {} - {}", admin.getUserName(), league.getName());
+
+        return PlayerMapper.toDTO(admin);
+    }
+
+    @Override
+    @Transactional
+    public void asociarJugadorALiga(Long playerId, Long ligaId) {
+        Player jugador = playerRepository.findById(playerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
+        League liga = leagueRepository.findById(ligaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
+
+        // 1. Crear UserLeague
+        UserLeague userLeague = UserLeague.builder()
+                .id(new UserLeagueId(jugador.getId(), liga.getId()))
+                .player(jugador)
+                .league(liga)
+                .role("MEMBER")
+                .joinedAt(LocalDateTime.now())
+                .build();
+        userLeagueRepository.save(userLeague);
+
+        // 2. Crear estadísticas iniciales
+        PlayerStats stats = PlayerStats.builder()
+                .id(new PlayerStatsId(jugador.getId(), liga.getId()))
+                .jugador(jugador)
+                .league(liga)
+                .cancelaciones(0)
+                .totalGoles(0)
+                .totalAsistencias(0)
+                .totalParticipaciones(0)
+                .partidosGanados(0)
+                .partidosEmpatados(0)
+                .vecesComoArquero(0)
+                .build();
+        playerStatsRepository.save(stats);
+
+        log.info("Jugador {} asociado a liga {} con estadísticas iniciales", jugador.getUserName(), liga.getName());
+    }
+
+
+    @Override
+    public List<PlayerDTO> searchByUsernameOrNameOrLastName(String query, Long leagueId) {
+        if (query == null || query.isBlank() || leagueId == null) return List.of();
+        Pageable topTwenty = PageRequest.of(0, 20);
+        List<Player> players = playerRepository.searchByQueryAndLeagueId(query, leagueId, topTwenty);
+        return players.stream().map(PlayerMapper::toDTO).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PlayerDTO> findTop20ByLeagueId(Long leagueId) {
+        if (leagueId == null) return List.of();
+        Pageable topTwenty = PageRequest.of(0, 20);
+        List<Player> players = playerRepository.findPlayersByLeagueId(leagueId, topTwenty);
+        return players.stream().map(PlayerMapper::toDTO).collect(Collectors.toList());
+    }
+    // ======================== PERFIL Y FOTO ========================
+
+    @Override
+    @Transactional
+    public String guardarFotoJugador(String username, MultipartFile archivo) throws IOException {
+        Player jugador = playerRepository.findByUserNameIgnoreCase(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
+
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        if (!currentPlayer.getUserName().equalsIgnoreCase(username)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes cambiar la foto de otro usuario.");
+        }
+
+        String rutaRelativa = fileStorageService.guardarArchivo(archivo, "players", username + "_foto");
+        String rutaCompleta = "/uploads/" + rutaRelativa;
+        jugador.setPhoto(rutaCompleta);
+        playerRepository.save(jugador);
+
+        return rutaCompleta;
+    }
+
+    @Override
+    @Transactional
+    public void actualizarPerfilCompleto(String username, PlayerEditProfileDTO dto, MultipartFile nuevaFoto) {
+        Player player = playerRepository.findByUserNameIgnoreCase(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
+
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        if (!currentPlayer.getUserName().equalsIgnoreCase(username)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes modificar el perfil de otro usuario.");
+        }
+
+        player.setName(dto.getName());
+        player.setLastName(dto.getLastName());
+        if (dto.getPlayingPosition() != null) {
+            player.setPlayingPosition(dto.getPlayingPosition());
+        }
+
+        PersonalData data = player.getPersonalData();
+        if (data == null) {
+            data = new PersonalData();
+            player.setPersonalData(data);
+        }
+        data.setDireccion(dto.getDireccion());
+        data.setTelefono(dto.getTelefono());
+        data.setBarrioResidencia(dto.getBarrioResidencia());
+        data.setTelefonoEmergencia(dto.getTelefonoEmergencia());
+        data.setEdad(dto.getEdad());
+        data.setEps(dto.getEps());
+
+        if (dto.getEmail() != null && !dto.getEmail().isBlank() &&
+                !dto.getEmail().equalsIgnoreCase(data.getEmail())) {
+            if (existsByEmail(dto.getEmail())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El email '" + dto.getEmail() + "' ya está registrado");
+            }
+            data.setEmail(dto.getEmail());
+        }
+
+        if (dto.getNuevaPassword() != null && !dto.getNuevaPassword().isBlank()) {
+            data.setPassword(passwordEncoder.encode(dto.getNuevaPassword()));
+        }
+
+        if (nuevaFoto != null && !nuevaFoto.isEmpty()) {
+            try {
+                String rutaRelativa = fileStorageService.guardarArchivo(nuevaFoto, "players", username + "_foto");
+                player.setPhoto("/uploads/" + rutaRelativa);
+            } catch (IOException e) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Error al guardar la nueva foto", e);
+            }
+        } else {
+            player.setPhoto(dto.getPhoto());
+        }
+
+        playerRepository.save(player);
+    }
 
     public PlayerEditProfileDTO mapearAEditProfile(PlayerDTO player) {
         PersonalDataDTO personal = player.getPersonalData();
@@ -217,122 +472,11 @@ public class PlayerServiceImpl implements PlayerService {
                 personal.getDireccion(),
                 personal.getTelefono(),
                 personal.getEmail(),
-                "", // nuevaPassword (se deja vacío)
+                "",
                 personal.getBarrioResidencia(),
                 personal.getTelefonoEmergencia(),
                 personal.getEdad(),
                 personal.getEps()
         );
     }
-
-    @Transactional
-    public void actualizarPerfilCompleto(String username, PlayerEditProfileDTO dto, MultipartFile nuevaFoto) {
-        Player player = playerRepository.findByUserNameIgnoreCase(username)
-                .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
-
-        // Actualizar campos básicos
-        player.setName(dto.getName());
-        player.setLastName(dto.getLastName());
-
-        // Actualizar datos personales
-        PersonalData data = player.getPersonalData();
-        if (data == null) {
-            data = new PersonalData();
-            player.setPersonalData(data);
-        }
-        data.setDireccion(dto.getDireccion());
-        data.setTelefono(dto.getTelefono());
-        data.setBarrioResidencia(dto.getBarrioResidencia());
-        data.setTelefonoEmergencia(dto.getTelefonoEmergencia());
-        data.setEdad(dto.getEdad());
-        data.setEps(dto.getEps());
-        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
-            data.setEmail(dto.getEmail());
-        }
-
-        // Contraseña
-        if (dto.getNuevaPassword() != null && !dto.getNuevaPassword().isBlank()) {
-            data.setPassword(passwordEncoder.encode(dto.getNuevaPassword()));
-        }
-
-        // Manejo de la foto
-        if (nuevaFoto != null && !nuevaFoto.isEmpty()) {
-            // Guardar nueva foto
-            String rutaRelativa;
-            try {
-                rutaRelativa = fileStorageService.guardarArchivo(nuevaFoto, "players", username + "_foto");
-            } catch (IOException e) {
-                throw new RuntimeException("Error al guardar la nueva foto", e);
-            }
-            player.setPhoto("/uploads/" + rutaRelativa);
-        } else {
-            // Si no hay nueva foto, conservar la actual (que viene en el DTO)
-            // Nota: dto.getPhoto() contiene la foto actual del formulario (campo hidden)
-            player.setPhoto(dto.getPhoto());
-        }
-
-        playerRepository.save(player);
-    }
-
-    public List<PlayerDTO> findAll() {
-        return playerRepository.findAll().stream()
-                .map(PlayerMapper::toDTO)
-                .collect(Collectors.toList());
-    }
-
-    public Optional<PlayerDTO> findById(Long id) {
-        return playerRepository.findById(id).map(PlayerMapper::toDTO);
-    }
-
-    public void delete(Long id) {
-        playerRepository.deleteById(id);
-    }
-
-    public Optional<Player> findByUsernameIgnoreCase(String username) {
-        return playerRepository.findByUserNameIgnoreCase(username);
-    }
-
-    public boolean existsByUsername(String username) {
-        return playerRepository.findByUserNameIgnoreCase(username).isPresent();
-    }
-
-
-
-    @Override
-    public List<PlayerDTO> searchByUsernameOrNameOrLastName(String query) {
-        if (query == null || query.isBlank()) {
-            return List.of(); // evita NPE por query nulo o vacío
-        }
-
-        List<Player> players;
-        try {
-            players = playerRepository.findByUserNameContainingIgnoreCaseOrNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
-                    query, query, query
-            );
-        } catch (Exception e) {
-            // loguealo si querés
-            return List.of();
-        }
-
-        if (players == null || players.isEmpty()) return List.of();
-
-        return players.stream()
-                .map(PlayerMapper::toDTO) // o playerMapper::toDTO si usás instancia
-                .collect(Collectors.toList());
-    }
-
-
-
-
-    @Override
-    public PlayerDTO findByUsername(String username) {
-        return playerRepository
-                .findByUserNameIgnoreCase(username)
-                .map(PlayerMapper::toDTO)
-                .orElseThrow(() ->
-                        new UsernameNotFoundException("Usuario no encontrado: " + username)
-                );
-    }
-
-
 }

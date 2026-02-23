@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.config;
+/*package com.lugo.teams_fc.infrastructure.config;
 
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
@@ -52,4 +52,4 @@ public class AdminInitializer {
             }
         };
     }
-}
+}*/

@@ -11,4 +11,5 @@ public interface TeamRepository {
     Optional<Team> findById (Long id);
 
     List<Team> findByEncuentroId (Long matchId);
+    List<Team> findByLeagueId(Long leagueId);
 }

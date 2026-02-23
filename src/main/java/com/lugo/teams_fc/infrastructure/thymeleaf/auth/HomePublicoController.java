@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
-import com.lugo.teams_fc.application.dto.SeeCurrentMeetingDTO;
+import com.lugo.teams_fc.application.dto.DTOsTeamsFC.SeeCurrentMeetingDTO;
 import com.lugo.teams_fc.application.service.MatchService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,7 +18,7 @@ public class HomePublicoController {
         this.matchService = matchService;
     }
 
-    @GetMapping("/")
+    @GetMapping("/web/home")
     public String home(Model model) {
         try {
             SeeCurrentMeetingDTO encuentro = matchService.verEncuentroActual();
@@ -27,12 +27,10 @@ public class HomePublicoController {
                     : null;
             model.addAttribute("encuentro", encuentro);
             model.addAttribute("fotoCanchapath", fotoCanchapath);
-
-        } catch (ResponseStatusException e) {
+        } catch (Exception e) {
             model.addAttribute("encuentro", null);
             model.addAttribute("fotoCanchapath", null);
         }
         return "auth/home";
     }
-
 }
