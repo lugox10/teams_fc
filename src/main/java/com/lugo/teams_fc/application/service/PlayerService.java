@@ -44,4 +44,6 @@ public interface PlayerService {
 
 
     List<PlayerDTO> findTop20ByLeagueId(Long leagueId);
+
+    List<PlayerDTO> findByLeagueId(Long leagueId);
 }

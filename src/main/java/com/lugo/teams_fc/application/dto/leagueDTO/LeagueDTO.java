@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.application.dto.leagueDTO;
 
+import com.lugo.teams_fc.domain.model.LeagueVisibility;
 import lombok.Data;
 import java.time.LocalDateTime;
 
@@ -16,4 +17,5 @@ public class LeagueDTO {
     private LocalDateTime trialEndDate;
     private Integer maxPlayers;
     private Integer miembrosCount;
+    private LeagueVisibility visibility;
 }

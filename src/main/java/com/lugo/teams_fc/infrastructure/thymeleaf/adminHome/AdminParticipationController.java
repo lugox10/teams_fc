@@ -25,6 +25,12 @@ public class AdminParticipationController {
     public String confirmar(@RequestParam("userName") String userName,
                             @RequestParam("posicion") String posicion,
                             RedirectAttributes redirectAttributes) {
+
+        // ✅ SOLO AGREGAR ESTAS 3 LÍNEAS AL INICIO
+        if (!participationService.hayEncuentroActivo()) {
+            return "redirect:/web/adminHome/admin/crear-encuentro?sinEncuentro";
+        }
+
         try {
             participationService.adminConfirmarParticipacion(userName, posicion);
             redirectAttributes.addFlashAttribute("alertMessage", "✅ Jugador confirmado con éxito en la posición " + posicion);

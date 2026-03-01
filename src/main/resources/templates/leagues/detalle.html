@@ -2,68 +2,98 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout('Detalle de Liga - Teams FC', ~{::section})}">
 <body>
-<section th:fragment="section">
-    <div class="container mt-4">
-        <div class="row">
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h4><i class="bi bi-trophy"></i> [[${liga.name}]]</h4>
-                    </div>
-                    <div class="card-body text-center">
-                        <img th:if="${liga.logoPath}" th:src="@{${liga.logoPath}}"
-                             class="card-img-top" style="height: 150px; object-fit: cover;">
-                        <img th:unless="${liga.logoPath}" th:src="@{/images/canchaLiga.jpg}"
-                             class="card-img-top" style="height: 150px; object-fit: cover;">
-                        <div th:unless="${liga.logoPath}" class="bg-light p-5 mb-3">
-                            <i class="bi bi-image" style="font-size: 5rem;"></i>
-                        </div>
-                        <p><strong>Creada:</strong> [[${#temporals.format(liga.createdAt, 'dd/MM/yyyy')}]]</p>
-                        <p><strong>Plan:</strong>
-                            <span th:if="${liga.plan == 'FREE'}" class="badge bg-success">Gratuito</span>
-                            <span th:if="${liga.plan == 'PREMIUM'}" class="badge bg-warning">Premium</span>
-                        </p>
-                        <p><strong>Jugadores:</strong> [[${miembros.size()}]] / [[${liga.maxPlayers}]]</p>
 
-                        <a th:href="@{'/web/auth/registro?ligaId=' + ${liga.id}}" class="btn btn-success">
-                            <i class="bi bi-person-plus"></i> Registrarme en esta liga
-                        </a>
+<section th:fragment="section" class="league-detail-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
+                <!-- Tarjeta principal con clase fifa-card -->
+                <div class="card fifa-card border-0">
+                    <!-- Cabecera FIFA style -->
+                    <div class="card-header text-center">
+                        <h4 class="mb-0 fw-bold">
+                            <i class="bi bi-trophy-fill me-2"></i>[[${liga.name}]]
+                        </h4>
+                    </div>
+
+                    <!-- Cuerpo -->
+                    <div class="card-body p-4">
+                        <!-- Logo con efecto FIFA -->
+                        <div class="text-center mb-4">
+                            <div class="fifa-logo-wrapper">
+                                <img th:if="${liga.logoPath}" th:src="@{${liga.logoPath}}"
+                                     alt="Logo">
+                                <img th:unless="${liga.logoPath}" th:src="@{/images/canchaLiga.jpg}"
+                                     alt="Logo por defecto">
+                            </div>
+                        </div>
+
+                        <!-- Información en dos columnas (como stats de FIFA) -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <div class="fifa-stat-card text-center">
+                                    <i class="bi bi-calendar3"></i>
+                                    <span class="stat-label">Creada</span>
+                                    <span class="stat-value" th:text="${#temporals.format(liga.createdAt, 'dd/MM/yyyy')}"></span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="fifa-stat-card text-center">
+                                    <i class="bi bi-people-fill"></i>
+                                    <span class="stat-label">Miembros</span>
+                                    <span class="stat-value" th:text="${miembros.size()} + ' / ' + ${liga.maxPlayers}"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Badge del plan (FIFA style) -->
+                        <div class="text-center mb-4">
+                            <span th:if="${liga.plan == 'FREE'}" class="fifa-badge badge-free">
+                                <i class="bi bi-check-circle"></i>Plan Gratuito
+                            </span>
+                            <span th:if="${liga.plan == 'PREMIUM'}" class="fifa-badge badge-premium">
+                                <i class="bi bi-star-fill"></i>Plan Premium
+                            </span>
+                        </div>
+
+                        <hr class="fifa-divider">
+
+                        <!-- Botones de acción (FIFA style) -->
+                        <div class="d-grid gap-3">
+                            <!-- Botón principal de registro -->
+                            <a th:href="@{'/web/auth/registro?ligaId=' + ${liga.id}}"
+                               class="fifa-btn fifa-btn-primary">
+                                <i class="bi bi-person-plus-fill"></i>Registrarme en esta liga
+                            </a>
+
+                            <!-- Iniciar sesión (solo no autenticados) -->
+                            <div th:unless="${#authorization.expression('isAuthenticated()')}">
+                                <a th:href="@{/web/login}"
+                                   class="fifa-btn fifa-btn-outline w-100">
+                                    <i class="bi bi-box-arrow-in-right"></i>Iniciar sesión
+                                </a>
+                            </div>
+
+                            <!-- Home público -->
+                            <a th:href="@{'/web/home?ligaId=' + ${liga.id}}" class="fifa-btn fifa-btn-outline">
+                                <i class="bi bi-house-door"></i>Ir al home público
+                            </a>
+
+                            <!-- Volver a ligas -->
+                            <a th:href="@{/}"
+                               class="fifa-btn fifa-btn-outline">
+                                <i class="bi bi-arrow-left"></i>Volver a ligas
+                            </a>
+                        </div>
+
+                        <!-- Mensaje informativo -->
+                        <div class="text-center mt-4 small fifa-muted-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Al registrarte serás miembro de esta liga
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-8">
-                <div class="card">
-                    <div class="card-header bg-secondary text-white">
-                        <h5><i class="bi bi-people"></i> Miembros de la liga</h5>
-                    </div>
-                    <div class="card-body">
-                        <table class="table table-hover">
-                            <thead>
-                            <tr>
-                                <th>Usuario</th>
-                                <th>Nombre</th>
-                                <th>Rol</th>
-                                <th>Fecha de ingreso</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr th:each="m : ${miembros}">
-                                <td>[[${m.username}]]</td>
-                                <td>[[${m.fullName}]]</td>
-                                <td>
-                                    <span th:if="${m.role == 'ADMIN'}" class="badge bg-danger">Admin</span>
-                                    <span th:if="${m.role == 'MEMBER'}" class="badge bg-secondary">Miembro</span>
-                                </td>
-                                <td>[[${#temporals.format(m.joinedAt, 'dd/MM/yyyy')}]]</td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="mt-3">
-            <a th:href="@{/}" class="btn btn-secondary">Volver al inicio</a>
         </div>
     </div>
 </section>

@@ -102,5 +102,10 @@ public class JpaPlayerRepository implements PlayerRepository {
         return springDataRepo.findPlayersByLeagueId(leagueId, pageable);
     }
 
+    @Override
+    public List<Player> findAllByLeagueId(Long leagueId) {
+        return springDataRepo.findAllByLeagueId(leagueId);
+    }
+
 
 }

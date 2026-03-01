@@ -42,6 +42,7 @@ public class WebSecurityConfig {
                                 "/uploads/**"
                         ).permitAll()
 
+                        .requestMatchers("/web/league/api/**").permitAll()
                         // Rutas que requieren autenticación
                         .requestMatchers("/web/payments/**").authenticated()
 
@@ -53,8 +54,8 @@ public class WebSecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
-                        .loginPage("/web/login")
-                        .loginProcessingUrl("/login")
+                        .loginPage("/")
+                        .loginProcessingUrl("/")
                         .failureUrl("/web/login?error")
                         .successHandler(successHandler)
                         .permitAll()

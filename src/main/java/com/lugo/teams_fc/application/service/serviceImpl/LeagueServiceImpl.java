@@ -10,11 +10,7 @@ import com.lugo.teams_fc.application.mapper.UserLeagueMapper;
 import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
-import com.lugo.teams_fc.domain.model.League;
-import com.lugo.teams_fc.domain.model.LeaguePlan;
-import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.domain.model.UserLeague;
-import com.lugo.teams_fc.domain.model.UserLeagueId;
+import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.LeagueRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
@@ -78,17 +74,19 @@ public class LeagueServiceImpl implements LeagueService {
         league = leagueRepository.save(league);
 
         // Guardar logo
+        // Guardar logo (después de tener el ID de la liga)
         if (request.getLogo() != null && !request.getLogo().isEmpty()) {
             try {
+                // Usar el nuevo método que incluye leagueId
                 String logoPath = fileStorageService.guardarArchivo(
                         request.getLogo(),
-                        LEAGUE_LOGO_SUBFOLDER,
+                        league.getId(),          // leagueId
+                        "logo",                   // subcarpeta (podría ser "leagues" pero mejor "logo")
                         "logo_league_" + league.getId()
                 );
                 league.setLogoPath(logoPath);
                 league = leagueRepository.save(league);
             } catch (IOException e) {
-                // Si falla el logo, eliminamos la liga creada para evitar datos inconsistentes
                 leagueRepository.deleteById(league.getId());
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "Error al guardar el logo. Intenta nuevamente.", e);
@@ -170,7 +168,8 @@ public class LeagueServiceImpl implements LeagueService {
             }
             String logoPath = fileStorageService.guardarArchivo(
                     request.getLogo(),
-                    LEAGUE_LOGO_SUBFOLDER,
+                    league.getId(),               // leagueId
+                    "logo",
                     "logo_league_" + league.getId()
             );
             league.setLogoPath(logoPath);
@@ -242,16 +241,7 @@ public class LeagueServiceImpl implements LeagueService {
         // No necesario, se verifica en el momento de agregar.
     }
 
-    @Transactional(readOnly = true)
-    @Override
-    public List<LeagueDTO> getPublicLeagues() {
-        List<League> leagues = leagueRepository.findAll();
-        return leagues.stream().map(league -> {
-            LeagueDTO dto = leagueMapper.toDto(league);
-            dto.setMiembrosCount((int) userLeagueRepository.countByLeagueId(league.getId()));
-            return dto;
-        }).collect(Collectors.toList());
-    }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -266,5 +256,84 @@ public class LeagueServiceImpl implements LeagueService {
         League league = leagueRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
         return leagueMapper.toDto(league);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LeagueDTO> searchPublicLeagues(String query) {
+        List<League> leagues;
+        if (query == null || query.isBlank()) {
+            leagues = leagueRepository.findAllByVisibility(LeagueVisibility.PUBLIC);
+        } else {
+            leagues = leagueRepository.findByNameContainingIgnoreCaseAndVisibility(query, LeagueVisibility.PUBLIC);
+        }
+        return leagues.stream().map(league -> {
+            LeagueDTO dto = leagueMapper.toDto(league);
+            dto.setMiembrosCount((int) userLeagueRepository.countByLeagueId(league.getId()));
+            return dto;
+        }).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public LeagueDTO toggleVisibility(Long leagueId) {
+        League league = leagueRepository.findById(leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
+
+        // Verificar permisos: el usuario actual debe ser ADMIN de esta liga
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        if (!userLeagueRepository.existsByPlayerIdAndLeagueIdAndRole(currentPlayer.getId(), leagueId, "ADMIN")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para modificar esta liga.");
+        }
+
+        // Verificar que el plan sea PREMIUM (o que tenga el paquete de 120 jugadores)
+        if (!"PREMIUM".equals(league.getPlan().name())) { // Ajusta según tu lógica
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Solo las ligas PREMIUM pueden ser privadas.");
+        }
+
+        // Cambiar visibilidad
+        if (league.getVisibility() == LeagueVisibility.PUBLIC) {
+            league.setVisibility(LeagueVisibility.PRIVATE);
+        } else {
+            league.setVisibility(LeagueVisibility.PUBLIC);
+        }
+
+        league = leagueRepository.save(league);
+        return leagueMapper.toDto(league);
+    }
+
+    @Override
+    public List<League> findAllByVisibility(LeagueVisibility visibility) {
+        return leagueRepository.findAllByVisibility(visibility);
+    }
+
+    @Override
+    public List<LeagueDTO> getPublicLeagues() {
+        List<League> leagues = leagueRepository.findAllByVisibility(LeagueVisibility.PUBLIC); // Necesitas este método en el repo
+        return leagues.stream().map(league -> {
+            LeagueDTO dto = leagueMapper.toDto(league);
+            dto.setMiembrosCount((int) userLeagueRepository.countByLeagueId(league.getId()));
+            return dto;
+        }).collect(Collectors.toList());
+    }
+
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<LeagueDTO> searchLeagues(String query) {
+        List<League> leagues;
+        if (query == null || query.isBlank()) {
+            leagues = leagueRepository.findAll();
+        } else {
+            leagues = leagueRepository.findByNameContainingIgnoreCase(query);
+        }
+        return leagues.stream()
+                .map(league -> {
+                    LeagueDTO dto = leagueMapper.toDto(league);
+                    System.out.println("Liga: " + dto.getName() + ", visibility: " + dto.getVisibility());
+                    dto.setMiembrosCount((int) userLeagueRepository.countByLeagueId(dto.getId()));
+                    return dto;
+                })
+                .collect(Collectors.toList());
     }
 }

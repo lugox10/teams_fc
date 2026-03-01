@@ -49,7 +49,7 @@ public interface MatchService {
     @Transactional(readOnly = true)
     List<MatchResumenDTO> obtenerEncuentrosEntreFechasConParticipaciones(LocalDate desde, LocalDate hasta);
 
-
+    Optional<SeeCurrentMeetingDTO> verEncuentroActualPorLiga(Long ligaId);
 
 
 }

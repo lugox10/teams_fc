@@ -2,6 +2,7 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJP
 
 import com.lugo.teams_fc.domain.model.League;
 
+import com.lugo.teams_fc.domain.model.LeagueVisibility;
 import com.lugo.teams_fc.domain.repositories.LeagueRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataLeagueRepository;
 import org.springframework.stereotype.Repository;
@@ -45,5 +46,24 @@ public class JpaLeagueRepository implements LeagueRepository {
     @Override
     public boolean existsByName(String name) {
         return springDataRepo.existsByName(name);
+    }
+
+    @Override
+    public List<League> findByNameContainingIgnoreCase(String name) {
+        return springDataRepo.findByNameContainingIgnoreCase(name);
+    }
+
+    @Override
+    public List<League> findAllByVisibility(LeagueVisibility leagueVisibility) {
+        return springDataRepo.findAll().stream()
+                .filter(league -> league.getVisibility() == leagueVisibility)
+                .toList();
+    }
+
+    @Override
+    public List<League> findByNameContainingIgnoreCaseAndVisibility(String query, LeagueVisibility leagueVisibility) {
+        return springDataRepo.findByNameContainingIgnoreCase(query).stream()
+                .filter(league -> league.getVisibility() == leagueVisibility)
+                .toList();
     }
 }

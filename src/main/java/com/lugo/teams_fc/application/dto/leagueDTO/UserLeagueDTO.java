@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UserLeagueDTO {
     private Long playerId;
+   // private String email;
     private String username;
     private String fullName;
     private String role;

@@ -317,6 +317,11 @@ public class AdminPanelController {
 
         model.addAttribute("todosJugadores", playerService.findAll());
 
+
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        List<PlayerDTO> jugadoresDeLaLiga = playerService.findByLeagueId(leagueId);
+        model.addAttribute("jugadores", jugadoresDeLaLiga);
+
         return "admin/adminPanel";
     }
 
@@ -409,7 +414,7 @@ public class AdminPanelController {
                                  BindingResult result,
                                  Model model,
                                  RedirectAttributes redirectAttrs) {
-        // ---- Validaciones de campos básicos ----
+        // ---- Validaciones de campos básicos (sin cambios) ----
         if (result.hasErrors()) {
             model.addAttribute("alertMessage", "⚠️ Revisá los campos del formulario.");
             model.addAttribute("alertType", "danger");
@@ -497,24 +502,28 @@ public class AdminPanelController {
             ex.printStackTrace();
         }
 
-        // Subida de foto (opcional)
+        // ==================== NUEVO: SUBIDA DE FOTO CON LEAGUE ID Y CAPTURA GENERAL ====================
         MultipartFile file = dto.getFotoCancha();
         if (file != null && !file.isEmpty()) {
             try {
-                String ruta = fileStorageService.guardarArchivo(
-                        file, "canchas", "cancha_" + dto.getJornada().replaceAll("\\s+", "_"));
+                // Obtener leagueId de la liga activa
+                Long leagueId = activeLeagueService.getCurrentLeagueId();
+                // Usar el nuevo método que incluye leagueId en la ruta
+                String ruta = fileStorageService.guardarArchivo(file, leagueId, "canchas",
+                        "cancha_" + dto.getJornada().replaceAll("\\s+", "_"));
                 dto.setRutaFotoCancha(ruta);
-            } catch (IOException e) {
+            } catch (Exception e) { // Captura IOException, IllegalArgumentException, etc.
                 e.printStackTrace();
-                model.addAttribute("alertMessage", "❌ Error subiendo la foto de la cancha.");
+                model.addAttribute("alertMessage", "❌ Error subiendo la foto de la cancha: " + e.getMessage());
                 model.addAttribute("alertType", "danger");
                 model.addAttribute("showToast", true);
                 model.addAttribute("todosJugadores", playerService.findAll());
                 return "admin/form-crear-encuentro";
             }
         }
+        // =====================================================================================
 
-        // ✅ VALIDACIÓN DE NOTIFICACIONES (sin campo notificar)
+        // Validación de notificaciones
         if (!dto.isNotificarATodos() && (dto.getJugadoresSeleccionados() == null || dto.getJugadoresSeleccionados().isEmpty())) {
             model.addAttribute("alertMessage", "⚠️ Has elegido enviar a jugadores específicos, pero no seleccionaste ninguno.");
             model.addAttribute("alertType", "danger");
@@ -526,7 +535,7 @@ public class AdminPanelController {
         try {
             Match creado = matchService.crearEncuentro(dto);
 
-            // ✅ ENVÍO DE NOTIFICACIONES
+            // Envío de notificaciones
             if (dto.isNotificarATodos() || (dto.getJugadoresSeleccionados() != null && !dto.getJugadoresSeleccionados().isEmpty())) {
                 List<Long> seleccionados = dto.isNotificarATodos() ? List.of() : dto.getJugadoresSeleccionados();
                 notificacionService.enviarInvitacionNuevoEncuentro(creado, dto.isNotificarATodos(), seleccionados);
@@ -551,8 +560,6 @@ public class AdminPanelController {
             return "admin/form-crear-encuentro";
         }
     }
-
-
 
 
     @GetMapping("/editar-encuentro")
@@ -667,15 +674,13 @@ public class AdminPanelController {
         MultipartFile file = matchDTO.getFotoCancha();
         if (file != null && !file.isEmpty()) {
             try {
-                String ruta = fileStorageService.guardarArchivo(
-                        file,
-                        "canchas",
-                        "cancha_" + matchDTO.getJornada().replaceAll("\\s+", "_")
-                );
+                Long leagueId = activeLeagueService.getCurrentLeagueId();
+                String ruta = fileStorageService.guardarArchivo(file, leagueId, "canchas",
+                        "cancha_" + matchDTO.getJornada().replaceAll("\\s+", "_"));
                 matchDTO.setRutaFotoCancha(ruta);
-            } catch (IOException e) {
+            } catch (Exception e) {
                 e.printStackTrace();
-                model.addAttribute("alertMessage", "❌ No se pudo subir la imagen.");
+                model.addAttribute("alertMessage", "❌ No se pudo subir la imagen: " + e.getMessage());
                 model.addAttribute("alertType", "danger");
                 model.addAttribute("showToast", true);
                 model.addAttribute("todosJugadores", playerService.findAll());

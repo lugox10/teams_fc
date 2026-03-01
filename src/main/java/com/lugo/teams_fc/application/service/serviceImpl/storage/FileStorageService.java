@@ -42,55 +42,55 @@ public class FileStorageService {
     /**
      * Guarda un archivo multipart en la subcarpeta indicada y retorna la ruta relativa (subcarpeta/nombre).
      */
-    public String guardarArchivo(MultipartFile file, String subcarpeta, String nombreDeseado) throws IOException {
+    /**
+     * Guarda un archivo asociado a una liga específica.
+     * Si leagueId es null, se guarda en la carpeta global (uploads/subcarpeta/).
+     */
+    public String guardarArchivo(MultipartFile file, Long leagueId, String subcarpeta, String nombreDeseado) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("El archivo está vacío");
         }
-
         if (file.getSize() > DEFAULT_MAX_BYTES) {
             throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido (" + DEFAULT_MAX_BYTES + " bytes)");
         }
 
         String original = Optional.ofNullable(file.getOriginalFilename()).orElse("file");
         String extension = original.contains(".") ? original.substring(original.lastIndexOf(".")) : ".jpg";
-
-        // sanitize extension simple
         String extLower = extension.toLowerCase();
         if (!extLower.matches("\\.(jpg|jpeg|png|webp|gif|pdf)")) {
             log.warn("Extensión no estándar {}, forzando .jpg", extension);
             extLower = ".jpg";
         }
 
-        // Nombre final con UUID para evitar colisión
         String nombreFinal = nombreDeseado + "_" + UUID.randomUUID().toString() + extLower;
 
-        Path destinoDir = Paths.get(baseDir, subcarpeta).toAbsolutePath().normalize();
-        log.debug("FileStorageService: creando carpeta en: {}", destinoDir);
-        Files.createDirectories(destinoDir);
-
-        Path destinoFinal = destinoDir.resolve(nombreFinal);
-
-        // Copy de forma segura
-        try {
-            Files.copy(file.getInputStream(), destinoFinal, StandardCopyOption.REPLACE_EXISTING);
-            log.info("Archivo guardado correctamente: {}", destinoFinal);
-
-            // Verificar que el archivo se guardó correctamente
-            if (Files.exists(destinoFinal) && Files.size(destinoFinal) > 0) {
-                log.debug("Archivo verificado: {} bytes", Files.size(destinoFinal));
-            } else {
-                log.warn("Archivo guardado pero no se pudo verificar: {}", destinoFinal);
-            }
-
-        } catch (IOException e) {
-            log.error("Error guardando archivo en {}: {}", destinoFinal, e.getMessage());
-            throw new IOException("No se pudo guardar el archivo: " + e.getMessage(), e);
+        Path destinoDir;
+        String rutaRelativa;
+        if (leagueId == null) {
+            // Archivo global: se guarda en baseDir/subcarpeta/
+            destinoDir = Paths.get(baseDir, subcarpeta).toAbsolutePath().normalize();
+            rutaRelativa = subcarpeta + "/" + nombreFinal;
+        } else {
+            // Archivo de liga: se guarda en baseDir/ligas/{leagueId}/{subcarpeta}/
+            destinoDir = Paths.get(baseDir, "ligas", String.valueOf(leagueId), subcarpeta).toAbsolutePath().normalize();
+            rutaRelativa = "ligas/" + leagueId + "/" + subcarpeta + "/" + nombreFinal;
         }
 
-        // Devolvemos ruta relativa para almacenar en DB (sin baseDir)
-        return subcarpeta + "/" + nombreFinal;
+        Files.createDirectories(destinoDir);
+        Path destinoFinal = destinoDir.resolve(nombreFinal);
+        Files.copy(file.getInputStream(), destinoFinal, StandardCopyOption.REPLACE_EXISTING);
+        log.info("Archivo guardado correctamente: {}", destinoFinal);
+
+        return rutaRelativa;
     }
 
+    /**
+     * Método de compatibilidad para archivos globales (sin liga).
+     * Delega en el método principal con leagueId = null.
+     */
+    public String guardarArchivo(MultipartFile file, String subcarpeta, String nombreDeseado) throws IOException {
+        return guardarArchivo(file, null, subcarpeta, nombreDeseado);
+    }
     /**
      * Borra un archivo relativo (subpath dentro de baseDir). Devuelve true si existía y se borró.
      */

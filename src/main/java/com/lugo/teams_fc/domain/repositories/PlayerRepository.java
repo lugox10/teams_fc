@@ -40,4 +40,5 @@ public interface PlayerRepository {
     List<Player> findPlayersByLeagueId(Long leagueId, Pageable pageable);
 
 
+    List<Player> findAllByLeagueId(Long leagueId);
 }

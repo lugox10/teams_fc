@@ -104,6 +104,87 @@ public class MatchServiceImpl implements MatchService {
                 .build();
     }
 
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SeeCurrentMeetingDTO> verEncuentroActualPorLiga(Long ligaId) {
+        if (ligaId == null) {
+            System.out.println("❌ verEncuentroActualPorLiga: ligaId es null");
+            return Optional.empty();
+        }
+
+        System.out.println("🔍 verEncuentroActualPorLiga: Buscando encuentro ACTUAL para ligaId = " + ligaId);
+
+        // Buscar el encuentro actual en la liga especificada
+        Optional<Match> matchOpt = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, ligaId);
+
+        if (matchOpt.isEmpty()) {
+            System.out.println("❌ verEncuentroActualPorLiga: No se encontró encuentro ACTUAL para ligaId = " + ligaId);
+            return Optional.empty();
+        }
+
+        Match match = matchOpt.get();
+        System.out.println("✅ verEncuentroActualPorLiga: Encuentro encontrado ID = " + match.getId());
+        System.out.println("   fotoCancha = " + match.getFotoCancha());
+
+        try {
+            // Obtener participaciones confirmadas del encuentro
+            List<ParticipationPlayer> confirmados = participationRepo
+                    .findByEncuentroIdAndCanceladaFalse(match.getId())
+                    .stream()
+                    .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                    .toList();
+            System.out.println("   Participaciones confirmadas: " + confirmados.size());
+
+            // Agrupar jugadores por equipo
+            Map<Long, List<ParticipationPlayerDTO>> jugadoresPorEquipo = confirmados.stream()
+                    .collect(Collectors.groupingBy(
+                            pp -> pp.getEquipo() != null ? pp.getEquipo().getId() : -1L,
+                            Collectors.mapping(ParticipationPlayerMapper::toDTO, Collectors.toList())
+                    ));
+
+            // Construir lista de equipos con sus jugadores
+            List<TeamDTO> equipos = new ArrayList<>();
+            if (match.getEquipoA() != null) {
+                TeamDTO equipoA = teamMapper.toDTO(
+                        match.getEquipoA(),
+                        jugadoresPorEquipo.getOrDefault(match.getEquipoA().getId(), List.of())
+                );
+                equipos.add(equipoA);
+                System.out.println("   Equipo A ID: " + match.getEquipoA().getId() + ", jugadores: " + equipoA.getJugadores().size());
+            }
+            if (match.getEquipoB() != null) {
+                TeamDTO equipoB = teamMapper.toDTO(
+                        match.getEquipoB(),
+                        jugadoresPorEquipo.getOrDefault(match.getEquipoB().getId(), List.of())
+                );
+                equipos.add(equipoB);
+                System.out.println("   Equipo B ID: " + match.getEquipoB().getId() + ", jugadores: " + equipoB.getJugadores().size());
+            }
+
+            // Construir y retornar el DTO
+            SeeCurrentMeetingDTO dto = SeeCurrentMeetingDTO.builder()
+                    .id(match.getId())
+                    .fecha(match.getFecha())
+                    .jornada(match.getJornada())
+                    .ubicacion(match.getUbicacion())
+                    .horaInicio(match.getHoraInicio())
+                    .duracion(match.getDuracion())
+                    .tipoDeCancha(match.getTipoDeCancha())
+                    .fotoCancha(match.getFotoCancha())
+                    .observaciones(match.getObservaciones())
+                    .equipos(equipos)
+                    .build();
+
+            System.out.println("✅ verEncuentroActualPorLiga: DTO construido exitosamente para encuentro ID = " + match.getId());
+            return Optional.of(dto);
+
+        } catch (Exception e) {
+            System.err.println("❌ verEncuentroActualPorLiga: Error al construir el DTO para encuentro ID = " + match.getId());
+            e.printStackTrace();
+            return Optional.empty();
+        }
+    }
     @Override
     public Optional<Match> verEncuentroSegunCrud() {
         Long leagueId = activeLeagueService.getCurrentLeagueId();

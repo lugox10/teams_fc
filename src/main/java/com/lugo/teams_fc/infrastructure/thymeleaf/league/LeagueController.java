@@ -16,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
@@ -108,4 +109,41 @@ public class LeagueController {
         }
         return "redirect:/web/league/mi-liga";
     }
+
+
+
+    @GetMapping("/web/login")
+    public String loginForm(@RequestParam(required = false) Long ligaId, Model model) {
+        model.addAttribute("ligaId", ligaId);
+        return "auth/login";
+    }
+
+
+    @PostMapping("/{id}/toggle-visibility")
+    public String toggleVisibility(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            leagueService.toggleVisibility(id);
+            redirectAttributes.addFlashAttribute("alertMessage", "Visibilidad de la liga actualizada.");
+            redirectAttributes.addFlashAttribute("alertType", "success");
+        } catch (ResponseStatusException e) {
+            redirectAttributes.addFlashAttribute("alertMessage", "Error: " + e.getReason());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+        }
+        return "redirect:/web/league/mi-liga"; // O a donde quieras redirigir
+    }
+
+    @GetMapping("/")
+    public String home(@RequestParam(required = false) String buscar, Model model) {
+        List<LeagueDTO> ligas = leagueService.searchLeagues(buscar); // ahora devuelve todas
+        model.addAttribute("ligas", ligas);
+        return "inicio-fifa";
+    }
+
+    @GetMapping("/api/search")
+    @ResponseBody
+    public List<LeagueDTO> buscarLigasApi(@RequestParam("term") String term) {
+        return leagueService.searchLeagues(term);
+    }
+
+
 }

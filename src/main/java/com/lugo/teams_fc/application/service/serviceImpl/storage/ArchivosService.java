@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.application.service.serviceImpl.storage;
 
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -8,17 +9,20 @@ public class ArchivosService {
 
     private final FileStorageService fileStorageService;
     private final FileCleanupService fileCleanupService;
+    private final ActiveLeagueService activeLeagueService;
 
-    public ArchivosService(FileStorageService fileStorageService, FileCleanupService fileCleanupService) {
+    public ArchivosService(FileStorageService fileStorageService, FileCleanupService fileCleanupService, ActiveLeagueService activeLeagueService) {
         this.fileStorageService = fileStorageService;
         this.fileCleanupService = fileCleanupService;
+        this.activeLeagueService = activeLeagueService;
     }
 
     /**
-     * Método coordinado para subir un archivo
+     * Método coordinado para subir un archivo (ahora usa el leagueId de la liga activa)
      */
     public String subirArchivo(MultipartFile file, String subcarpeta, String nombreDeseado) throws Exception {
-        return fileStorageService.guardarArchivo(file, subcarpeta, nombreDeseado);
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return fileStorageService.guardarArchivo(file, leagueId, subcarpeta, nombreDeseado);
     }
 
     /**

@@ -1,0 +1,306 @@
+/* ==============================================
+   home-fifa.css – Estilo FIFA glass para inicio
+   Versión final con bordes completos y badges visibles
+   ============================================== */
+
+/* ---------- FONDO DE PÁGINA ---------- */
+.home-page-section {
+    min-height: 100vh;
+    background-image: url('/teams-fc/images/cancha3.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 2rem 0;
+}
+
+.home-page-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 1;
+}
+
+.home-page-section .container {
+    position: relative;
+    z-index: 2;
+}
+
+/* ---------- TÍTULO ---------- */
+.home-page-section .section-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: white;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    letter-spacing: 2px;
+    position: relative;
+    padding-bottom: 1rem;
+}
+
+.home-page-section .section-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 3px;
+    background: #ffd700;
+    border-radius: 3px;
+}
+
+/* ---------- TARJETA BASE (borde completo) ---------- */
+.home-card {
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    border: 2px solid #ffd700; /* Borde dorado completo */
+    border-radius: 24px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+    color: white;
+    overflow: hidden;
+}
+
+.home-card:hover {
+    border-color: #ffd700;
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.6);
+    transform: translateY(-6px);
+}
+
+/* ---------- CONTENEDOR DEL LOGO (con borde inferior interno) ---------- */
+.home-card-img-wrapper {
+    height: 180px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.3);
+    border-bottom: 2px solid #ffd700; /* Línea divisoria interna */
+    padding: 0.5rem;
+}
+
+/* Imagen del logo */
+.home-card-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain; /* Ajusta la imagen sin recortar */
+    border-radius: 12px;
+    transition: transform 0.3s ease;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+}
+
+.home-card:hover .home-card-img {
+    transform: scale(1.08);
+}
+
+/* ---------- PLACEHOLDER (CUANDO NO HAY LOGO) ---------- */
+.home-card-img-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 215, 0, 0.3);
+    color: #ffd700;
+    font-size: 4rem;
+    transition: all 0.3s ease;
+}
+
+.home-card:hover .home-card-img-placeholder {
+    background: rgba(255, 215, 0, 0.4);
+    transform: scale(1.05);
+}
+
+/* ---------- CUERPO DE LA TARJETA ---------- */
+.home-card .card-body {
+    padding: 1.5rem;
+    color: white;
+}
+
+.home-card .card-title {
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: white;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+}
+
+.home-card .card-text {
+    margin-bottom: 1.2rem;
+}
+
+/* ---------- BADGE (MIEMBROS) ---------- */
+.home-card .fifa-badge {
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    border: 1px solid #ffd700;
+    color: white;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: inline-block;
+}
+
+/* ---------- BADGE DE VISIBILIDAD (pública/privada) ---------- */
+.badge.bg-success {
+    background: rgba(40, 167, 69, 0.3) !important;
+    border: 1px solid #28a745 !important;
+    color: white !important;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+}
+
+.badge.bg-warning {
+    background: rgba(255, 193, 7, 0.3) !important;
+    border: 1px solid #ffc107 !important;
+    color: white !important;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+}
+
+/* ---------- TARJETA DE CREAR LIGA ---------- */
+.create-card {
+    background: rgba(0, 0, 0, 0.6) !important;
+    border: 2px dashed #ffd700 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: auto;
+}
+
+.create-card:hover {
+    border: 2px solid #ffd700 !important;
+    background: rgba(255, 215, 0, 0.15) !important;
+}
+
+.create-icon {
+    font-size: 4rem;
+    color: #ffd700;
+    margin-bottom: 1rem;
+    transition: transform 0.3s;
+}
+
+.create-card:hover .create-icon {
+    transform: scale(1.1);
+}
+
+.create-card .card-title {
+    font-size: 1.6rem;
+    color: white;
+}
+
+.create-card .text-muted-custom {
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+
+/* ---------- BOTONES ---------- */
+.fifa-btn {
+    display: inline-block;
+    padding: 0.7rem 1.2rem;
+    border-radius: 50px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.85rem;
+    transition: all 0.3s ease;
+    text-align: center;
+    text-decoration: none;
+    border: 2px solid #ffd700;
+    cursor: pointer;
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(5px);
+    color: white;
+}
+
+.fifa-btn-primary {
+    background: rgba(255, 215, 0, 0.3);
+    border-color: #ffd700;
+}
+
+.fifa-btn-primary:hover {
+    background: rgba(255, 215, 0, 0.5);
+    transform: translateY(-3px);
+    box-shadow: 0 15px 25px rgba(255, 215, 0, 0.3);
+    color: white;
+}
+
+.fifa-btn-outline {
+    background: transparent;
+    border: 2px solid rgba(255, 215, 0, 0.7);
+}
+
+.fifa-btn-outline:hover {
+    background: rgba(255, 215, 0, 0.2);
+    border-color: white;
+    transform: translateY(-2px);
+    color: white;
+}
+
+/* ---------- ANULAR ESTILOS DE FIFA-CARD (solo para otros contextos) ---------- */
+.fifa-card:not(.home-card) {
+    background: none !important;
+    backdrop-filter: none !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* ---------- TARJETA DE CREAR LIGA COMPACTA ---------- */
+.create-card-small .card-body {
+    padding: 0.75rem !important;
+}
+
+.create-card-small .create-icon {
+    font-size: 2rem !important;
+    margin-bottom: 0.25rem !important;
+}
+
+.create-card-small .card-title {
+    font-size: 1rem !important;
+    margin-bottom: 0.25rem !important;
+}
+
+.create-card-small .card-text {
+    font-size: 0.75rem !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.create-card-small .fifa-btn {
+    padding: 0.25rem 0.75rem !important;
+    font-size: 0.75rem !important;
+}
+
+/* ---------- RESALTADO PARA BÚSQUEDA ---------- */
+.highlight-card {
+    border: 4px solid #ffd700 !important;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.8) !important;
+    transition: all 0.3s ease;
+    transform: scale(1.02);
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 768px) {
+    .home-page-section .section-title {
+        font-size: 2rem;
+    }
+    .home-card .card-title {
+        font-size: 1.2rem;
+    }
+    .create-icon {
+        font-size: 3rem;
+    }
+    .home-card-img-wrapper {
+        height: 140px;
+    }
+}

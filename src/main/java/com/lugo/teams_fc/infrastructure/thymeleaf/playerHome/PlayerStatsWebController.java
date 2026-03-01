@@ -233,7 +233,7 @@ public class PlayerStatsWebController {
         model.addAttribute("posicionesDisponibles", posicionesDisponibles);
         model.addAttribute("participacion", new ParticipationConfirmationDTO());
         model.addAttribute("nombreJornada", estadoParticipacion != null ? estadoParticipacion.getJornada() : null);
-
+        model.addAttribute("hayEncuentroActivo", participationService.hayEncuentroActivo());
         return "player/player-stats";
     }
 }

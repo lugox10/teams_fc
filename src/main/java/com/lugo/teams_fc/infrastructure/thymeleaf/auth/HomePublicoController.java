@@ -6,7 +6,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 @RequestMapping("/")
@@ -19,18 +19,32 @@ public class HomePublicoController {
     }
 
     @GetMapping("/web/home")
-    public String home(Model model) {
+    public String home(@RequestParam(required = false) Long ligaId, Model model) {
         try {
-            SeeCurrentMeetingDTO encuentro = matchService.verEncuentroActual();
-            String fotoCanchapath = (encuentro.getFotoCancha() != null)
-                    ? "/uploads/" + encuentro.getFotoCancha()
-                    : null;
+            SeeCurrentMeetingDTO encuentro = null;
+            String fotoCanchapath = null;
+
+            if (ligaId != null) {
+                encuentro = matchService.verEncuentroActualPorLiga(ligaId)
+                        .orElse(null);
+            } else {
+                // Fallback al método original (liga activa por defecto)
+                encuentro = matchService.verEncuentroActual();
+            }
+
+            if (encuentro != null) {
+                fotoCanchapath = (encuentro.getFotoCancha() != null)
+                        ? "/uploads/" + encuentro.getFotoCancha()
+                        : null;
+            }
+
             model.addAttribute("encuentro", encuentro);
             model.addAttribute("fotoCanchapath", fotoCanchapath);
         } catch (Exception e) {
             model.addAttribute("encuentro", null);
             model.addAttribute("fotoCanchapath", null);
         }
+
         return "auth/home";
     }
 }

@@ -89,7 +89,7 @@ public class PaymentProofServiceImpl implements PaymentProofService {
         String nombreDeseado = "proof_match_" + matchId + "_player_" + playerId;
         final String rutaGuardada;
         try {
-            rutaGuardada = fileStorageService.guardarArchivo(file, "payments", nombreDeseado);
+            rutaGuardada = fileStorageService.guardarArchivo(file, leagueId, "payments", nombreDeseado);
         } catch (IOException e) {
             log.error("Error guardando nuevo comprobante para {}@match{}: {}", username, matchId, e.getMessage());
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,

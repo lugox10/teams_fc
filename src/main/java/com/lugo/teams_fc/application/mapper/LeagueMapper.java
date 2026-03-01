@@ -10,6 +10,7 @@ public interface LeagueMapper {
 
     @Mapping(source = "createdBy.id", target = "createdById")
     @Mapping(source = "createdBy.userName", target = "createdByUsername")
+    @Mapping(source = "visibility", target = "visibility")
     LeagueDTO toDto(League league);
 
     // Si necesitas convertir de request a entidad, puedes agregar:

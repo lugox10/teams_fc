@@ -24,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -290,18 +291,21 @@ public class PlayerServiceImpl implements PlayerService {
                 .build();
 
         league = leagueRepository.save(league);
-
-        // 5. Guardar logo de la liga si se proporcionó
+// 5. Guardar logo de la liga si se proporcionó
         if (dto.getLogoLiga() != null && !dto.getLogoLiga().isEmpty()) {
-            String logoPath = fileStorageService.guardarArchivo(
-                    dto.getLogoLiga(),
-                    "leagues",
-                    "logo_league_" + league.getId()
-            );
-            league.setLogoPath("/uploads/" + logoPath);
-            league = leagueRepository.save(league);
+            try {
+                String logoPath = fileStorageService.guardarArchivo(
+                        dto.getLogoLiga(),
+                        league.getId(),           // leagueId (ya disponible)
+                        "leagues",                 // subcarpeta
+                        "logo_league_" + league.getId()
+                );
+                league.setLogoPath(logoPath);      // Guardar ruta relativa (sin "/uploads/")
+                league = leagueRepository.save(league);
+            } catch (IOException e) {
+                throw new RuntimeException("Error al guardar el logo de la liga", e);
+            }
         }
-
         // 6. Asignar leagueId al admin
         admin.setLeagueId(league.getId());
         admin = playerRepository.save(admin);
@@ -382,7 +386,19 @@ public class PlayerServiceImpl implements PlayerService {
         List<Player> players = playerRepository.findPlayersByLeagueId(leagueId, topTwenty);
         return players.stream().map(PlayerMapper::toDTO).collect(Collectors.toList());
     }
-    // ======================== PERFIL Y FOTO ========================
+
+    @Override
+    public List<PlayerDTO> findByLeagueId(Long leagueId) {
+        if (leagueId == null) {
+            return Collections.emptyList();
+        }
+        // Usa el repositorio con JOIN a user_leagues
+        List<Player> players = playerRepository.findAllByLeagueId(leagueId);
+        return players.stream()
+                .map(PlayerMapper::toDTO)  // Llamada estática, no inyectada
+                .collect(Collectors.toList());
+    }
+
 
     @Override
     @Transactional
@@ -395,7 +411,14 @@ public class PlayerServiceImpl implements PlayerService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes cambiar la foto de otro usuario.");
         }
 
-        String rutaRelativa = fileStorageService.guardarArchivo(archivo, "players", username + "_foto");
+        // Obtener el leagueId del jugador (debe estar asociado a una liga)
+        Long leagueId = jugador.getLeagueId();
+        if (leagueId == null) {
+            // Fallback: usar la liga activa del usuario actual (puede ser la misma)
+            leagueId = activeLeagueService.getCurrentLeagueId();
+        }
+
+        String rutaRelativa = fileStorageService.guardarArchivo(archivo, leagueId, "players", username + "_foto");
         String rutaCompleta = "/uploads/" + rutaRelativa;
         jugador.setPhoto(rutaCompleta);
         playerRepository.save(jugador);
@@ -444,17 +467,27 @@ public class PlayerServiceImpl implements PlayerService {
         if (dto.getNuevaPassword() != null && !dto.getNuevaPassword().isBlank()) {
             data.setPassword(passwordEncoder.encode(dto.getNuevaPassword()));
         }
-
         if (nuevaFoto != null && !nuevaFoto.isEmpty()) {
             try {
-                String rutaRelativa = fileStorageService.guardarArchivo(nuevaFoto, "players", username + "_foto");
-                player.setPhoto("/uploads/" + rutaRelativa);
+                // Obtén el leagueId del jugador (si tiene liga) o de la liga activa
+                Long leagueId = player.getLeagueId();
+                if (leagueId == null) {
+                    // Si el jugador no tiene liga, puedes usar un valor por defecto o lanzar error
+                    leagueId = activeLeagueService.getCurrentLeagueId();
+                }
+                String rutaRelativa = fileStorageService.guardarArchivo(
+                        nuevaFoto,
+                        leagueId,
+                        "players",
+                        username + "_foto"
+                );
+                player.setPhoto(rutaRelativa); // Guardamos solo la ruta relativa (sin "/uploads/")
             } catch (IOException e) {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "Error al guardar la nueva foto", e);
             }
         } else {
-            player.setPhoto(dto.getPhoto());
+            player.setPhoto(dto.getPhoto()); // dto.getPhoto() también debe ser una ruta relativa
         }
 
         playerRepository.save(player);

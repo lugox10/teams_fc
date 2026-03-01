@@ -3,12 +3,11 @@
       th:replace="~{layout :: layout(~{'Estadísticas'}, ~{::section})}">
 <head>
     <link rel="stylesheet" th:href="@{/css/player-home.css}">
-    <link rel="stylesheet" th:href="@{/css/fifa-stats.css}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
-<section th:fragment="section">
+<section th:fragment="section" class="stats-page-section">
     <div class="container my-5">
 
         <!-- ===================== TÍTULO ===================== -->
@@ -78,7 +77,6 @@
                         </ul>
                     </div>
 
-                    <!-- Bloque QR -->
                     <!-- Bloque QR -->
                     <div class="text-center mt-3">
                         <button id="toggleQrBtn" class="btn btn-sm btn-outline-secondary mb-2">
@@ -190,34 +188,41 @@
                 </div>
 
                 <!-- ADMIN CONTROLS -->
-                <div th:if="${#authorization.expression('hasRole(''ADMIN'')')}" class="stats-card">
-                    <div class="card-body">
-                        <h5 class="fw-bold mb-3 section-title">🎮 Controles de Administrador</h5>
+                <div th:if="${#authorization.expression('hasRole(''ADMIN'')')}">
+                    <div th:if="${participationService != null and participationService.hayEncuentroActivo()}" class="stats-card">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3 section-title">🎮 Controles de Administrador</h5>
 
-                        <form th:action="@{/web/admin/participacion/confirmar}" method="post"
-                              th:if="${ (participationPlayer != null and !participationPlayer.asistenciaConfirmada)
-                                    or (participationPlayer == null and (estadoParticipacion == null or !estadoParticipacion.confirmado)) }"
-                              class="mb-3">
-                            <input type="hidden" name="userName" th:value="${player.userName}"/>
-                            <div class="mb-2">
-                                <label class="form-label">Seleccionar posición:</label>
-                                <select name="posicion" class="form-select">
-                                    <option th:each="pos : ${posicionesDisponibles}"
-                                            th:value="${pos.posicion}"
-                                            th:text="${pos.posicion + ' (' + (pos.total - pos.ocupados) + ' libres)'}"
-                                            th:disabled="${pos.ocupados >= pos.total}">
-                                    </option>
-                                </select>
-                            </div>
-                            <button type="submit" class="btn btn-success w-100 fw-bold">✅ Confirmar Participación</button>
-                        </form>
+                            <form th:action="@{/web/admin/participacion/confirmar}" method="post"
+                                  th:if="${ (participationPlayer != null and !participationPlayer.asistenciaConfirmada)
+                        or (participationPlayer == null and (estadoParticipacion == null or !estadoParticipacion.confirmado)) }"
+                                  class="mb-3">
+                                <input type="hidden" name="userName" th:value="${player.userName}"/>
+                                <div class="mb-2">
+                                    <label class="form-label">Seleccionar posición:</label>
+                                    <select name="posicion" class="form-select">
+                                        <option th:each="pos : ${posicionesDisponibles}"
+                                                th:value="${pos.posicion}"
+                                                th:text="${pos.posicion + ' (' + (pos.total - pos.ocupados) + ' libres)'}"
+                                                th:disabled="${pos.ocupados >= pos.total}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100 fw-bold">✅ Confirmar Participación</button>
+                            </form>
 
-                        <form th:action="@{/web/admin/participacion/cancelar}" method="post"
-                              th:if="${ (participationPlayer != null and participationPlayer.asistenciaConfirmada and !participationPlayer.cancelada)
-                                     or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado and !estadoParticipacion.cancelada) }">
-                            <input type="hidden" name="userName" th:value="${player.userName}"/>
-                            <button type="submit" class="btn btn-outline-danger w-100">❌ Cancelar Participación</button>
-                        </form>
+                            <form th:action="@{/web/admin/participacion/cancelar}" method="post"
+                                  th:if="${ (participationPlayer != null and participationPlayer.asistenciaConfirmada and !participationPlayer.cancelada)
+                         or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado and !estadoParticipacion.cancelada) }">
+                                <input type="hidden" name="userName" th:value="${player.userName}"/>
+                                <button type="submit" class="btn btn-outline-danger w-100">❌ Cancelar Participación</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div th:if="${participationService == null or !participationService.hayEncuentroActivo()}"
+                         class="alert alert-warning mt-3">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        No hay un encuentro activo. Los controles de administrador no están disponibles.
                     </div>
                 </div>
             </div>
