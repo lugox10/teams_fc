@@ -114,4 +114,9 @@ public class JpaMatchRepository implements MatchRepository {
         return springDataRepo.countByLeagueIdAndFechaBetweenAndEstadoNot(leagueId, start, end, estado);
     }
 
+    @Override
+    public List<Match> findByLeagueIdOrderByFechaDesc(Long leagueId) {
+        return springDataRepo.findByLeagueIdOrderByFechaDesc(leagueId);
+    }
+
 }

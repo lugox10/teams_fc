@@ -77,4 +77,6 @@ public interface DataMatchRepository extends JpaRepository<Match, Long> {
     long countByLeagueIdAndFechaBetweenAndEstadoNot(Long leagueId, LocalDate fechaInicio,
                                                     LocalDate fechaFin, EstadoEncuentro estado);
 
+    List<Match> findByLeagueIdOrderByFechaDesc(Long leagueId);
+
 }

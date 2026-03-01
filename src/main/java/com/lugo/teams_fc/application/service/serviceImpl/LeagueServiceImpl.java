@@ -8,6 +8,7 @@ import com.lugo.teams_fc.application.mapper.LeagueMapper;
 import com.lugo.teams_fc.application.mapper.UserLeagueMapper;
 
 import com.lugo.teams_fc.application.service.LeagueService;
+import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
 import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
@@ -41,6 +42,7 @@ public class LeagueServiceImpl implements LeagueService {
     private final LeagueMapper leagueMapper;
     private final UserLeagueMapper userLeagueMapper;
     private final SubscriptionService subscriptionService;
+    private final PlanLimitsService planLimitsService;
 
     private static final String LEAGUE_LOGO_SUBFOLDER = "leagues";
     private static final int DEFAULT_MAX_PLAYERS = 60;
@@ -231,14 +233,7 @@ public class LeagueServiceImpl implements LeagueService {
         return userLeagueMapper.toDtoList(members);
     }
 
-    @Override
-    public boolean canAddPlayer(Long leagueId) {
-        League league = leagueRepository.findById(leagueId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Liga no encontrada con ID: " + leagueId));
-        long currentPlayers = userLeagueRepository.countByLeagueId(leagueId);
-        return currentPlayers < league.getMaxPlayers();
-    }
+
 
     @Override
     public void incrementPlayerCount(Long leagueId) {
@@ -339,5 +334,13 @@ public class LeagueServiceImpl implements LeagueService {
                     return dto;
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public boolean canAddPlayer(Long leagueId) {
+        Subscription activeSub = subscriptionService.getActiveSubscription(leagueId);
+        PlanLimits limits = planLimitsService.getLimitsForPlan(activeSub.getPlan());
+        long currentPlayers = userLeagueRepository.countByLeagueId(leagueId);
+        return currentPlayers < limits.getMaxPlayers();
     }
 }

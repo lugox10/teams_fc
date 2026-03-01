@@ -1,20 +1,39 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.suscriptionController;
 
+import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
+import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
 import com.lugo.teams_fc.domain.model.SubscriptionPlan;
+import com.stripe.exception.SignatureVerificationException;
+import com.stripe.model.Event;
+import com.stripe.net.Webhook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
+
 @Controller
-@RequestMapping("/subscription") // Opcional, para agrupar rutas
+@RequestMapping("/subscription")
 public class Suscriptioncontroller {
 
-    private final SubscriptionService subscriptionService;
+    private static final Logger log = LoggerFactory.getLogger(Suscriptioncontroller.class);
 
-    public Suscriptioncontroller(SubscriptionService subscriptionService) {
+    private final SubscriptionService subscriptionService;
+    private final MatchService matchService;
+
+    @Value("${stripe.webhook.secret}")
+    private String stripeWebhookSecret;
+
+    public Suscriptioncontroller(SubscriptionService subscriptionService, MatchService matchService) {
         this.subscriptionService = subscriptionService;
+        this.matchService = matchService;
     }
 
     @PostMapping("/league/{leagueId}/upgrade")
@@ -34,9 +53,47 @@ public class Suscriptioncontroller {
     @PostMapping("/stripe/webhook")
     public ResponseEntity<String> handleStripeWebhook(@RequestBody String payload,
                                                       @RequestHeader("Stripe-Signature") String sigHeader) {
-        // Procesar evento (pago exitoso, fallido, cancelación)
-        // Actualizar estado de suscripción y payment_history
-        // Por ahora solo retornamos OK
-        return ResponseEntity.ok().build(); // <-- CORRECCIÓN
+        try {
+            Event event = Webhook.constructEvent(payload, sigHeader, stripeWebhookSecret);
+
+            switch (event.getType()) {
+                case "invoice.payment_succeeded":
+                    handlePaymentSucceeded(event);
+                    break;
+                case "customer.subscription.deleted":
+                    handleSubscriptionDeleted(event);
+                    break;
+                default:
+                    log.info("Evento no manejado: {}", event.getType());
+            }
+            return ResponseEntity.ok().build();
+        } catch (SignatureVerificationException e) {
+            log.error("Firma de webhook inválida", e);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid signature");
+        } catch (Exception e) {
+            log.error("Error procesando webhook", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error");
+        }
+    }
+
+    @GetMapping("/matches/info")
+    public String verInfoPartidos(Model model) {
+        try {
+            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            model.addAttribute("info", info);
+        } catch (Exception e) {
+            model.addAttribute("error", "Error al cargar información de partidos: " + e.getMessage());
+        }
+        return "league/matches-info";
+    }
+
+    private void handlePaymentSucceeded(Event event) {
+        // Implementar lógica para marcar pago exitoso en PaymentHistory
+        log.info("Pago exitoso recibido: {}", event.getId());
+    }
+
+    private void handleSubscriptionDeleted(Event event) {
+        // Implementar lógica para cancelar suscripción local
+        log.info("Suscripción cancelada: {}", event.getId());
     }
 }

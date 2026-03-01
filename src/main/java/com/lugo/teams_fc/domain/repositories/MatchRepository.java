@@ -38,6 +38,10 @@ public interface MatchRepository {
     List<Match> findMatchesInWeek(LocalDate start, LocalDate end, Long leagueId);
     List<Match> findBetweenDatesWithParticipations(LocalDate desde, LocalDate hasta, Long leagueId);
 
-    long countByLeagueIdAndFechaBetweenAndEstadoNot(Long leagueId, LocalDate fechaInicio, LocalDate fechaFin, EstadoEncuentro estadoExcluido);
+    long countByLeagueIdAndFechaBetweenAndEstadoNot(Long leagueId, LocalDate fechaInicio,
+                                                    LocalDate fechaFin, EstadoEncuentro estadoExcluido);
+
+    List<Match> findByLeagueIdOrderByFechaDesc(Long leagueId);
+
 
 }

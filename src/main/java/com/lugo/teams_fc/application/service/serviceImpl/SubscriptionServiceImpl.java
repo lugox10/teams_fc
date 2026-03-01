@@ -3,10 +3,14 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.MatchQuotaInfo;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
+import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.serviceImpl.stripeService.StripeService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.LeagueRepository;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.SubscriptionRepository;
+import com.stripe.exception.StripeException;
+import com.stripe.model.Customer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -16,6 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -27,6 +33,15 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final LeagueRepository leagueRepository;
     private final PlanLimitsService planLimitsService;
     private final MatchRepository matchRepository;
+    private final StripeService stripeService;
+    private final ActiveLeagueService activeLeagueService;
+
+    // Mapa de planes a price IDs de Stripe (deberían venir de properties o BD)
+    private final Map<SubscriptionPlan, String> priceIds = Map.of(
+            SubscriptionPlan.BASIC, "price_basic_id",
+            SubscriptionPlan.PRO, "price_pro_id",
+            SubscriptionPlan.UNLIMITED, "price_unlimited_id"
+    );
 
     @Override
     @Transactional(readOnly = true)
@@ -47,14 +62,14 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .plan(SubscriptionPlan.FREE)
                 .status(SubscriptionStatus.TRIALING)
                 .startDate(LocalDateTime.now())
-                .endDate(LocalDateTime.now().plusDays(30)) // Trial de 30 días
+                .endDate(LocalDateTime.now().plusDays(30))
                 .createdAt(LocalDateTime.now())
                 .build();
 
         subscriptionRepository.save(subscription);
 
         // Sincronizar campos de League (temporal)
-        league.setPlan(convertToLeaguePlan(SubscriptionPlan.FREE)); // Necesitas un mapper
+        league.setPlan(convertToLeaguePlan(SubscriptionPlan.FREE));
         league.setPlanStartDate(subscription.getStartDate());
         league.setPlanEndDate(subscription.getEndDate());
         league.setTrialEndDate(subscription.getEndDate());
@@ -67,27 +82,53 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     @Transactional
     public void upgradePlan(Long leagueId, SubscriptionPlan newPlan, String paymentMethodId) {
-        // 1. Obtener liga y suscripción activa
         League league = leagueRepository.findById(leagueId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
         Subscription activeSub = getActiveSubscription(leagueId);
 
-        // 2. Aquí iría la integración con Stripe (crear PaymentIntent, etc.)
-        // Por ahora simulamos éxito
+        try {
+            // Crear o recuperar customer en Stripe
+            String customerId = activeSub.getStripeCustomerId();
+            if (customerId == null) {
+                // Obtener email del creador de la liga (o del usuario actual)
+                String email = league.getCreatedBy().getPersonalData().getEmail();
+                Customer customer = stripeService.createCustomer(email, paymentMethodId);
+                customerId = customer.getId();
+                activeSub.setStripeCustomerId(customerId);
+            }
 
-        // 3. Actualizar suscripción
-        activeSub.setPlan(newPlan);
-        activeSub.setUpdatedAt(LocalDateTime.now());
-        // Si es un cambio permanente, actualizar endDate si corresponde
-        subscriptionRepository.save(activeSub);
+            // Crear suscripción en Stripe
+            Map<String, String> metadata = new HashMap<>();
+            metadata.put("league_id", leagueId.toString());
+            metadata.put("subscription_id", activeSub.getId().toString());
 
-        // 4. Sincronizar campos de League
-        league.setPlan(convertToLeaguePlan(newPlan));
-        league.setMaxPlayers(planLimitsService.getLimitsForPlan(newPlan).getMaxPlayers());
-        // Actualizar fechas si es necesario
-        leagueRepository.save(league);
+            String priceId = getPriceIdForPlan(newPlan);
+            com.stripe.model.Subscription stripeSub = stripeService.createSubscription(
+                    customerId, priceId, paymentMethodId, metadata);
 
-        log.info("Plan actualizado a {} para liga: {}", newPlan, leagueId);
+            // Actualizar suscripción local
+            activeSub.setPlan(newPlan);
+            activeSub.setStripeSubscriptionId(stripeSub.getId());
+            activeSub.setStatus(SubscriptionStatus.ACTIVE);
+            activeSub.setStartDate(LocalDateTime.now());
+            activeSub.setEndDate(LocalDateTime.now().plusMonths(1)); // Ajustar según período real
+            activeSub.setUpdatedAt(LocalDateTime.now());
+            subscriptionRepository.save(activeSub);
+
+            // Sincronizar League (temporal)
+            league.setPlan(convertToLeaguePlan(newPlan));
+            league.setMaxPlayers(planLimitsService.getLimitsForPlan(newPlan).getMaxPlayers());
+            league.setPlanStartDate(activeSub.getStartDate());
+            league.setPlanEndDate(activeSub.getEndDate());
+            league.setStripeCustomerId(customerId);
+            league.setStripeSubscriptionId(stripeSub.getId());
+            leagueRepository.save(league);
+
+            log.info("Plan actualizado a {} para liga {}", newPlan, leagueId);
+        } catch (StripeException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Error al procesar pago: " + e.getMessage());
+        }
     }
 
     @Override
@@ -96,12 +137,22 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         Subscription subscription = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Suscripción no encontrada"));
 
+        // Cancelar en Stripe si existe
+        if (subscription.getStripeSubscriptionId() != null) {
+            try {
+                stripeService.cancelSubscription(subscription.getStripeSubscriptionId());
+            } catch (StripeException e) {
+                log.error("Error cancelando suscripción en Stripe: {}", e.getMessage());
+                // Podrías lanzar excepción o solo loguear
+            }
+        }
+
         subscription.setStatus(SubscriptionStatus.CANCELED);
         subscription.setEndDate(LocalDateTime.now());
         subscription.setUpdatedAt(LocalDateTime.now());
         subscriptionRepository.save(subscription);
 
-        // Sincronizar League (pasar a FREE si corresponde)
+        // Sincronizar League (pasar a FREE)
         League league = subscription.getLeague();
         league.setPlan(LeaguePlan.FREE);
         league.setMaxPlayers(planLimitsService.getLimitsForPlan(SubscriptionPlan.FREE).getMaxPlayers());
@@ -115,7 +166,6 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         return subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId);
     }
 
-    // Método temporal para convertir SubscriptionPlan a LeaguePlan (mientras convivan)
     private LeaguePlan convertToLeaguePlan(SubscriptionPlan plan) {
         switch (plan) {
             case FREE: return LeaguePlan.FREE;
@@ -126,17 +176,25 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         }
     }
 
+    private String getPriceIdForPlan(SubscriptionPlan plan) {
+        if (plan == SubscriptionPlan.FREE) {
+            throw new IllegalArgumentException("FREE no tiene price ID");
+        }
+        String priceId = priceIds.get(plan);
+        if (priceId == null) {
+            throw new IllegalArgumentException("Price ID no configurado para: " + plan);
+        }
+        return priceId;
+    }
+
     @Override
     public MatchQuotaInfo getMatchQuotaInfo(Long leagueId, LocalDate referenceDate) {
-        // Obtener suscripción activa
         Subscription activeSub = getActiveSubscription(leagueId);
         PlanLimits limits = planLimitsService.getLimitsForPlan(activeSub.getPlan());
 
-        // Calcular primer y último día del mes de referenceDate
         LocalDate primerDiaMes = referenceDate.withDayOfMonth(1);
         LocalDate ultimoDiaMes = referenceDate.withDayOfMonth(referenceDate.lengthOfMonth());
 
-        // Contar partidos en ese mes (excluyendo cancelados)
         long usedMatches = matchRepository.countByLeagueIdAndFechaBetweenAndEstadoNot(
                 leagueId, primerDiaMes, ultimoDiaMes, EstadoEncuentro.CANCELADO);
 

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Información de Partidos</title>
+</head>
+<body>
+<h1>Partidos de tu liga</h1>
+<div th:if="${info}">
+    <h2>Cuota mensual</h2>
+    <p>Partidos usados: <span th:text="${info.quota.usedMatches}">0</span></p>
+    <p>Límite mensual: <span th:text="${info.quota.maxMatchesPerMonth == 2147483647 ? 'Ilimitado' : info.quota.maxMatchesPerMonth}">5</span></p>
+    <p>Partidos restantes: <span th:text="${info.quota.remainingMatches == 2147483647 ? 'Ilimitados' : info.quota.remainingMatches}">5</span></p>
+
+    <h2>Listado de partidos</h2>
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Jornada</th>
+            <th>Estado</th>
+            <th>Equipo A</th>
+            <th>Equipo B</th>
+            <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="match : ${info.matches}">
+            <td th:text="${match.fecha}">2026-03-01</td>
+            <td th:text="${match.jornada}">Jornada 1</td>
+            <td th:text="${match.estado}">PENDIENTE</td>
+            <td th:text="${match.equipoA?.nombre ?: 'Equipo A'}"></td>
+            <td th:text="${match.equipoB?.nombre ?: 'Equipo B'}"></td>
+            <td>
+                <a th:href="@{/web/match/detalle/{id}(id=${match.id})}">Ver detalle</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+<div th:if="${error}" th:text="${error}"></div>
+<a href="/web/league/mi-liga">Volver a mi liga</a>
+</body>
+</html>

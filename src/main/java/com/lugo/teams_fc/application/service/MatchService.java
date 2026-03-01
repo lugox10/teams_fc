@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.service;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
 import com.lugo.teams_fc.domain.model.Match;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +51,7 @@ public interface MatchService {
     List<MatchResumenDTO> obtenerEncuentrosEntreFechasConParticipaciones(LocalDate desde, LocalDate hasta);
 
     Optional<SeeCurrentMeetingDTO> verEncuentroActualPorLiga(Long ligaId);
+    LeagueMatchesInfoDTO getMatchesInfoForCurrentLeague(LocalDate referenceDate);
 
 
 }

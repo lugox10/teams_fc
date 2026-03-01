@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.MatchQuotaInfo;
 import com.lugo.teams_fc.application.mapper.*;
 
@@ -871,5 +872,23 @@ public class MatchServiceImpl implements MatchService {
                 .asistidorNombre(asistidorNombre)
                 .asistidorAsistencias(asistidorAsistencias)
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LeagueMatchesInfoDTO getMatchesInfoForCurrentLeague(LocalDate referenceDate) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        MatchQuotaInfo quota = subscriptionService.getMatchQuotaInfo(leagueId, referenceDate);
+        List<Match> matches = matchRepo.findByLeagueIdOrderByFechaDesc(leagueId);
+        List<MatchResumenDTO> matchDTOs = matches.stream()
+                .map(match -> {
+                    int confirmados = (int) participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
+                            .stream()
+                            .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                            .count();
+                    return matchMapper.toResumenDTO(match, confirmados);
+                })
+                .toList();
+        return new LeagueMatchesInfoDTO(quota, matchDTOs);
     }
 }
