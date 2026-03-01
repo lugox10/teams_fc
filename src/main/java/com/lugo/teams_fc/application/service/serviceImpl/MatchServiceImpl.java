@@ -1,9 +1,12 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+import com.lugo.teams_fc.application.dto.suscriptionDTO.MatchQuotaInfo;
 import com.lugo.teams_fc.application.mapper.*;
 
 import com.lugo.teams_fc.application.service.MatchService;
+import com.lugo.teams_fc.application.service.PlanLimitsService;
+import com.lugo.teams_fc.application.service.SubscriptionService;
 import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
@@ -31,6 +34,8 @@ public class MatchServiceImpl implements MatchService {
     private final TeamMapper teamMapper;
     private final MatchMapper matchMapper;
     private final ActiveLeagueService activeLeagueService;
+    private final SubscriptionService subscriptionService; // <-- Inyectar SubscriptionService para verificar suscripciones
+    private final PlanLimitsService planLimitsService; // <-- Inyectar PlanLimitsService para verificar límites de plan
 
     public MatchServiceImpl(
             MatchRepository matchRepo,
@@ -39,7 +44,7 @@ public class MatchServiceImpl implements MatchService {
             PlayerStatsRepository statsRepo,
             TeamMapper teamMapper,
             MatchMapper matchMapper,
-            ActiveLeagueService activeLeagueService
+            ActiveLeagueService activeLeagueService, SubscriptionService subscriptionService, PlanLimitsService planLimitsService
     ) {
         this.matchRepo = matchRepo;
         this.participationRepo = participationRepo;
@@ -48,6 +53,8 @@ public class MatchServiceImpl implements MatchService {
         this.teamMapper = teamMapper;
         this.matchMapper = matchMapper;
         this.activeLeagueService = activeLeagueService;
+        this.subscriptionService = subscriptionService;
+        this.planLimitsService = planLimitsService;
     }
 
     // ----------------------------------------------------------------------
@@ -185,6 +192,7 @@ public class MatchServiceImpl implements MatchService {
             return Optional.empty();
         }
     }
+
     @Override
     public Optional<Match> verEncuentroSegunCrud() {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
@@ -209,6 +217,7 @@ public class MatchServiceImpl implements MatchService {
                 .toList();
         return confirmados.stream().map(JugadorParaRegistroMapper::toDto).toList();
     }
+
     // ----------------------------------------------------------------------
     // Crear encuentro
     // ----------------------------------------------------------------------
@@ -218,16 +227,28 @@ public class MatchServiceImpl implements MatchService {
         Player currentPlayer = activeLeagueService.getCurrentPlayer();
         Long leagueId = activeLeagueService.getCurrentLeagueId();
 
-        // Verificar si ya hay un encuentro ACTUAL en esta liga
-        if (matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Ya hay un encuentro pendiente en tu liga.");
+        // ========== VALIDACIÓN DE LÍMITES DE SUSCRIPCIÓN ==========
+        // Obtener información de cuota mensual de partidos
+        MatchQuotaInfo quota = subscriptionService.getMatchQuotaInfo(leagueId, dto.getFecha());
+
+        if (quota.getRemainingMatches() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    String.format("Límite de partidos mensuales alcanzado. Has usado %d de %d partidos este mes.",
+                            quota.getUsedMatches(), quota.getMaxMatchesPerMonth()));
+        }
+        // ===========================================================
+
+        // (Opcional) Validar que la fecha no sea anterior a hoy
+        if (dto.getFecha().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "No puedes crear partidos en fechas pasadas.");
         }
 
-        // Crear entidad base
+        // Crear entidad base (ahora permitimos múltiples partidos, así que no validamos existencia de ACTUAL)
         Match nuevo = crearEntidadMatchBase(dto);
         nuevo.setLeagueId(leagueId);
         nuevo.setCreatedBy(currentPlayer);
+        nuevo.setEstado(EstadoEncuentro.PENDIENTE); // Importante: cambiar a PENDIENTE en lugar de ACTUAL
         nuevo = matchRepo.save(nuevo);
 
         // Preparar nombres/observaciones
@@ -239,8 +260,8 @@ public class MatchServiceImpl implements MatchService {
         // Crear y guardar equipos
         Team equipoA = crearEquipo(nombreA, obsA, nuevo);
         Team equipoB = crearEquipo(nombreB, obsB, nuevo);
-        equipoA.setLeagueId(leagueId);   // ← asignar leagueId
-        equipoB.setLeagueId(leagueId);   // ← asignar leagueId
+        equipoA.setLeagueId(leagueId);
+        equipoB.setLeagueId(leagueId);
         equipoA = teamRepo.save(equipoA);
         equipoB = teamRepo.save(equipoB);
 
@@ -249,7 +270,6 @@ public class MatchServiceImpl implements MatchService {
 
         return matchRepo.save(nuevo);
     }
-
     // Métodos privados auxiliares (sin cambios)
     private Match crearEntidadMatchBase(MatchDTO dto) {
         Match match = new Match();
@@ -457,12 +477,12 @@ public class MatchServiceImpl implements MatchService {
                             "Participación no encontrada: " + stat.getUserName()));
 
             int prevGoles = p.getGolesMarcados() == null ? 0 : p.getGolesMarcados();
-            int prevAsis  = p.getAsistencias()   == null ? 0 : p.getAsistencias();
+            int prevAsis = p.getAsistencias() == null ? 0 : p.getAsistencias();
             int newGoles = stat.getGoles() == null ? 0 : stat.getGoles();
-            int newAsis  = stat.getAsistencias() == null ? 0 : stat.getAsistencias();
+            int newAsis = stat.getAsistencias() == null ? 0 : stat.getAsistencias();
 
             int deltaGoles = newGoles - prevGoles;
-            int deltaAsis  = newAsis - prevAsis;
+            int deltaAsis = newAsis - prevAsis;
 
             p.setGolesMarcados(newGoles);
             p.setAsistencias(newAsis);

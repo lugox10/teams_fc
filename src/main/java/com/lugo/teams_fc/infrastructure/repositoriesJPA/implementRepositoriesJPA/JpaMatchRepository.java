@@ -109,4 +109,9 @@ public class JpaMatchRepository implements MatchRepository {
         return springDataRepo.findBetweenDatesWithParticipations(desde, hasta, leagueId);
     }
 
+    @Override
+    public long countByLeagueIdAndFechaBetweenAndEstadoNot(Long leagueId, LocalDate start, LocalDate end, EstadoEncuentro estado) {
+        return springDataRepo.countByLeagueIdAndFechaBetweenAndEstadoNot(leagueId, start, end, estado);
+    }
+
 }

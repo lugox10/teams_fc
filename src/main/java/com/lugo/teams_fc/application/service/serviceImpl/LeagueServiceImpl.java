@@ -8,6 +8,7 @@ import com.lugo.teams_fc.application.mapper.LeagueMapper;
 import com.lugo.teams_fc.application.mapper.UserLeagueMapper;
 
 import com.lugo.teams_fc.application.service.LeagueService;
+import com.lugo.teams_fc.application.service.SubscriptionService;
 import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
 import com.lugo.teams_fc.domain.model.*;
@@ -39,6 +40,7 @@ public class LeagueServiceImpl implements LeagueService {
     private final FileStorageService fileStorageService;
     private final LeagueMapper leagueMapper;
     private final UserLeagueMapper userLeagueMapper;
+    private final SubscriptionService subscriptionService;
 
     private static final String LEAGUE_LOGO_SUBFOLDER = "leagues";
     private static final int DEFAULT_MAX_PLAYERS = 60;
@@ -71,17 +73,19 @@ public class LeagueServiceImpl implements LeagueService {
                 .maxPlayers(request.getMaxPlayers() != null ? request.getMaxPlayers() : DEFAULT_MAX_PLAYERS)
                 .build();
 
-        league = leagueRepository.save(league);
+        league = leagueRepository.save(league); // <-- Primera persistencia, ya tiene ID
 
-        // Guardar logo
+        // ===== CREAR SUSCRIPCIÓN INICIAL =====
+        subscriptionService.createInitialSubscription(league.getId()); // <-- AHORA SÍ, league ya existe
+        // =====================================
+
         // Guardar logo (después de tener el ID de la liga)
         if (request.getLogo() != null && !request.getLogo().isEmpty()) {
             try {
-                // Usar el nuevo método que incluye leagueId
                 String logoPath = fileStorageService.guardarArchivo(
                         request.getLogo(),
-                        league.getId(),          // leagueId
-                        "logo",                   // subcarpeta (podría ser "leagues" pero mejor "logo")
+                        league.getId(),
+                        "logo",
                         "logo_league_" + league.getId()
                 );
                 league.setLogoPath(logoPath);

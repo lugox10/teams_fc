@@ -2,5 +2,6 @@ package com.lugo.teams_fc.domain.model;
 
 public enum LeaguePlan {
     FREE,
-    PREMIUM
+    BASSIC,
+    PREMIUM,ILIMITED
 }
