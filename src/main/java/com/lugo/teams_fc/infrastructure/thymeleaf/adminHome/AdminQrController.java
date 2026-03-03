@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
-import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
+import com.lugo.teams_fc.application.service.storage.QrStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;

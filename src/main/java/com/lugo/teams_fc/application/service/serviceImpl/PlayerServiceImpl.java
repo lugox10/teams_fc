@@ -5,9 +5,11 @@ import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
 import com.lugo.teams_fc.application.dto.leagueDTO.RegistroYCrearAdminLigaDTO; // Ajusta el package según tu estructura
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
+import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.SubscriptionService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.storage.FileStorageService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,8 @@ public class PlayerServiceImpl implements PlayerService {
     // Nuevas dependencias
     private final LeagueRepository leagueRepository;
     private final PlayerStatsRepository playerStatsRepository;
+    private final SubscriptionService subscriptionService;
+    private final LeagueService leagueService;
 
     // ======================== MÉTODOS PRIVADOS DE VALIDACIÓN ========================
 
@@ -291,6 +295,10 @@ public class PlayerServiceImpl implements PlayerService {
                 .build();
 
         league = leagueRepository.save(league);
+
+        subscriptionService.createInitialSubscription(league.getId());
+
+
 // 5. Guardar logo de la liga si se proporcionó
         if (dto.getLogoLiga() != null && !dto.getLogoLiga().isEmpty()) {
             try {
@@ -337,12 +345,19 @@ public class PlayerServiceImpl implements PlayerService {
     @Override
     @Transactional
     public void asociarJugadorALiga(Long playerId, Long ligaId) {
+        // 1. Verificar límite de jugadores según el plan
+        if (!leagueService.canAddPlayer(ligaId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La liga ha alcanzado el límite de jugadores permitido por el plan.");
+        }
+
+        // 2. Buscar jugador y liga
         Player jugador = playerRepository.findById(playerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jugador no encontrado"));
         League liga = leagueRepository.findById(ligaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
 
-        // 1. Crear UserLeague
+        // 3. Crear UserLeague
         UserLeague userLeague = UserLeague.builder()
                 .id(new UserLeagueId(jugador.getId(), liga.getId()))
                 .player(jugador)
@@ -352,7 +367,7 @@ public class PlayerServiceImpl implements PlayerService {
                 .build();
         userLeagueRepository.save(userLeague);
 
-        // 2. Crear estadísticas iniciales
+        // 4. Crear estadísticas iniciales
         PlayerStats stats = PlayerStats.builder()
                 .id(new PlayerStatsId(jugador.getId(), liga.getId()))
                 .jugador(jugador)
@@ -369,7 +384,6 @@ public class PlayerServiceImpl implements PlayerService {
 
         log.info("Jugador {} asociado a liga {} con estadísticas iniciales", jugador.getUserName(), liga.getName());
     }
-
 
     @Override
     public List<PlayerDTO> searchByUsernameOrNameOrLastName(String query, Long leagueId) {
@@ -512,4 +526,5 @@ public class PlayerServiceImpl implements PlayerService {
                 personal.getEps()
         );
     }
+
 }

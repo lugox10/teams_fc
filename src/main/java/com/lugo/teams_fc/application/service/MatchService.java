@@ -54,5 +54,6 @@ public interface MatchService {
     LeagueMatchesInfoDTO getMatchesInfoForCurrentLeague(LocalDate referenceDate);
 
 
+    void cambiarEstadoActual(Long id);
 }
 

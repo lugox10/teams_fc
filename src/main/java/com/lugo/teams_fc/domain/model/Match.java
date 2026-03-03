@@ -102,5 +102,9 @@ public class Match {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", nullable = false)
-    private Player createdBy;   // quién creó el partido
+    private Player createdBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "match_format", nullable = false)
+    private MatchFormat matchFormat = MatchFormat.F11V11;
 }

@@ -116,6 +116,22 @@
                 </div>
             </div>
 
+            <!-- Equipos (código existente) ... -->
+
+            <!-- Fila para el formato del partido -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="matchFormat" class="form-label">Formato del partido</label>
+                    <select id="matchFormat" th:field="*{matchFormat}" class="form-select" required>
+                        <option value="" disabled selected>-- Selecciona formato --</option>
+                        <option th:each="format : ${T(com.lugo.teams_fc.domain.model.MatchFormat).values()}"
+                                th:value="${format.name()}"
+                                th:text="${format.displayName}"></option>
+                    </select>
+                    <div class="invalid-feedback">Elige un formato válido</div>
+                </div>
+            </div>
+
             <!-- Observaciones generales -->
             <div class="row mb-4">
                 <div class="col-md-12">
@@ -124,6 +140,8 @@
                     <div class="invalid-feedback" th:errors="*{observaciones}"></div>
                 </div>
             </div>
+
+
 
             <!-- Sección de notificaciones por correo -->
             <fieldset class="border p-3 mb-3">

@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 @Configuration
 public class WebSecurityConfig {
@@ -33,6 +34,7 @@ public class WebSecurityConfig {
                                 "/web/public/**",
                                 "/web/auth/**",
                                 "/web/home",
+                                "/web/login",
                                 "/web/leagues/public/**",      // Detalle público de ligas
                                 "/web/league/registro-league",// Registro de admin con liga
                                 "/auth/**",
@@ -55,19 +57,27 @@ public class WebSecurityConfig {
                 )
                 .formLogin(form -> form
                         .loginPage("/")
-                        .loginProcessingUrl("/")
+                        .loginProcessingUrl("/login")
                         .failureUrl("/web/login?error")
                         .successHandler(successHandler)
                         .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/")
+                        .logoutSuccessUrl("/") // Redirige al home de ligas
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
                 )
                 .authenticationProvider(daoAuthenticationProvider())
                 .csrf(AbstractHttpConfigurer::disable)
+                // Cabeceras para evitar caché de páginas privadas
+                .headers(headers -> headers
+                        .cacheControl(cache -> cache.disable()) // Desactiva el control por defecto
+                        .addHeaderWriter(new StaticHeadersWriter(
+                                "Cache-Control", "no-cache, no-store, max-age=0, must-revalidate"))
+                        .addHeaderWriter(new StaticHeadersWriter("Pragma", "no-cache"))
+                        .addHeaderWriter(new StaticHeadersWriter("Expires", "0"))
+                )
                 .build();
     }
 

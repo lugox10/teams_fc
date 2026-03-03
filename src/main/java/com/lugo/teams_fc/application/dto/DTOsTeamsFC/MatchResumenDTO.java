@@ -2,12 +2,14 @@
 package com.lugo.teams_fc.application.dto.DTOsTeamsFC;
 
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
+import com.lugo.teams_fc.domain.model.MatchFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Data
 @Schema(description = "Resumen de un encuentro con datos básicos y equipos")
@@ -48,5 +50,14 @@ public class MatchResumenDTO {
 
     @Schema(description = "Estadísticas del partido")
     private MatchStatsDTO estadisticas;
+
+    private String fotoUrl; // URL completa de la imagen (ya con /uploads/ si aplica)
+    private String ubicacion;
+    private LocalTime horaInicio;
+    private int duracion;
+    private String tipoDeCancha;
+    private String clima; // opcional
+    private MatchFormat formato; // 5v5, 7v7, etc.
+
 
 }

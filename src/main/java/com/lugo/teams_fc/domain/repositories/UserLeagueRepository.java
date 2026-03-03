@@ -15,5 +15,7 @@ public interface UserLeagueRepository {
     void delete(UserLeague userLeague);
     long countByLeagueId(Long leagueId);
     boolean existsByPlayerIdAndLeagueIdAndRole(Long playerId, Long leagueId, String role);
+    long countByLeagueIdAndRole(Long leagueId, String role);
 
+    List<UserLeague> findByLeagueIdWithPlayer(Long leagueId);
 }

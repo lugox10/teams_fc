@@ -2,9 +2,9 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 
 
 import com.lugo.teams_fc.application.service.PaymentProofService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.PaymentProofEntity;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;

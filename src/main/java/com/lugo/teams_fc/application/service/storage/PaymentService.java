@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service.serviceImpl.storage;
+package com.lugo.teams_fc.application.service.storage;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchPaymentDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;

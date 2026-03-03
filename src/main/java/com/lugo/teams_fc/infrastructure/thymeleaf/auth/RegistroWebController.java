@@ -3,8 +3,9 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PersonalDataDTO;
 import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.storage.FileStorageService;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -45,13 +46,23 @@ public class RegistroWebController {
             BindingResult result,
             @RequestParam(value = "file", required = false) MultipartFile file,
             @RequestParam(required = false) Long ligaId,
+            HttpSession session,
             Model model,
             RedirectAttributes redirectAttributes) {
 
-        System.out.println("LIGA ID RECIBIDO: " + ligaId);
+        // 1. Recuperar ligaId de sesión si no viene en request
+        if (ligaId == null) {
+            ligaId = (Long) session.getAttribute("ligaId");
+            System.out.println("⚽ LIGA ID RECUPERADO DE SESIÓN: " + ligaId);
+        } else {
+            // Guardar en sesión por si acaso
+            session.setAttribute("ligaId", ligaId);
+            System.out.println("⚽ LIGA ID RECIBIDO Y GUARDADO EN SESIÓN: " + ligaId);
+        }
 
         model.addAttribute("positions", PlayingPosition.values());
 
+        // 2. Validaciones
         if (result.hasErrors()) {
             model.addAttribute("alertMessage", "❌ Por favor, corrige los errores en el formulario");
             model.addAttribute("alertType", "danger");
@@ -75,7 +86,9 @@ public class RegistroWebController {
             return "auth/registro";
         }
 
+        // 3. Guardar jugador
         try {
+            // Foto
             if (file != null && !file.isEmpty()) {
                 String ruta = storage.guardarArchivo(file, "players", dto.getUserName() + "_foto");
                 dto.setPhoto("/uploads/" + ruta);
@@ -83,9 +96,15 @@ public class RegistroWebController {
 
             dto.setRegistrationDate(LocalDateTime.now());
             PlayerDTO jugadorGuardado = playerService.save(dto);
+            System.out.println("✅ Jugador guardado con ID: " + jugadorGuardado.getId());
 
+            // 4. Asociar a la liga si hay ligaId
             if (ligaId != null) {
                 playerService.asociarJugadorALiga(jugadorGuardado.getId(), ligaId);
+                System.out.println("✅ Jugador asociado a liga " + ligaId);
+                session.removeAttribute("ligaId"); // opcional
+            } else {
+                System.out.println("⚠️ No hay ligaId, el jugador no se asoció a ninguna liga");
             }
 
             redirectAttributes.addFlashAttribute("alertMessage",
@@ -93,15 +112,17 @@ public class RegistroWebController {
             redirectAttributes.addFlashAttribute("alertType", "success");
             redirectAttributes.addFlashAttribute("showToast", true);
 
-            return "redirect:/web/login";
+            return "redirect:/";
 
         } catch (Exception e) {
+            e.printStackTrace();
             model.addAttribute("alertMessage",
                     "❌ Error: " + e.getMessage() + ". Intenta nuevamente.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
             return "auth/registro";
         }
+
     }
 
     @GetMapping("/reglas")

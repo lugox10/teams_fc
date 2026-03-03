@@ -66,4 +66,10 @@ public class JpaLeagueRepository implements LeagueRepository {
                 .filter(league -> league.getVisibility() == leagueVisibility)
                 .toList();
     }
+
+    @Override
+    public Optional<League> findByIdWithDetails(Long leagueId) {
+        return springDataRepo.findByIdWithDetails(leagueId);
+
+    }
 }

@@ -5,6 +5,10 @@
 <head>
     <title th:fragment="titulo">Panel de Administración</title>
     <link rel="stylesheet" th:href="@{/css/panel-admin.css}">
+
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
 </head>
 
 <body>
@@ -12,36 +16,143 @@
     <div class="container my-7">
 
         <h1 class="text-center mb-4 text-danger">⚙ Panel de Administración</h1>
-
-
-
-        <!-- HERO -->
-        <div th:if="${match != null}" class="position-relative rounded overflow-hidden shadow mb-5">
-            <img class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
-                 th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
-                 alt="Foto de la cancha">
-
-            <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
-                 style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
-                <h1 class="display-6 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">5</span></h1>
-                <p><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${match.ubicacion}">UPB</span></p>
-                <p><i class="bi bi-calendar-event-fill me-1"></i> <span
-                        th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">20/08/2025</span></p>
-                <p><i class="bi bi-clock-fill me-1"></i> <span th:text="${#temporals.format(match.fecha, 'HH:mm')}">19:51</span>
-                </p>
-                <p><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}">60</span> min</p>
-                <p><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">Sintética</span></p>
-                <p><i class="bi bi-check-circle-fill text-success me-1"></i> <strong
-                        th:text="${match.estado}">ACTIVO</strong></p>
-                <p>👥 Confirmados:
-                    <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span>
-                </p>
-                <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
-                    <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
-                </a>
+        <!-- Resumen de partidos del mes -->
+        <div class="row mb-4" th:if="${info != null}">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0">Pendientes</h6>
+                        <p class="card-text h3" th:text="${matchCounts['PENDIENTE'] ?: 0}">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0">Actual</h6>
+                        <p class="card-text h3" th:text="${matchCounts['ACTUAL'] ?: 0}">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-warning">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0">Finalizados</h6>
+                        <p class="card-text h3" th:text="${matchCounts['FINALIZADO'] ?: 0}">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-secondary">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0">Cancelados</h6>
+                        <p class="card-text h3" th:text="${matchCounts['CANCELADO'] ?: 0}">0</p>
+                    </div>
+                </div>
             </div>
         </div>
 
+
+        <!-- HERO CARRUSEL DE PARTIDOS DEL MES -->
+        <!-- CARRUSEL DE PARTIDOS DEL MES -->
+        <!-- CARRUSEL DE PARTIDOS DEL MES -->
+        <div th:if="${not #lists.isEmpty(partidosDelMes)}" class="position-relative rounded overflow-hidden shadow mb-5">
+            <div id="carruselPartidos" class="carousel slide" data-bs-ride="carousel">
+
+                <!-- Indicadores -->
+                <div class="carousel-indicators">
+                    <button th:each="match, iterStat : ${partidosDelMes}"
+                            type="button"
+                            data-bs-target="#carruselPartidos"
+                            th:attr="data-bs-slide-to=${iterStat.index},
+                             aria-label='Slide ' + ${iterStat.index + 1}"
+                            th:class="${iterStat.index == 0} ? 'active' : ''"
+                            aria-current="${iterStat.index == 0} ? 'true' : null">
+                    </button>
+                </div>
+
+                <!-- Slides -->
+                <div class="carousel-inner">
+                    <div th:each="match, iterStat : ${partidosDelMes}"
+                         th:class="${iterStat.index == 0} ? 'carousel-item active' : 'carousel-item'">
+
+                        <!-- Imagen de fondo con fotoUrl -->
+                        <!-- dentro del th:each -->
+                        <img th:if="${match.fotoUrl }"
+                             th:src="${match.fotoUrl}"
+                             class="d-block w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
+                             alt="Foto de la cancha"/>
+
+                        <img th:if="${match.fotoUrl == null}"
+                             th:src="@{/images/canchaLiga.jpg}"
+                             class="d-block w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
+                             alt="Foto por defecto de la cancha"/>
+
+                        <!-- Overlay con información -->
+                        <div class="carousel-caption position-absolute top-50 start-50 translate-middle text-white text-center p-2 p-md-4"
+                             style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem; width: 95%; max-width: 800px; left: 50%; transform: translate(-50%, -50%);">
+
+                            <h1 class="fs-4 fs-md-2 fw-bold mb-2 mb-md-3">⚽ Jornada: <span th:text="${match.jornada}">Jornada 1</span></h1>
+
+                            <div class="row g-1 g-md-2">
+                                <div class="col-6 col-md-4">
+                                    <p class="mb-0 small"><i class="bi bi-geo-alt-fill me-1"></i> <span th:text= "'Ubicación: ' + ${match.ubicacion}">Cancha Central</span></p>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <p class="mb-0 small"><i class="bi bi-calendar-event-fill me-1"></i> <span th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">05/03/2026</span></p>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <p class="mb-0 small"><i class="bi bi-clock-fill me-1"></i> <span th:text="'hora del encuentro: ' + ${match.horaInicio}">00:00</span></p>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <p class="mb-0 small"><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}+ ' min'">90</span> min</p>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <p class="mb-0 small"><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">Sintética</span></p>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <p class="mb-0 small"><i class="bi bi-check-circle-fill text-success me-1"></i> <strong th:text="${match.estado}">ACTUAL</strong></p>
+                                </div>
+                            </div>
+
+                            <p class="mt-2 mb-1 small">👥 Confirmados: <span class="badge bg-primary" th:text="${match.jugadoresConfirmados}">0</span></p>
+
+                            <p th:if="${match.equipoA != null and match.equipoB != null}" class="small">
+                                <span th:text="${match.equipoA.nombre}">Equipo A</span> vs <span th:text="${match.equipoB.nombre}">Equipo B</span>
+                            </p>
+
+                            <a th:href="@{/web/public/encuentro/actual}"  class="btn btn-outline-light btn-sm me-1">
+                                <i class="bi bi-eye"></i> Ver mi Pocición y compañeros
+                            </a>
+
+                            <!-- Botón "Iniciar" solo para partidos PENDIENTES -->
+                            <form th:action="@{'/web/adminHome/admin/partido/' + ${match.id} + '/set-actual'}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-warning btn-sm"
+                                        th:if="${match.estado.name() == 'PENDIENTE'}"
+                                        th:title="'Marcar como encuentro actual, Proximo encuentro a jugarse'">  <!-- Corregido: comillas simples -->
+                                    <i class="bi bi-play-circle me-1"></i> cambiar a estado Actual
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controles -->
+                <button class="carousel-control-prev" type="button" data-bs-target="#carruselPartidos" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Anterior</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#carruselPartidos" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Siguiente</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mensaje si no hay partidos -->
+        <div th:if="${#lists.isEmpty(partidosDelMes)}" class="alert alert-info text-center">
+            No hay partidos programados para este mes.
+        </div>
 
         <!-- botones rápidos -->
         <div class="d-flex justify-content-center flex-wrap gap-2 my-3">
@@ -52,12 +163,16 @@
             <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
                class="btn btn-info">📆 Historial de encuentros</a>
 
+            <a th:href="@{/subscription/matches/info}" class="btn btn-success">📊 Información de partidos</a>
+
             <button th:if="${match != null}"
                     class="btn btn-warning"
                     data-bs-toggle="modal"
                     data-bs-target="#modalEstadisticas">
                 📋 Registrar Estadísticas
             </button>
+
+
 
             <a th:if="${match != null}"
                th:href="@{/web/adminHome/admin/editar-encuentro}"
@@ -69,7 +184,47 @@
                class="btn btn-outline-primary">
                 ✏️ Editar Equipos
             </a>
+        </div>
 
+
+
+        <!-- ===== GESTIÓN DE LIGA ===== -->
+        <div class="row my-4 border-top pt-4">
+            <div class="col-12">
+                <h5 class="text-center text-secondary mb-3">⚙ Gestión de la Liga</h5>
+            </div>
+            <div class="col-12">
+                <div class="row g-2 justify-content-center">
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-auto" th:if="${liga != null}">
+                        <a th:href="@{/web/league/mi-liga}" class="btn btn-outline-dark w-100">
+                            <i class="bi bi-trophy-fill"></i> Mi Liga
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-auto" th:if="${liga != null}">
+                        <a th:href="@{/web/league/editar}" class="btn btn-outline-dark w-100">
+                            <i class="bi bi-pencil-square"></i> Editar Liga
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-auto" th:if="${liga != null}">
+                        <a th:href="@{/web/league/admin/gestion}" class="btn btn-outline-dark w-100">
+                            <i class="bi bi-person-badge"></i> Administradores
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-auto" th:if="${liga != null}">
+                        <a th:href="@{/web/league/plan}" class="btn btn-outline-dark w-100">
+                            <i class="bi bi-credit-card"></i> Cambiar Plan
+                        </a>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-auto" th:if="${liga != null}">
+                        <a th:href="@{/web/league/matches/info}" class="btn btn-outline-dark w-100">
+                            <i class="bi bi-bar-chart-steps"></i> Info Partidos
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${liga == null}" class="col-12 text-center text-muted small mt-2">
+                No tienes una liga asociada. <a th:href="@{/web/league/crear}" class="text-decoration-underline">Crea tu liga</a> para empezar a gestionarla.
+            </div>
         </div>
 
         <!-- CONTENIDO PRINCIPAL -->

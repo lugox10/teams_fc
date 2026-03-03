@@ -4,6 +4,9 @@
 <head>
     <title th:fragment="titulo">Player Crack</title>
     <link rel="stylesheet" th:href="@{/css/player-home.css}">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
 </head>
 
 <body>
@@ -30,42 +33,92 @@
 
 
     <!-- HERO CON TARJETA ENCIMA -->
-        <div th:if="${match != null}" class="position-relative rounded overflow-hidden shadow mb-5">
-            <img class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
-                 th:src="${fotoCanchapath != null} ? @{${fotoCanchapath}} : @{/images/default.jpg}"
+        <!-- HERO CON CARDS DE PARTIDOS (centradas horizontalmente) -->
+        <div th:if="${not #lists.isEmpty(partidosDelMes)}" class="position-relative rounded overflow-hidden shadow mb-5">
+            <!-- Imagen de fondo: usa la foto del partido actual si existe, si no, una por defecto -->
+            <img th:if="${matchActual != null && matchActual.fotoUrl != null}"
+                 th:src="${matchActual.fotoUrl}"
+                 class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
                  alt="Foto de la cancha">
+            <img th:unless="${matchActual != null && matchActual.fotoUrl != null}"
+                 th:src="@{/images/canchaLiga.jpg}"
+                 class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
+                 alt="Foto de la cancha por defecto">
 
-            <div class="position-absolute top-50 start-50 translate-middle text-white text-center p-4"
-                 style="background: rgba(0, 0, 0, 0.5); border-radius: 1rem;">
+            <!-- Overlay con cards centradas -->
+            <div class="position-absolute top-50 start-50 translate-middle w-100" style="transform: translate(-50%, -50%);">
+                <div class="d-flex flex-column align-items-center" style="max-height: 450px; overflow-y: auto; padding: 1rem;">
+                    <!-- Card del partido ACTUAL (destacada) -->
+                    <div th:if="${matchActual != null}" class="card mb-3 shadow-lg" style="width: 100%; max-width: 500px; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); border: 2px solid #ffc107;">
+                        <div class="card-body text-white">
+                            <h4 class="card-title mb-3">⚽ Jornada: <span th:text="${matchActual.jornada}">Jornada 1</span></h4>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <p class="mb-0"><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${matchActual.ubicacion}">Cancha</span></p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-0"><i class="bi bi-calendar-event-fill me-1"></i> <span th:text="${#temporals.format(matchActual.fecha, 'dd/MM/yyyy')}">fecha</span></p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-0"><i class="bi bi-clock-fill me-1"></i> <span th:text="${matchActual.horaInicio}">hora</span></p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-0"><i class="bi bi-hourglass-split me-1"></i> <span th:text="${matchActual.duracion}">min</span></p>
+                                </div>
+                            </div>
+                            <p class="mt-2">
+                                <span th:text="${matchActual.equipoA != null ? matchActual.equipoA.nombre : 'Equipo A'}">Equipo A</span> vs
+                                <span th:text="${matchActual.equipoB != null ? matchActual.equipoB.nombre : 'Equipo B'}">Equipo B</span>
+                            </p>
+                            <p>👥 Confirmados: <span class="badge bg-primary" th:text="${matchActual.jugadoresConfirmados}">0</span></p>
 
-            <h1 class="display-6 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">5</span></h1>
+                            <a th:href="@{/web/public/encuentro/actual}"  class="btn btn-outline-light btn-sm me-1">
+                                <i class="bi bi-eye"></i> Ver mi Pocición y compañeros
+                            </a>
 
-            <p><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${match.ubicacion}">UPB</span></p>
 
-            <p><i class="bi bi-calendar-event-fill me-1"></i> <span
-                    th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">20/08/2025</span></p>
+                            <p><span class="badge bg-success" th:text="${matchActual.estado}">ACTUAL</span></p>
 
-            <p><i class="bi bi-clock-fill me-1"></i> <span
-                    th:text="${#temporals.format(match.fecha, 'HH:mm')}">19:51</span></p>
+                            <!-- Botón de confirmar (solo si no ha confirmado) -->
+                            <button type="button" class="btn btn-success w-100"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#confirmarModal"
+                                    th:attr="data-match-id=${matchActual.id}"
+                                    th:if="${!yaConfirmado}">
+                                <i class="bi bi-check-circle me-1"></i> Confirmar Participación
+                            </button>
+                            <span th:if="${yaConfirmado}" class="badge bg-success p-2 w-100">✅ Ya confirmaste tu participación</span>
+                        </div>
+                    </div>
 
-            <p><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}">60</span> min</p>
-            <p><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">Sintética</span></p>
-            <p><i class="bi bi-check-circle-fill text-success me-1"></i> <strong
-                    th:text="${match.estado}">ACTIVO</strong></p>
-            <p>👥 Confirmados:
-                <span class="badge bg-primary" th:text="${#lists.size(jugadoresConfirmados)}">0</span>
-            </p>
-            <a th:href="@{/web/public/encuentro/actual}" class="btn btn-outline-light mt-3">
-                <i class="bi bi-eye me-1"></i> Ver Escalafón de Cracks
-            </a>
+                    <!-- Cards de los OTROS partidos (más pequeñas) -->
+                    <div th:each="partido : ${otrosPartidos}" class="card mb-2" style="width: 100%; max-width: 450px; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);">
+                        <div class="card-body text-white py-2">
+                            <h5 class="card-title" th:text="${partido.jornada}">Jornada</h5>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-calendar-event me-1"></i> <span th:text="${#temporals.format(partido.fecha, 'dd/MM')}"></span></span>
+                                <span><i class="bi bi-clock me-1"></i> <span th:text="${partido.horaInicio}"></span></span>
+                            </div>
+                            <p class="small mb-1">
+                                <span th:text="${partido.equipoA != null ? partido.equipoA.nombre : 'A'}">Equipo A</span> vs
+                                <span th:text="${partido.equipoB != null ? partido.equipoB.nombre : 'B'}">Equipo B</span>
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge" th:classappend="|bg-${partido.estado == 'ACTUAL' ? 'success' : (partido.estado == 'PENDIENTE' ? 'warning' : 'secondary')}|" th:text="${partido.estado}">ESTADO</span>
+                                <div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <!-- Sin encuentro -->
-    <div th:if="${match == null}" class="alert alert-info text-center my-5">
-        No hay encuentro activo actualmente.
-    </div>
-
+        <!-- Mensaje si no hay partidos -->
+        <div th:if="${#lists.isEmpty(partidosDelMes)}" class="alert alert-info text-center my-5">
+            No hay partidos programados en este mes.
+        </div>
     <!-- CONTENEDOR PRINCIPAL: mantengo la fila pero ahora la parte derecha depende de match -->
 
     <div class="container my-6">

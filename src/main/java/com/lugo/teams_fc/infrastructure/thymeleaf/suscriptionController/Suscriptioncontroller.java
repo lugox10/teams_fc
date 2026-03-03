@@ -31,6 +31,10 @@ public class Suscriptioncontroller {
     @Value("${stripe.webhook.secret}")
     private String stripeWebhookSecret;
 
+    // Opcional: secreto para ePayco si lo usas
+    // @Value("${epayco.webhook.secret}")
+    // private String epaycoWebhookSecret;
+
     public Suscriptioncontroller(SubscriptionService subscriptionService, MatchService matchService) {
         this.subscriptionService = subscriptionService;
         this.matchService = matchService;
@@ -40,9 +44,10 @@ public class Suscriptioncontroller {
     public String upgradePlan(@PathVariable Long leagueId,
                               @RequestParam SubscriptionPlan newPlan,
                               @RequestParam String paymentMethodId,
+                              @RequestParam String gateway, // "stripe" o "epayco"
                               RedirectAttributes redirectAttributes) {
         try {
-            subscriptionService.upgradePlan(leagueId, newPlan, paymentMethodId);
+            subscriptionService.upgradePlan(leagueId, newPlan, paymentMethodId, gateway);
             redirectAttributes.addFlashAttribute("success", "Plan actualizado correctamente");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -55,23 +60,26 @@ public class Suscriptioncontroller {
                                                       @RequestHeader("Stripe-Signature") String sigHeader) {
         try {
             Event event = Webhook.constructEvent(payload, sigHeader, stripeWebhookSecret);
-
-            switch (event.getType()) {
-                case "invoice.payment_succeeded":
-                    handlePaymentSucceeded(event);
-                    break;
-                case "customer.subscription.deleted":
-                    handleSubscriptionDeleted(event);
-                    break;
-                default:
-                    log.info("Evento no manejado: {}", event.getType());
-            }
+            subscriptionService.handleStripeEvent(event);
             return ResponseEntity.ok().build();
         } catch (SignatureVerificationException e) {
             log.error("Firma de webhook inválida", e);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid signature");
         } catch (Exception e) {
-            log.error("Error procesando webhook", e);
+            log.error("Error procesando webhook de Stripe", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error");
+        }
+    }
+
+    @PostMapping("/epayco/webhook")
+    public ResponseEntity<String> handleEpaycoWebhook(@RequestBody String payload,
+                                                      @RequestHeader("X-Event-Key") String eventKey) {
+        try {
+            // Aquí puedes verificar la firma si ePayco lo requiere (consultar documentación)
+            subscriptionService.handleEpaycoEvent(payload, eventKey);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            log.error("Error procesando webhook de ePayco", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error");
         }
     }
@@ -85,15 +93,5 @@ public class Suscriptioncontroller {
             model.addAttribute("error", "Error al cargar información de partidos: " + e.getMessage());
         }
         return "league/matches-info";
-    }
-
-    private void handlePaymentSucceeded(Event event) {
-        // Implementar lógica para marcar pago exitoso en PaymentHistory
-        log.info("Pago exitoso recibido: {}", event.getId());
-    }
-
-    private void handleSubscriptionDeleted(Event event) {
-        // Implementar lógica para cancelar suscripción local
-        log.info("Suscripción cancelada: {}", event.getId());
     }
 }

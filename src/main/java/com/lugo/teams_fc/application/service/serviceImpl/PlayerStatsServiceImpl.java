@@ -7,7 +7,7 @@ import com.lugo.teams_fc.application.mapper.PlayerStatsMapper;
 
 import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerStatsService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 

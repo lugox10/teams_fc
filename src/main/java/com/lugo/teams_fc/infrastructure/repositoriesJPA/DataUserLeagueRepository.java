@@ -3,6 +3,8 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA;
 import com.lugo.teams_fc.domain.model.UserLeague;
 import com.lugo.teams_fc.domain.model.UserLeagueId;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
@@ -26,4 +28,8 @@ public interface DataUserLeagueRepository extends JpaRepository<UserLeague, User
 
     boolean existsByPlayerIdAndLeagueIdAndRole(Long playerId, Long leagueId, String role);
 
+    long countByLeagueIdAndRole(Long leagueId, String role);
+
+    @Query("SELECT ul FROM UserLeague ul JOIN FETCH ul.player WHERE ul.league.id = :leagueId")
+    List<UserLeague> findByLeagueIdWithPlayer(@Param("leagueId") Long leagueId);
 }

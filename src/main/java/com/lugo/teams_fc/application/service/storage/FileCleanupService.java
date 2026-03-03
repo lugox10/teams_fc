@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service.serviceImpl.storage;
+package com.lugo.teams_fc.application.service.storage;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;

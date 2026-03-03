@@ -1,6 +1,6 @@
-package com.lugo.teams_fc.application.service.serviceImpl.storage;
+package com.lugo.teams_fc.application.service.storage;
 
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 

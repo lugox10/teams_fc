@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+<head>
+    <title th:fragment="titulo">Información de Partidos - Teams FC</title>
+</head>
+<body>
+<section th:fragment="section">
+    <div class="container my-5">
+        <div class="card shadow-lg">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-bar-chart-steps me-2"></i>Información de Partidos</h4>
+            </div>
+            <div class="card-body">
+                <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+                <div th:if="${info}" class="mb-4">
+                    <div class="row text-center mb-4">
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 bg-light">
+                                <h5>Partidos usados</h5>
+                                <p class="display-6" th:text="${info.quota.usedMatches}">0</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 bg-light">
+                                <h5>Límite mensual</h5>
+                                <p class="display-6"
+                                   th:text="${info.quota.maxMatchesPerMonth == 2147483647 ? 'Ilimitado' : info.quota.maxMatchesPerMonth}">
+                                    5
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 bg-light">
+                                <h5>Partidos restantes</h5>
+                                <p class="display-6"
+                                   th:text="${info.quota.remainingMatches == 2147483647 ? 'Ilimitados' : info.quota.remainingMatches}">
+                                    5
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5 class="mb-3">Listado de partidos</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Jornada</th>
+                                <th>Estado</th>
+                                <th>Equipo A</th>
+                                <th>Equipo B</th>
+                                <th>Resultado</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="match : ${info.matches}">
+                                <td th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">01/03/2026</td>
+                                <td th:text="${match.jornada}">Jornada 1</td>
+                                <td>
+                                        <span class="badge"
+                                              th:classappend="${match.estado == 'ACTUAL' ? 'bg-success' :
+                                                              (match.estado == 'PENDIENTE' ? 'bg-warning' :
+                                                              (match.estado == 'FINALIZADO' ? 'bg-secondary' : 'bg-danger'))}">
+                                            <span th:text="${match.estado}">PENDIENTE</span>
+                                        </span>
+                                </td>
+                                <td th:text="${match.equipoA?.nombre ?: 'Equipo A'}">Equipo A</td>
+                                <td th:text="${match.equipoB?.nombre ?: 'Equipo B'}">Equipo B</td>
+                                <td>
+                                        <span th:if="${match.estado == 'FINALIZADO'}"
+                                              th:text="${match.golesEquipoA} + ' - ' + ${match.golesEquipoB}">
+                                            3 - 2
+                                        </span>
+                                    <span th:unless="${match.estado == 'FINALIZADO'}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <a th:href="@{/web/adminHome/admin/public/encuentro/detalle/{id}(id=${match.id})}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> Ver
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div th:unless="${info}" class="text-center py-4">
+                    <p class="text-muted">No hay información de partidos disponible.</p>
+                </div>
+
+                <div class="text-center mt-3">
+                    <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Volver a la liga
+                    </a>
+                    <a th:href="@{/web/adminHome/admin/crear-encuentro}" class="btn btn-primary ms-2">
+                        <i class="bi bi-plus-circle"></i> Crear nuevo encuentro
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

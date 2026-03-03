@@ -1,8 +1,11 @@
 package com.lugo.teams_fc.application.dto.leagueDTO;
 
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
 
 @Data
 public class RegistroYCrearAdminLigaDTO {
@@ -31,6 +34,10 @@ public class RegistroYCrearAdminLigaDTO {
 
     @AssertTrue(message = "Debes aceptar los términos y condiciones")
     private boolean termsAccepted;
+
+
+    @Column(name = "terms_accepted_at", nullable = true)
+    private LocalDateTime termsAcceptedAt;
 
     // --- Datos de la liga ---
     @NotBlank(message = "El nombre de la liga es obligatorio")

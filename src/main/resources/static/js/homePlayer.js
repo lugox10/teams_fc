@@ -112,3 +112,26 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 });
+// Manejar el modal de confirmación
+document.addEventListener('DOMContentLoaded', function() {
+    var confirmarModal = document.getElementById('confirmarModal');
+    if (confirmarModal) {
+        confirmarModal.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget; // Botón que abrió el modal
+            var matchId = button.getAttribute('data-match-id');
+            var inputMatchId = document.getElementById('matchIdInput');
+            if (inputMatchId) {
+                inputMatchId.value = matchId;
+            } else {
+                // Si no existe, lo creamos dinámicamente (opcional)
+                var form = document.getElementById('confirmarForm');
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'matchId';
+                input.id = 'matchIdInput';
+                input.value = matchId;
+                form.appendChild(input);
+            }
+        });
+    }
+});

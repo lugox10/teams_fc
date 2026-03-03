@@ -2,10 +2,9 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
-
 import com.lugo.teams_fc.application.service.ParticipationService;
 import com.lugo.teams_fc.application.service.PlayerStatsService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 import org.slf4j.Logger;
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.context.annotation.Lazy;
-
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,8 +30,8 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     private static final Logger log = LoggerFactory.getLogger(ParticipationServiceImpl.class);
 
-    // ---- constantes reutilizables ----
-    private static final Map<PlayingPosition, Integer> GLOBAL_MAX_BY_POSITION = Map.of(
+    // ---- CONSTANTES BASE PARA ESCALADO (valores para 11 jugadores por equipo) ----
+    private static final Map<PlayingPosition, Integer> BASE_GLOBAL_MAX = Map.of(
             PlayingPosition.ARQUERO, 2,
             PlayingPosition.DEFENSA, 4,
             PlayingPosition.VOLANTE, 4,
@@ -42,17 +40,14 @@ public class ParticipationServiceImpl implements ParticipationService {
             PlayingPosition.THE_BEST_PLAYER, 2
     );
 
-    private static final Map<PlayingPosition, Integer> PER_TEAM_MAX_BY_POSITION = Map.of(
+    private static final Map<PlayingPosition, Integer> BASE_PER_TEAM_MAX = Map.of(
             PlayingPosition.ARQUERO, 1,
             PlayingPosition.DEFENSA, 2,
-            PlayingPosition.MEDIOCAMPISTA, 2,
             PlayingPosition.VOLANTE, 2,
+            PlayingPosition.MEDIOCAMPISTA, 2,
             PlayingPosition.DELANTERO, 1,
             PlayingPosition.THE_BEST_PLAYER, 1
     );
-
-    private static final int MAX_TOTAL_PLAYERS = 18;
-    private static final int MAX_PLAYERS_PER_TEAM = 9;
 
     // ---- repos y servicios ----
     private final PlayerRepository playerRepo;
@@ -69,8 +64,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                                     PlayerStatsRepository statsRepo,
                                     TeamRepository teamRepo,
                                     ActiveLeagueService activeLeagueService,
-                                    @Lazy PlayerStatsService playerStatsService
-                                   ) {
+                                    @Lazy PlayerStatsService playerStatsService) {
         this.playerRepo = playerRepo;
         this.matchRepo = matchRepo;
         this.participationRepo = participationRepo;
@@ -288,6 +282,11 @@ public class ParticipationServiceImpl implements ParticipationService {
     @Override
     public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual() {
         Match encuentro = validarEncuentroActivo();
+        int jugadoresPorEquipo = encuentro.getMatchFormat().getPlayersPerTeam();
+
+        // Obtener límites dinámicos según el formato
+        Map<PlayingPosition, Integer> globalMax = calcularLimitesGlobales(jugadoresPorEquipo);
+        Map<PlayingPosition, Integer> perTeamMax = calcularLimitesPorEquipo(jugadoresPorEquipo);
 
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId());
 
@@ -299,7 +298,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                 ));
 
         List<PositionDisponibilidadDTO> resultado = new ArrayList<>();
-        for (Map.Entry<PlayingPosition, Integer> entry : GLOBAL_MAX_BY_POSITION.entrySet()) {
+        for (Map.Entry<PlayingPosition, Integer> entry : globalMax.entrySet()) {
             PlayingPosition pos = entry.getKey();
             int total = entry.getValue();
             int ocup = ocupadas.getOrDefault(pos, 0L).intValue();
@@ -483,7 +482,7 @@ public class ParticipationServiceImpl implements ParticipationService {
             ParticipationPlayer nueva = new ParticipationPlayer();
             nueva.setJugador(jugador);
             nueva.setEncuentro(encuentro);
-            nueva.setLeagueId(encuentro.getLeagueId()); // asignar leagueId
+            nueva.setLeagueId(encuentro.getLeagueId());
             nueva.setGolesMarcados(0);
             nueva.setAsistencias(0);
             nueva.setAsistenciaConfirmada(false);
@@ -500,67 +499,74 @@ public class ParticipationServiceImpl implements ParticipationService {
         }
     }
 
+    /**
+     * Calcula los límites globales por posición según el número de jugadores por equipo.
+     */
+    private Map<PlayingPosition, Integer> calcularLimitesGlobales(int jugadoresPorEquipo) {
+        double factor = jugadoresPorEquipo / 11.0;
+        Map<PlayingPosition, Integer> limites = new HashMap<>();
+        for (Map.Entry<PlayingPosition, Integer> entry : BASE_GLOBAL_MAX.entrySet()) {
+            int valor = (int) Math.round(entry.getValue() * factor);
+            limites.put(entry.getKey(), Math.max(1, valor)); // mínimo 1
+        }
+        return limites;
+    }
+
+    /**
+     * Calcula los límites por equipo según el número de jugadores por equipo.
+     */
+    private Map<PlayingPosition, Integer> calcularLimitesPorEquipo(int jugadoresPorEquipo) {
+        double factor = jugadoresPorEquipo / 11.0;
+        Map<PlayingPosition, Integer> limites = new HashMap<>();
+        for (Map.Entry<PlayingPosition, Integer> entry : BASE_PER_TEAM_MAX.entrySet()) {
+            int valor = (int) Math.round(entry.getValue() * factor);
+            limites.put(entry.getKey(), Math.max(1, valor));
+        }
+        return limites;
+    }
+
     private void validarCuposDisponibles(Match encuentro, Player jugador, PlayingPosition posicion) {
-        // (misma lógica original, se omite por brevedad, pero debes copiarla igual)
-        System.out.println("🔍 ENTRANDO A validarCuposDisponibles para: " + posicion);
+        int jugadoresPorEquipo = encuentro.getMatchFormat().getPlayersPerTeam();
+        int totalJugadores = jugadoresPorEquipo * 2;
+
+        Map<PlayingPosition, Integer> globalMax = calcularLimitesGlobales(jugadoresPorEquipo);
 
         long totalConfirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .count();
-        System.out.println("   totalConfirmados = " + totalConfirmados);
 
         // 1. ENCUENTRO COMPLETO
-        if (totalConfirmados >= MAX_TOTAL_PLAYERS) {
-            System.out.println("🔴 CASO 1: Encuentro completo");
+        if (totalConfirmados >= totalJugadores) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "⛔ El encuentro ya está completo (18 jugadores). No hay más cupos disponibles.");
+                    "⛔ El encuentro ya está completo (" + totalJugadores + " jugadores). No hay más cupos disponibles.");
         }
 
-        int maxGlobalPos = GLOBAL_MAX_BY_POSITION.getOrDefault(posicion, 0);
+        int maxGlobalPos = globalMax.getOrDefault(posicion, 1);
         long ocupadosGlobalPos = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId()).stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .filter(p -> p.getPosicionDeJuego() == posicion)
                 .count();
-        System.out.println("   maxGlobalPos = " + maxGlobalPos);
-        System.out.println("   ocupadosGlobalPos = " + ocupadosGlobalPos);
 
         // 2. POSICIÓN AGOTADA
         if (ocupadosGlobalPos >= maxGlobalPos) {
-            System.out.println("🔴 CASO 2: Posición agotada - " + posicion);
-            String mensaje = switch (posicion) {
-                case DEFENSA -> "❌ La posición de DEFENSA ya está completa (4 jugadores).";
-                case VOLANTE -> "❌ La posición de VOLANTE ya está completa (4 jugadores).";
-                case MEDIOCAMPISTA -> "❌ La posición de MEDIOCAMPISTA ya está completa (4 jugadores).";
-                case DELANTERO -> "❌ La posición de DELANTERO ya está completa (2 jugadores).";
-                case THE_BEST_PLAYER -> "❌ La posición de THE BEST PLAYER ya está completa (2 jugadores).";
-                case ARQUERO -> "❌ La posición de ARQUERO ya está completa (2 jugadores).";
-            };
-            throw new ResponseStatusException(HttpStatus.CONFLICT, mensaje);
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "❌ La posición de " + posicion.name() + " ya está completa (" + maxGlobalPos + " jugadores).");
         }
 
         // 3. CASOS ARQUERO
         if (posicion == PlayingPosition.ARQUERO) {
-            System.out.println("🔍 CASO ARQUERO - jugador.getPlayingPosition() = " + jugador.getPlayingPosition());
-
             if (jugador.getPlayingPosition() != PlayingPosition.ARQUERO) {
-                System.out.println("🔴 CASO 3a: No arquero eligiendo ARQUERO");
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "⛔ Solo los jugadores registrados como ARQUERO pueden elegir esa posición.");
             }
-
-            if (totalConfirmados < (MAX_TOTAL_PLAYERS - 2)) {
-                System.out.println("🔴 CASO 3b: Arquero muy temprano");
-                int faltan = (MAX_TOTAL_PLAYERS - 2) - (int) totalConfirmados;
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "⏳ Los arqueros son los últimos en confirmar. Faltan " + faltan + " jugadores.");
-            }
-            System.out.println("✅ CASO 3c: Arquero puede confirmar");
+            // Se eliminó la restricción de que los arqueros sean los últimos
         }
-
-        System.out.println("✅ VALIDACIÓN EXITOSA - Continuando con asignación de equipo");
     }
 
     private Team asignarEquipo(Match encuentro, Player jugador, PlayingPosition posicion) {
+        int jugadoresPorEquipo = encuentro.getMatchFormat().getPlayersPerTeam();
+        Map<PlayingPosition, Integer> perTeamMax = calcularLimitesPorEquipo(jugadoresPorEquipo);
+
         Team equipoA = encuentro.getEquipoA();
         Team equipoB = encuentro.getEquipoB();
 
@@ -577,8 +583,8 @@ public class ParticipationServiceImpl implements ParticipationService {
         long countA = confirmados.stream().filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoA.getId())).count();
         long countB = confirmados.stream().filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoB.getId())).count();
 
-        if (countA >= MAX_PLAYERS_PER_TEAM && countB >= MAX_PLAYERS_PER_TEAM) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ambos equipos ya están completos (" + MAX_PLAYERS_PER_TEAM + " jugadores cada uno).");
+        if (countA >= jugadoresPorEquipo && countB >= jugadoresPorEquipo) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ambos equipos ya están completos (" + jugadoresPorEquipo + " jugadores cada uno).");
         }
 
         Map<PlayingPosition, Long> posCountA = confirmados.stream()
@@ -589,8 +595,8 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoB.getId()))
                 .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
 
-        boolean equipoAValido = countA < MAX_PLAYERS_PER_TEAM && posCountA.getOrDefault(posicion, 0L) < PER_TEAM_MAX_BY_POSITION.getOrDefault(posicion, 0);
-        boolean equipoBValido = countB < MAX_PLAYERS_PER_TEAM && posCountB.getOrDefault(posicion, 0L) < PER_TEAM_MAX_BY_POSITION.getOrDefault(posicion, 0);
+        boolean equipoAValido = countA < jugadoresPorEquipo && posCountA.getOrDefault(posicion, 0L) < perTeamMax.getOrDefault(posicion, 1);
+        boolean equipoBValido = countB < jugadoresPorEquipo && posCountB.getOrDefault(posicion, 0L) < perTeamMax.getOrDefault(posicion, 1);
 
         if (equipoAValido && equipoBValido) {
             return (countA <= countB) ? equipoA : equipoB;

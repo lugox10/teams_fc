@@ -20,4 +20,7 @@ public interface LeagueRepository {
     List<League> findAllByVisibility(LeagueVisibility leagueVisibility);
 
     List<League> findByNameContainingIgnoreCaseAndVisibility(String query, LeagueVisibility leagueVisibility);
+
+    Optional<League> findByIdWithDetails(Long leagueId);
+
 }

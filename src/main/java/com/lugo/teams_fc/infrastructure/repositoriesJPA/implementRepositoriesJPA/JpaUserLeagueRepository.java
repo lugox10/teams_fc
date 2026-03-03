@@ -63,4 +63,14 @@ public class JpaUserLeagueRepository implements UserLeagueRepository {
     public boolean existsByPlayerIdAndLeagueIdAndRole(Long playerId, Long leagueId, String role) {
         return springDataRepo.existsByPlayerIdAndLeagueIdAndRole(playerId, leagueId, role);
     }
+
+    @Override
+    public long countByLeagueIdAndRole(Long leagueId, String role) {
+        return springDataRepo.countByLeagueIdAndRole(leagueId, role);
+    }
+
+    @Override
+    public List<UserLeague> findByLeagueIdWithPlayer(Long leagueId) {
+        return springDataRepo.findByLeagueIdWithPlayer(leagueId);
+    }
 }

@@ -1,13 +1,15 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
     import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+    import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
     import com.lugo.teams_fc.application.service.MatchService;
     import com.lugo.teams_fc.application.service.ParticipationService;
     import com.lugo.teams_fc.application.service.PlayerService;
     import com.lugo.teams_fc.application.service.PlayerStatsService;
     import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
-    import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
-    import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
+    import com.lugo.teams_fc.application.service.storage.PaymentService;
+    import com.lugo.teams_fc.application.service.storage.QrStorageService;
+    import com.lugo.teams_fc.domain.model.EstadoEncuentro;
     import com.lugo.teams_fc.domain.model.Match;
     import com.lugo.teams_fc.security.UserDetailsImpl;
     import jakarta.servlet.http.HttpServletRequest;
@@ -25,13 +27,11 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import org.springframework.web.multipart.MultipartFile;
     import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+    import java.time.LocalDate;
     import java.time.LocalDateTime;
-    import java.util.Collections;
-    import java.util.List;
-    import java.util.Map;
-    import java.util.Optional;
+    import java.util.*;
 
-    @Controller
+@Controller
     @RequestMapping("/web/player")
     public class HomePlayerController {
 
@@ -221,6 +221,26 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
             List<ParticipationPlayerDTO> deudasPendientes = participationService.findDeudasPendientes(user.getUsername());
             model.addAttribute("deudasPendientes", deudasPendientes);
+
+            // Después de obtener optionalMatch y antes del return
+            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            List<MatchResumenDTO> todosLosPartidos = info.getMatches();
+
+// Separar el partido actual (si existe) de los demás
+            MatchResumenDTO matchActual = null;
+            List<MatchResumenDTO> otrosPartidos = new ArrayList<>();
+            for (MatchResumenDTO partido : todosLosPartidos) {
+                if (partido.getEstado() == EstadoEncuentro.ACTUAL) {
+                    matchActual = partido;
+                } else {
+                    otrosPartidos.add(partido);
+                }
+            }
+
+            model.addAttribute("matchActual", matchActual);
+            model.addAttribute("otrosPartidos", otrosPartidos);
+            model.addAttribute("partidosDelMes", todosLosPartidos);
+            model.addAttribute("participacion", new ParticipationConfirmationDTO());// opcional
             return "player/home-player";
         }
 

@@ -41,4 +41,5 @@ public interface DataPlayerRepository extends JpaRepository<Player, Long> {
     @Query("SELECT p FROM Player p JOIN UserLeague ul ON p.id = ul.player.id WHERE ul.league.id = :leagueId")
     List<Player> findAllByLeagueId(@Param("leagueId") Long leagueId);
 
+
 }

@@ -27,7 +27,7 @@
                             <strong th:text="${match.equipoA != null ? match.equipoA.nombre : 'Equipo A'}">Equipo A</strong>
                             <span class="badge bg-primary ms-2">A</span>
                         </div>
-                        <div><small>Cupos: <span id="count-A" th:text="${countA}">0</span>/9</small></div>
+                        <div><small>Cupos: <span id="count-A" th:text="${countA}">0</span>/<span th:text="${maxPlayersPerTeam}">11</span></small></div>
                     </div>
                     <div class="card-body">
                         <ul id="team-A" class="list-group"
@@ -76,7 +76,7 @@
                             <strong th:text="${match.equipoB != null ? match.equipoB.nombre : 'Equipo B'}">Equipo B</strong>
                             <span class="badge bg-success ms-2">B</span>
                         </div>
-                        <div><small>Cupos: <span id="count-B" th:text="${countB}">0</span>/9</small></div>
+                        <div><small>Cupos: <span id="count-B" th:text="${countB}">0</span>/<span th:text="${maxPlayersPerTeam}">11</span></small></div>
                     </div>
                     <div class="card-body">
                         <ul id="team-B" class="list-group"

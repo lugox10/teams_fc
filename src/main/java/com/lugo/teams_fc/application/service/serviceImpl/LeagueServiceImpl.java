@@ -10,8 +10,8 @@ import com.lugo.teams_fc.application.mapper.UserLeagueMapper;
 import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.storage.FileStorageService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.LeagueRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
@@ -64,7 +64,7 @@ public class LeagueServiceImpl implements LeagueService {
                     "Ya existe una liga con ese nombre. Elige otro.");
         }
 
-        // Crear liga (primero sin logo para obtener ID)
+        // Crear liga (usando valores por defecto: visibilidad pública, maxPlayers = 60)
         League league = League.builder()
                 .name(request.getName())
                 .createdAt(LocalDateTime.now())
@@ -72,16 +72,18 @@ public class LeagueServiceImpl implements LeagueService {
                 .plan(LeaguePlan.FREE)
                 .isTrial(true)
                 .trialEndDate(LocalDateTime.now().plusDays(30))
-                .maxPlayers(request.getMaxPlayers() != null ? request.getMaxPlayers() : DEFAULT_MAX_PLAYERS)
+                .maxPlayers(DEFAULT_MAX_PLAYERS) // Siempre 60, no usar request.getMaxPlayers()
+                .visibility(LeagueVisibility.PUBLIC) // ← IMPORTANTE: asignar visibilidad
                 .build();
 
-        league = leagueRepository.save(league); // <-- Primera persistencia, ya tiene ID
 
-        // ===== CREAR SUSCRIPCIÓN INICIAL =====
-        subscriptionService.createInitialSubscription(league.getId()); // <-- AHORA SÍ, league ya existe
-        // =====================================
 
-        // Guardar logo (después de tener el ID de la liga)
+        league = leagueRepository.save(league);
+
+        // Crear suscripción inicial
+        subscriptionService.createInitialSubscription(league.getId());
+
+        // Guardar logo si existe
         if (request.getLogo() != null && !request.getLogo().isEmpty()) {
             try {
                 String logoPath = fileStorageService.guardarArchivo(
@@ -93,6 +95,7 @@ public class LeagueServiceImpl implements LeagueService {
                 league.setLogoPath(logoPath);
                 league = leagueRepository.save(league);
             } catch (IOException e) {
+                // Si falla el logo, eliminamos la liga para no dejar datos inconsistentes
                 leagueRepository.deleteById(league.getId());
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "Error al guardar el logo. Intenta nuevamente.", e);
@@ -115,6 +118,10 @@ public class LeagueServiceImpl implements LeagueService {
 
         log.info("Liga creada: {} (ID: {}) por usuario: {}", league.getName(), league.getId(), currentPlayer.getUserName());
 
+        // Autenticar al usuario automáticamente (opcional pero recomendado)
+        // Esto evita que tenga que volver a iniciar sesión después del registro
+
+
         return leagueMapper.toDto(league);
     }
 
@@ -127,9 +134,16 @@ public class LeagueServiceImpl implements LeagueService {
     }
 
     @Override
-    public LeagueDTO getCurrentUserLeague() {
-        Long leagueId = activeLeagueService.getCurrentLeagueId();
-        return getLeagueById(leagueId);
+    @Transactional(readOnly = true)
+    public List<UserLeagueDTO> getLeagueMembers(Long leagueId) {
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        log.info("getLeagueMembers: playerId = {}, leagueId = {}", currentPlayer.getId(), leagueId);
+        if (!userLeagueRepository.existsByPlayerIdAndLeagueId(currentPlayer.getId(), leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No perteneces a esta liga.");
+        }
+        // Usar método con JOIN FETCH para cargar el jugador junto con la relación
+        List<UserLeague> members = userLeagueRepository.findByLeagueIdWithPlayer(leagueId);
+        return userLeagueMapper.toDtoList(members);
     }
 
     @Override
@@ -220,18 +234,6 @@ public class LeagueServiceImpl implements LeagueService {
         log.info("Liga eliminada: ID {}", id);
     }
 
-    @Override
-    public List<UserLeagueDTO> getLeagueMembers(Long leagueId) {
-        // Verificar que el usuario actual tiene acceso a la liga (es miembro)
-        Player currentPlayer = activeLeagueService.getCurrentPlayer();
-        if (!userLeagueRepository.existsByPlayerIdAndLeagueId(currentPlayer.getId(), leagueId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "No perteneces a esta liga.");
-        }
-
-        List<UserLeague> members = userLeagueRepository.findByLeagueId(leagueId);
-        return userLeagueMapper.toDtoList(members);
-    }
 
 
 
@@ -342,5 +344,63 @@ public class LeagueServiceImpl implements LeagueService {
         PlanLimits limits = planLimitsService.getLimitsForPlan(activeSub.getPlan());
         long currentPlayers = userLeagueRepository.countByLeagueId(leagueId);
         return currentPlayers < limits.getMaxPlayers();
+    }
+
+    @Override
+    @Transactional
+    public void promoteToAdmin(Long playerId) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        UserLeague userLeague = userLeagueRepository.findById(new UserLeagueId(playerId, leagueId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "El jugador no pertenece a la liga"));
+        userLeague.setRole("ADMIN");
+        userLeagueRepository.save(userLeague);
+        log.info("Jugador {} promovido a admin en liga {}", playerId, leagueId);
+    }
+
+    public boolean isCurrentUserAdminOfLeague(Long leagueId) {
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        return userLeagueRepository.existsByPlayerIdAndLeagueIdAndRole(
+                currentPlayer.getId(), leagueId, "ADMIN");
+    }
+
+    @Override
+    @Transactional
+    public void revokeAdmin(Long playerId) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        UserLeague userLeague = userLeagueRepository.findById(new UserLeagueId(playerId, leagueId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "El jugador no pertenece a la liga"));
+
+        long adminCount = userLeagueRepository.countByLeagueIdAndRole(leagueId, "ADMIN");
+        if (adminCount <= 1 && "ADMIN".equals(userLeague.getRole())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "No puedes revocar al último administrador");
+        }
+
+        userLeague.setRole("MEMBER");
+        userLeagueRepository.save(userLeague);
+        log.info("Admin {} revocado en liga {}", playerId, leagueId);
+    }
+
+    @Transactional
+    @Override
+    public void updatePlan(LeaguePlan nuevoPlan) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        subscriptionService.updatePlan(leagueId, nuevoPlan);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LeagueDTO getCurrentUserLeague() {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        if (leagueId == null) {
+            return null;
+        }
+        // Usar un método de repositorio que haga JOIN FETCH para cargar createdBy
+        League league = leagueRepository.findByIdWithDetails(leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Liga no encontrada con ID: " + leagueId));
+        return leagueMapper.toDto(league);
     }
 }

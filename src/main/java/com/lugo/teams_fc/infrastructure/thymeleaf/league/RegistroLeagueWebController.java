@@ -37,10 +37,8 @@ public class RegistroLeagueWebController {
             Model model) {
 
         if (result.hasErrors()) {
-            return "leagues/registro-ligas";  // Ajuste según punto 3
+            return "leagues/registro-ligas";
         }
-
-
         dto.setLogoLiga(logoLiga);
 
         try {

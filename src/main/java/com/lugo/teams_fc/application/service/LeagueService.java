@@ -6,6 +6,7 @@ import com.lugo.teams_fc.application.dto.leagueDTO.LeagueDTO;
 import com.lugo.teams_fc.application.dto.leagueDTO.UpdateLeagueRequest;
 import com.lugo.teams_fc.application.dto.leagueDTO.UserLeagueDTO;
 import com.lugo.teams_fc.domain.model.League;
+import com.lugo.teams_fc.domain.model.LeaguePlan;
 import com.lugo.teams_fc.domain.model.LeagueVisibility;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,4 +49,13 @@ public interface LeagueService {
 
     @Transactional(readOnly = true)
     List<LeagueDTO> searchLeagues(String query);
+
+    void revokeAdmin(Long playerId);
+
+    void promoteToAdmin(Long playerId);
+
+    boolean isCurrentUserAdminOfLeague(Long id);
+
+    @Transactional
+    void updatePlan(LeaguePlan nuevoPlan);
 }

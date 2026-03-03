@@ -47,4 +47,16 @@ public class Subscription {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    // En Subscription.java (domain.model)
+    @Column(name = "payment_gateway")
+    private String paymentGateway; // "stripe" o "epayco"
+
+    @Column(name = "gateway_customer_id")
+    private String gatewayCustomerId;
+
+    @Column(name = "gateway_subscription_id")
+    private String gatewaySubscriptionId;
+
+// Opcional: dejar los campos stripe... como @Deprecated
 }

@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service.serviceImpl.storage;
+package com.lugo.teams_fc.application.service.storage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

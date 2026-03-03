@@ -8,13 +8,12 @@ import com.lugo.teams_fc.application.mapper.*;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import com.lugo.teams_fc.domain.repositories.TeamRepository;
-import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataMatchRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -220,8 +219,8 @@ public class MatchServiceImpl implements MatchService {
     }
 
     // ----------------------------------------------------------------------
-    // Crear encuentro
-    // ----------------------------------------------------------------------
+// Crear encuentro
+// ----------------------------------------------------------------------
     @Override
     @Transactional
     public Match crearEncuentro(MatchDTO dto) {
@@ -229,9 +228,7 @@ public class MatchServiceImpl implements MatchService {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
 
         // ========== VALIDACIÓN DE LÍMITES DE SUSCRIPCIÓN ==========
-        // Obtener información de cuota mensual de partidos
         MatchQuotaInfo quota = subscriptionService.getMatchQuotaInfo(leagueId, dto.getFecha());
-
         if (quota.getRemainingMatches() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     String.format("Límite de partidos mensuales alcanzado. Has usado %d de %d partidos este mes.",
@@ -239,17 +236,24 @@ public class MatchServiceImpl implements MatchService {
         }
         // ===========================================================
 
-        // (Opcional) Validar que la fecha no sea anterior a hoy
+        // Validar que la fecha no sea anterior a hoy
         if (dto.getFecha().isBefore(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "No puedes crear partidos en fechas pasadas.");
         }
 
-        // Crear entidad base (ahora permitimos múltiples partidos, así que no validamos existencia de ACTUAL)
+        // Validar y obtener el formato del partido
+        MatchFormat format = dto.getMatchFormat();
+        if (format == null) {
+            format = MatchFormat.F11V11; // valor por defecto
+        }
+
+        // Crear entidad base (sin estado)
         Match nuevo = crearEntidadMatchBase(dto);
         nuevo.setLeagueId(leagueId);
         nuevo.setCreatedBy(currentPlayer);
-        nuevo.setEstado(EstadoEncuentro.PENDIENTE); // Importante: cambiar a PENDIENTE en lugar de ACTUAL
+        nuevo.setEstado(EstadoEncuentro.PENDIENTE);
+        nuevo.setMatchFormat(format); // <-- asignar formato
         nuevo = matchRepo.save(nuevo);
 
         // Preparar nombres/observaciones
@@ -281,7 +285,7 @@ public class MatchServiceImpl implements MatchService {
         match.setTipoDeCancha(dto.getTipoDeCancha());
         match.setDuracion(dto.getDuracion());
         match.setClima(dto.getClima());
-        match.setEstado(EstadoEncuentro.ACTUAL);
+        // El estado se asigna en el método crear (o actualizar)
         match.setFotoCancha(dto.getRutaFotoCancha());
         match.setObservaciones(dto.getObservaciones());
         match.setGolesEquipoA(Optional.ofNullable(dto.getGolesEquipoA()).orElse(0));
@@ -296,6 +300,55 @@ public class MatchServiceImpl implements MatchService {
         team.setTotalGolesMarcados(0);
         team.setObservacionesTeam(Optional.ofNullable(observacionesTeam).orElse(""));
         return team;
+    }
+
+    // ----------------------------------------------------------------------
+// Actualizar encuentro
+// ----------------------------------------------------------------------
+    @Override
+    @Transactional
+    public Match actualizarEncuentro(Long id, MatchDTO dto) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match existente = matchRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Encuentro no encontrado"));
+        if (!existente.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para modificar este encuentro.");
+        }
+        if (existente.getEstado() != EstadoEncuentro.ACTUAL) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "⚠️ Solo se puede editar el encuentro actual.");
+        }
+
+        // Actualizar campos básicos
+        existente.setFecha(dto.getFecha());
+        existente.setJornada(dto.getJornada());
+        existente.setHoraInicio(dto.getHoraInicio());
+        existente.setUbicacion(dto.getUbicacion());
+        existente.setTipoDeCancha(dto.getTipoDeCancha());
+        existente.setDuracion(dto.getDuracion());
+        existente.setClima(dto.getClima());
+        existente.setFotoCancha(dto.getRutaFotoCancha());
+        existente.setObservaciones(dto.getObservaciones());
+
+        // Actualizar formato si se proporciona (opcional)
+        if (dto.getMatchFormat() != null) {
+            existente.setMatchFormat(dto.getMatchFormat());
+        }
+
+        // Actualizar nombres de equipos si vienen en el DTO
+        if (existente.getEquipoA() != null && dto.getEquipoA() != null) {
+            existente.getEquipoA().setNombre(dto.getEquipoA().getNombre());
+            existente.getEquipoA().setObservacionesTeam(dto.getEquipoA().getObservacionesTeam());
+        }
+        if (existente.getEquipoB() != null && dto.getEquipoB() != null) {
+            existente.getEquipoB().setNombre(dto.getEquipoB().getNombre());
+            existente.getEquipoB().setObservacionesTeam(dto.getEquipoB().getObservacionesTeam());
+        }
+
+        // Guardar cambios (cascade puede persistir equipos si es necesario)
+        return matchRepo.save(existente);
     }
 
     // ----------------------------------------------------------------------
@@ -574,38 +627,6 @@ public class MatchServiceImpl implements MatchService {
         return matchRepo.findByLeagueId(leagueId);
     }
 
-    @Override
-    @Transactional
-    public Match actualizarEncuentro(Long id, MatchDTO dto) {
-        Long leagueId = activeLeagueService.getCurrentLeagueId();
-        Match existente = matchRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Encuentro no encontrado"));
-        if (!existente.getLeagueId().equals(leagueId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "No tienes permiso para modificar este encuentro.");
-        }
-        if (existente.getEstado() != EstadoEncuentro.ACTUAL) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "⚠️ Solo se puede editar el encuentro actual.");
-        }
-
-        existente.setFecha(dto.getFecha());
-        existente.setJornada(dto.getJornada());
-        existente.setHoraInicio(dto.getHoraInicio());
-        existente.setUbicacion(dto.getUbicacion());
-        existente.setTipoDeCancha(dto.getTipoDeCancha());
-        existente.setDuracion(dto.getDuracion());
-        existente.setClima(dto.getClima());
-
-        if (existente.getEquipoA() != null && dto.getEquipoA() != null) {
-            existente.getEquipoA().setNombre(dto.getEquipoA().getNombre());
-        }
-        if (existente.getEquipoB() != null && dto.getEquipoB() != null) {
-            existente.getEquipoB().setNombre(dto.getEquipoB().getNombre());
-        }
-        return matchRepo.save(existente);
-    }
 
     @Override
     @Transactional
@@ -890,5 +911,41 @@ public class MatchServiceImpl implements MatchService {
                 })
                 .toList();
         return new LeagueMatchesInfoDTO(quota, matchDTOs);
+    }
+
+    @Override
+    @Transactional
+    public void cambiarEstadoActual(Long partidoId) {
+        // 1. Obtener el partido a activar
+        Match partido = matchRepo.findById(partidoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partido no encontrado"));
+
+        Long leagueId = partido.getLeagueId();
+
+        // 2. Verificar que el partido no esté ya ACTUAL o FINALIZADO/CANCELADO
+        if (partido.getEstado() == EstadoEncuentro.ACTUAL) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El partido ya está en estado ACTUAL");
+        }
+        if (partido.getEstado() == EstadoEncuentro.FINALIZADO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede reactivar un partido FINALIZADO");
+        }
+        if (partido.getEstado() == EstadoEncuentro.CANCELADO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede reactivar un partido CANCELADO");
+        }
+
+        // 3. Buscar si ya hay otro partido ACTUAL en la misma liga
+        Optional<Match> actualExistente = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
+
+        // 4. Si existe, lo pasamos a PENDIENTE (o podemos lanzar error, según prefieras)
+        actualExistente.ifPresent(m -> {
+            m.setEstado(EstadoEncuentro.PENDIENTE);
+            matchRepo.save(m);
+
+        });
+
+        // 5. Cambiar el estado del partido seleccionado a ACTUAL
+        partido.setEstado(EstadoEncuentro.ACTUAL);
+        matchRepo.save(partido);
+
     }
 }

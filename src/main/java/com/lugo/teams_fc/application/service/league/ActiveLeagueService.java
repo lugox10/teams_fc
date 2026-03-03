@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service.serviceImpl.league;
+package com.lugo.teams_fc.application.service.league;
 
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.RoleType;

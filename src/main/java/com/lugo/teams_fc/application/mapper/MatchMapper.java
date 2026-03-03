@@ -148,24 +148,37 @@ public class MatchMapper {
     // =======================
     public MatchResumenDTO toResumenDTO(Match match, int confirmados) {
         if (match == null) return null;
-
         MatchResumenDTO dto = new MatchResumenDTO();
         dto.setId(match.getId());
         dto.setFecha(match.getFecha());
         dto.setJornada(match.getJornada());
         dto.setEstado(match.getEstado());
-        dto.setEquipoA(match.getEquipoA() != null ? teamMapper.toDTO(match.getEquipoA()) : null);
-        dto.setEquipoB(match.getEquipoB() != null ? teamMapper.toDTO(match.getEquipoB()) : null);
-        dto.setGolesEquipoA(match.getGolesEquipoA() != null ? match.getGolesEquipoA() : 0);
-        dto.setGolesEquipoB(match.getGolesEquipoB() != null ? match.getGolesEquipoB() : 0);
-
-
+        dto.setGolesEquipoA(match.getGolesEquipoA());
+        dto.setGolesEquipoB(match.getGolesEquipoB());
+        dto.setEquipoA(teamMapper.toDTO(match.getEquipoA()));
+        dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
         dto.setJugadoresConfirmados(confirmados);
         dto.setObservaciones(match.getObservaciones());
+        dto.setEstadisticas(null); // o calcular si quieres
+
+        // Nuevos campos
+        dto.setUbicacion(match.getUbicacion());
+        dto.setHoraInicio(match.getHoraInicio());
+        dto.setDuracion(match.getDuracion());
+        dto.setTipoDeCancha(match.getTipoDeCancha());
+        dto.setClima(match.getClima());
+        // si aún lo quieres mantener
+
+        // Calcular URL de la foto
+        String foto = match.getFotoCancha();
+        if (foto != null && !foto.isBlank()) {
+            dto.setFotoUrl(foto.startsWith("/") ? foto : "/uploads/" + foto);
+        } else {
+            dto.setFotoUrl(null);
+        }
 
         return dto;
     }
-
     public static MatchAdminViewDTO toAdminView(Match match) {
         MatchAdminViewDTO dto = new MatchAdminViewDTO();
         dto.setId(match.getId());

@@ -10,6 +10,6 @@ public interface TeamService {
     /**
      * Asigna al jugador logueado al encuentro actual en uno de los equipos (A o B).
      */
-    Team asignarJugadorAlEncuentroDeHoy(String userName);
+    // Team asignarJugadorAlEncuentroDeHoy(String userName);
     ParticipationPlayer obtenerParticipacionDeJugadorEnMatch(Player jugador, Match match);
 }

@@ -1,16 +1,15 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+import com.lugo.teams_fc.application.dto.leagueDTO.LeagueDTO;
+import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
 import com.lugo.teams_fc.application.mapper.MatchMapper;
-import com.lugo.teams_fc.application.service.MatchService;
-import com.lugo.teams_fc.application.service.ParticipationService;
-import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.application.service.TeamService;
+import com.lugo.teams_fc.application.service.*;
 import com.lugo.teams_fc.application.service.serviceImpl.NotificacionService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.FileStorageService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.QrStorageService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.storage.FileStorageService;
+import com.lugo.teams_fc.application.service.storage.PaymentService;
+import com.lugo.teams_fc.application.service.storage.QrStorageService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.PaymentProofJpaRepository;
@@ -28,7 +27,6 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
 import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -54,7 +52,7 @@ public class AdminPanelController {
     private final QrStorageService qrStorageService;
     private final NotificacionService notificacionService;
     private final ActiveLeagueService activeLeagueService;
-
+    private final LeagueService leagueService;
 
     public AdminPanelController(MatchService matchService,
                                 FileStorageService fileStorageService,
@@ -65,7 +63,10 @@ public class AdminPanelController {
                                 MatchMapper matchMapper,
                                 PaymentService paymentService,
                                 PaymentProofRepository paymentProofRepository,
-                                QrStorageService qrStorageService, NotificacionService notificacionService, ActiveLeagueService activeLeagueService) {
+                                QrStorageService qrStorageService,
+                                NotificacionService notificacionService,
+                                ActiveLeagueService activeLeagueService,
+                                LeagueService leagueService) {
         this.matchService = matchService;
         this.fileStorageService = fileStorageService;
         this.playerService = playerService;
@@ -77,196 +78,53 @@ public class AdminPanelController {
         this.qrStorageService = qrStorageService;
         this.notificacionService = notificacionService;
         this.activeLeagueService = activeLeagueService;
+        this.leagueService = leagueService;
     }
 
+    // ==================== MÉTODO PRINCIPAL ====================
     @GetMapping("/panel")
     public String adminDashboard(Model model, @AuthenticationPrincipal UserDetailsImpl userDetails) {
         Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
         String fotoPath = null;
-
         List<Map<String, Object>> jugadoresConfirmadosView = new ArrayList<>();
-
-        long countTotalRegistrados = 0L;
-        long countConfirmadosPorAsistencia = 0L;
-        long countConfirmadosPorPago = 0L;
-        long countPagoInmediato = 0L;
-        long countPagaraDespues = 0L;
-        long countPagosMarcados = 0L;
-        long countPendienteConfirmacion = 0L;
-        long countSinMarcar = 0L;
-        int percentConfirmed = 0;
         long totalPlayersApp = 0L;
+        ResultadosEstadisticas resultados = new ResultadosEstadisticas();
 
         if (optionalMatch.isPresent()) {
             Match match = optionalMatch.get();
             model.addAttribute("match", match);
+            model.addAttribute("maxPlayersPerTeam", match.getMatchFormat().getPlayersPerTeam());
 
-            if (match.getFotoCancha() != null
-                    && !match.getFotoCancha().isBlank()
-                    && !"null".equalsIgnoreCase(match.getFotoCancha())) {
-                String raw = match.getFotoCancha().trim();
-                if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/")) {
-                    fotoPath = raw;
-                } else {
-                    fotoPath = "/uploads/" + raw;
-                }
-            }
+            fotoPath = procesarFotoMatch(match);
+            model.addAttribute("fotoCanchapath", fotoPath);
 
-            log.info("Iterando sobre rawConfirmados...");
             List<?> rawConfirmados = matchService.listarConfirmadosDelEncuentroActual();
             if (rawConfirmados == null) rawConfirmados = Collections.emptyList();
-            log.info("rawConfirmados size: {}", rawConfirmados.size());
 
-            MatchPaymentDTO paymentDto = null;
-            try {
-                paymentDto = paymentService.getPaymentStatus(match.getId());
-            } catch (Exception e) {
-                paymentDto = null;
-                log.warn("No se pudo obtener MatchPaymentDTO para match {} : {}", match.getId(), e.getMessage());
+            MatchPaymentDTO paymentDto = obtenerPaymentDto(match.getId());
+            Map<String, MatchPaymentDTO.PlayerPaymentDTO> paymentByUser = construirMapaPagosPorUsuario(paymentDto);
+
+            jugadoresConfirmadosView = construirJugadoresConfirmados(rawConfirmados, paymentByUser, match.getId());
+
+            // Limitar al máximo permitido según el formato del partido
+            int maxJugadoresPartido = match.getMatchFormat().getPlayersPerTeam() * 2;
+            if (jugadoresConfirmadosView.size() > maxJugadoresPartido) {
+                jugadoresConfirmadosView = new ArrayList<>(jugadoresConfirmadosView.subList(0, maxJugadoresPartido));
             }
 
-            Map<String, MatchPaymentDTO.PlayerPaymentDTO> paymentByUser = new HashMap<>();
-            if (paymentDto != null && paymentDto.getJugadores() != null) {
-                paymentByUser = paymentDto.getJugadores().stream()
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toMap(
-                                p -> Optional.ofNullable(p.getUserName()).orElse("").toLowerCase(),
-                                Function.identity(),
-                                (a, b) -> a
-                        ));
-            }
+            PaymentStatsDTO stats = obtenerPaymentStats(match.getId());
+            resultados = calcularEstadisticas(stats, jugadoresConfirmadosView, paymentDto);
 
-            for (Object r : rawConfirmados) {
-                if (r == null) continue;
-                String userName = extractString(r, "getUserName", "getUserName", "getUser", "getUsername");
-                log.info("Procesando jugador: userName={}", userName);
-                String nombreCompleto = extractString(r, "getNombreCompleto", "getNombre", "getName", "getFullName");
-                String posicion = extractString(r, "getPosicionDeJuego", "getPosicion", "getPosition");
-                String equipo = extractString(r, "getEquipo", "getTeam", "getEquipoNombre", "getTeamName");
+            totalPlayersApp = obtenerTotalPlayersApp();
 
-                if (userName == null) userName = "";
-                String key = userName.toLowerCase();
-
-                MatchPaymentDTO.PlayerPaymentDTO pay = paymentByUser.getOrDefault(key,
-                        MatchPaymentDTO.PlayerPaymentDTO.builder()
-                                .userName(userName)
-                                .nombreCompleto(nombreCompleto)
-                                .pagoInmediato(false)
-                                .pagaraDespues(false)
-                                .confirmadoPorAdmin(false)
-                                .build());
-
-                Map<String, Object> row = new HashMap<>();
-                row.put("userName", userName);
-                row.put("nombreCompleto", nombreCompleto);
-                row.put("posicionDeJuego", posicion);
-                row.put("equipo", equipo);
-                row.put("pagoInmediato", pay.isPagoInmediato());
-                row.put("pagaraDespues", pay.isPagaraDespues());
-                row.put("confirmadoPorAdmin", pay.isConfirmadoPorAdmin());
-
-                Long playerId = extractPlayerId(r);
-                log.info("playerId extraído: {} para userName: {}", playerId, userName);
-
-                if (playerId == null && userName != null && !userName.isBlank()) {
-                    try {
-                        PlayerDTO pDto = playerService.findByUsername(userName);
-                        if (pDto != null) {
-                            try {
-                                Method idM = pDto.getClass().getMethod("getId");
-                                Object idVal = idM.invoke(pDto);
-                                if (idVal instanceof Number) playerId = ((Number) idVal).longValue();
-                                log.info("Fallback: playerId obtenido por username: {}", playerId);
-                            } catch (NoSuchMethodException ignored) {}
-                        }
-                    } catch (Exception ex) {
-                        log.debug("fallback playerService.findByUsername fallo para {}: {}", userName, ex.getMessage());
-                    }
-                }
-
-                log.info("Consultando comprobante para matchId={}, playerId={}", match.getId(), playerId);
-                if (playerId != null) {
-                    try {
-                        Optional<PaymentProofEntity> proofOpt =
-                                paymentProofRepository.findFirstByMatchIdAndPlayerIdAndActiveTrue(match.getId(), playerId);
-
-                        if (proofOpt.isPresent()) {
-                            PaymentProofEntity proof = proofOpt.get();
-                            String path = proof.getImagePath();
-                            if (path != null && !path.startsWith("/") && !path.startsWith("http")) {
-                                path = "/uploads/" + path;
-                            }
-                            row.put("hasPaymentProof", true);
-                            row.put("paymentProofPath", path);
-                            row.put("paymentProofUploadedAt", proof.getUploadedAt());
-                        } else {
-                            row.put("hasPaymentProof", false);
-                        }
-                    } catch (Exception ex) {
-                        log.error("Error al consultar comprobante para {} (playerId={})", userName, playerId, ex);
-                        row.put("hasPaymentProof", false);
-                    }
-                } else {
-                    row.put("hasPaymentProof", false);
-                }
-
-                jugadoresConfirmadosView.add(row);
-                log.info("Fila agregada: hasPaymentProof={}, paymentProofPath={}", row.get("hasPaymentProof"), row.get("paymentProofPath"));
-            }
-
-            if (jugadoresConfirmadosView.size() > 18) {
-                jugadoresConfirmadosView = new ArrayList<>(jugadoresConfirmadosView.subList(0, 18));
-            }
-
-            PaymentStatsDTO stats = null;
-            try {
-                stats = paymentService.getPaymentStats(match.getId());
-            } catch (Exception ex) {
-                log.warn("No se pudo obtener PaymentStats para match {} : {}", match.getId(), ex.getMessage());
-            }
-
-            if (stats != null) {
-                countTotalRegistrados = stats.getTotalRegistrados();
-                countConfirmadosPorAsistencia = stats.getConfirmadosPorAsistencia();
-                countConfirmadosPorPago = stats.getConfirmadosPorPago();
-                countPagoInmediato = stats.getPagoInmediato();
-                countPagaraDespues = stats.getPagaraDespues();
-                countPagosMarcados = stats.getPagosMarcados();
-                countPendienteConfirmacion = stats.getPendientesConfirmacion();
-                countSinMarcar = stats.getSinMarcar();
-            } else {
-                countTotalRegistrados = jugadoresConfirmadosView.size();
-                countPagoInmediato = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagoInmediato"))).count();
-                countPagaraDespues = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagaraDespues"))).count();
-                countPendienteConfirmacion = jugadoresConfirmadosView.stream().filter(m -> !Boolean.TRUE.equals(m.get("confirmadoPorAdmin"))).count();
-                countPagosMarcados = countPagoInmediato + countPagaraDespues;
-                if (paymentDto != null && paymentDto.getJugadores() != null) {
-                    countTotalRegistrados = paymentDto.getJugadores().size();
-                    countPagoInmediato = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato).count();
-                    countPagaraDespues = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues).count();
-                    countConfirmadosPorPago = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isConfirmadoPorAdmin).count();
-                    countConfirmadosPorAsistencia = paymentDto.getJugadores().stream()
-                            .filter(p -> p.getParticipacion() != null && Boolean.TRUE.equals(p.getParticipacion().isAsistenciaConfirmada()))
-                            .count();
-                    countSinMarcar = paymentDto.getJugadores().stream()
-                            .filter(p -> !p.isPagoInmediato() && !p.isPagaraDespues())
-                            .count();
-                    countPagosMarcados = countPagoInmediato + countPagaraDespues;
-                }
-            }
-
-            if (countTotalRegistrados > 0) {
-                percentConfirmed = (int) Math.round((countConfirmadosPorAsistencia * 100.0) / countTotalRegistrados);
-            } else {
-                percentConfirmed = 0;
-            }
-
-            try {
-                totalPlayersApp = paymentService.countTotalPlayersApp();
-            } catch (Exception ex) {
-                log.warn("No se pudo contar total players app: {}", ex.getMessage());
-                totalPlayersApp = 0L;
-            }
+            Set<String> confirmadosUsernames = jugadoresConfirmadosView.stream()
+                    .map(m -> (String) m.get("userName"))
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            model.addAttribute("confirmadosUsernames", confirmadosUsernames);
+            model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
+            model.addAttribute("cierreDTO", new EncuentroCierreDTO());
+            model.addAttribute("jugadoresParaRegistro", matchService.listarConfirmadosDelEncuentroActual());
 
             if (paymentDto != null) {
                 model.addAttribute("matchPayment", paymentDto);
@@ -274,56 +132,313 @@ public class AdminPanelController {
             }
         } else {
             model.addAttribute("match", null);
+            model.addAttribute("maxPlayersPerTeam", 11);
         }
 
-        // Después de llenar jugadoresConfirmadosView (la lista de confirmados)
-        Set<String> confirmadosUsernames = jugadoresConfirmadosView.stream()
-                .map(m -> (String) m.get("userName"))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        model.addAttribute("confirmadosUsernames", confirmadosUsernames);
-
-        model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
-        model.addAttribute("countTotalRegistrados", countTotalRegistrados);
-        model.addAttribute("countConfirmadosPorAsistencia", countConfirmadosPorAsistencia);
-        model.addAttribute("countConfirmadosPorPago", countConfirmadosPorPago);
-        model.addAttribute("countPagoInmediato", countPagoInmediato);
-        model.addAttribute("countPagaraDespues", countPagaraDespues);
-        model.addAttribute("countPagosMarcados", countPagosMarcados);
-        model.addAttribute("countPendientesConfirmacion", countPendienteConfirmacion);
-        model.addAttribute("countSinMarcar", countSinMarcar);
-        model.addAttribute("percentConfirmed", percentConfirmed);
-        model.addAttribute("totalPlayersApp", totalPlayersApp);
-        model.addAttribute("fotoCanchapath", fotoPath);
-        model.addAttribute("cierreDTO", new EncuentroCierreDTO());
-        model.addAttribute("jugadoresParaRegistro", matchService.listarConfirmadosDelEncuentroActual());
-        model.addAttribute("jugadores", playerService.findAll());
-        if (userDetails != null) {
-            PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
-            model.addAttribute("usuarioActual", admin);
-        }
+        // Datos comunes (siempre se agregan)
+        agregarDatosComunes(model, userDetails, resultados, totalPlayersApp);
+        cargarInfoPartidosDelMes(model);
 
         log.info("ADMIN PANEL STATS -> totalReg={}, confirmadosAsist={}, confirmadosPago={}, inmediato={}, despues={}, marcados={}, pendientes={}, sinMarcar={}, percent={}, totalApp={}",
-                countTotalRegistrados, countConfirmadosPorAsistencia, countConfirmadosPorPago,
-                countPagoInmediato, countPagaraDespues, countPagosMarcados, countPendienteConfirmacion,
-                countSinMarcar, percentConfirmed, totalPlayersApp);
+                resultados.countTotalRegistrados,
+                resultados.countConfirmadosPorAsistencia,
+                resultados.countConfirmadosPorPago,
+                resultados.countPagoInmediato,
+                resultados.countPagaraDespues,
+                resultados.countPagosMarcados,
+                resultados.countPendienteConfirmacion,
+                resultados.countSinMarcar,
+                resultados.percentConfirmed,
+                totalPlayersApp);
+
+
+
+        return "admin/adminPanel";
+    }
+
+
+
+    // ==================== MÉTODOS PRIVADOS AUXILIARES ====================
+
+    private String procesarFotoMatch(Match match) {
+        if (match.getFotoCancha() != null && !match.getFotoCancha().isBlank() && !"null".equalsIgnoreCase(match.getFotoCancha())) {
+            String raw = match.getFotoCancha().trim();
+            if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/")) {
+                return raw;
+            } else {
+                return "/uploads/" + raw;
+            }
+        }
+        return null;
+    }
+
+    private MatchPaymentDTO obtenerPaymentDto(Long matchId) {
+        try {
+            return paymentService.getPaymentStatus(matchId);
+        } catch (Exception e) {
+            log.warn("No se pudo obtener MatchPaymentDTO para match {} : {}", matchId, e.getMessage());
+            return null;
+        }
+    }
+
+    private Map<String, MatchPaymentDTO.PlayerPaymentDTO> construirMapaPagosPorUsuario(MatchPaymentDTO paymentDto) {
+        if (paymentDto != null && paymentDto.getJugadores() != null) {
+            return paymentDto.getJugadores().stream()
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toMap(
+                            p -> Optional.ofNullable(p.getUserName()).orElse("").toLowerCase(),
+                            Function.identity(),
+                            (a, b) -> a
+                    ));
+        }
+        return Collections.emptyMap();
+    }
+
+    private List<Map<String, Object>> construirJugadoresConfirmados(
+            List<?> rawConfirmados,
+            Map<String, MatchPaymentDTO.PlayerPaymentDTO> paymentByUser,
+            Long matchId) {
+
+        List<Map<String, Object>> lista = new ArrayList<>();
+        for (Object r : rawConfirmados) {
+            if (r == null) continue;
+            String userName = extractString(r, "getUserName", "getUserName", "getUser", "getUsername");
+            String key = userName != null ? userName.toLowerCase() : "";
+            MatchPaymentDTO.PlayerPaymentDTO pay = paymentByUser.getOrDefault(key,
+                    MatchPaymentDTO.PlayerPaymentDTO.builder()
+                            .userName(userName)
+                            .pagoInmediato(false)
+                            .pagaraDespues(false)
+                            .confirmadoPorAdmin(false)
+                            .build());
+            Map<String, Object> row = construirFilaJugador(r, pay, matchId);
+            lista.add(row);
+        }
+        return lista;
+    }
+
+    private Map<String, Object> construirFilaJugador(Object raw, MatchPaymentDTO.PlayerPaymentDTO pay, Long matchId) {
+        String userName = extractString(raw, "getUserName", "getUserName", "getUser", "getUsername");
+        String nombreCompleto = extractString(raw, "getNombreCompleto", "getNombre", "getName", "getFullName");
+        String posicion = extractString(raw, "getPosicionDeJuego", "getPosicion", "getPosition");
+        String equipo = extractString(raw, "getEquipo", "getTeam", "getEquipoNombre", "getTeamName");
+
+        if (userName == null) userName = "";
+
+        Map<String, Object> row = new HashMap<>();
+        row.put("userName", userName);
+        row.put("nombreCompleto", nombreCompleto);
+        row.put("posicionDeJuego", posicion);
+        row.put("equipo", equipo);
+        row.put("pagoInmediato", pay != null ? pay.isPagoInmediato() : false);
+        row.put("pagaraDespues", pay != null ? pay.isPagaraDespues() : false);
+        row.put("confirmadoPorAdmin", pay != null ? pay.isConfirmadoPorAdmin() : false);
+
+        Long playerId = extractPlayerId(raw);
+        log.info("playerId extraído: {} para userName: {}", playerId, userName);
+
+        if (playerId == null && userName != null && !userName.isBlank()) {
+            playerId = obtenerPlayerIdPorUsername(userName);
+        }
+
+        if (playerId != null) {
+            procesarComprobante(row, matchId, playerId);
+        } else {
+            row.put("hasPaymentProof", false);
+        }
+
+        return row;
+    }
+
+    private Long obtenerPlayerIdPorUsername(String userName) {
+        try {
+            PlayerDTO pDto = playerService.findByUsername(userName);
+            if (pDto != null) {
+                try {
+                    Method idM = pDto.getClass().getMethod("getId");
+                    Object idVal = idM.invoke(pDto);
+                    if (idVal instanceof Number) {
+                        return ((Number) idVal).longValue();
+                    }
+                } catch (NoSuchMethodException ignored) {}
+            }
+        } catch (Exception ex) {
+            log.debug("fallback playerService.findByUsername fallo para {}: {}", userName, ex.getMessage());
+        }
+        return null;
+    }
+
+    private void procesarComprobante(Map<String, Object> row, Long matchId, Long playerId) {
+        try {
+            Optional<PaymentProofEntity> proofOpt = paymentProofRepository.findFirstByMatchIdAndPlayerIdAndActiveTrue(matchId, playerId);
+            if (proofOpt.isPresent()) {
+                PaymentProofEntity proof = proofOpt.get();
+                String path = proof.getImagePath();
+                if (path != null && !path.startsWith("/") && !path.startsWith("http")) {
+                    path = "/uploads/" + path;
+                }
+                row.put("hasPaymentProof", true);
+                row.put("paymentProofPath", path);
+                row.put("paymentProofUploadedAt", proof.getUploadedAt());
+            } else {
+                row.put("hasPaymentProof", false);
+            }
+        } catch (Exception ex) {
+            log.error("Error al consultar comprobante para matchId={}, playerId={}", matchId, playerId, ex);
+            row.put("hasPaymentProof", false);
+        }
+    }
+
+    private PaymentStatsDTO obtenerPaymentStats(Long matchId) {
+        try {
+            return paymentService.getPaymentStats(matchId);
+        } catch (Exception ex) {
+            log.warn("No se pudo obtener PaymentStats para match {} : {}", matchId, ex.getMessage());
+            return null;
+        }
+    }
+
+    private ResultadosEstadisticas calcularEstadisticas(
+            PaymentStatsDTO stats,
+            List<Map<String, Object>> jugadoresConfirmadosView,
+            MatchPaymentDTO paymentDto) {
+
+        ResultadosEstadisticas res = new ResultadosEstadisticas();
+
+        if (stats != null) {
+            res.countTotalRegistrados = stats.getTotalRegistrados();
+            res.countConfirmadosPorAsistencia = stats.getConfirmadosPorAsistencia();
+            res.countConfirmadosPorPago = stats.getConfirmadosPorPago();
+            res.countPagoInmediato = stats.getPagoInmediato();
+            res.countPagaraDespues = stats.getPagaraDespues();
+            res.countPagosMarcados = stats.getPagosMarcados();
+            res.countPendienteConfirmacion = stats.getPendientesConfirmacion();
+            res.countSinMarcar = stats.getSinMarcar();
+        } else {
+            res.countTotalRegistrados = jugadoresConfirmadosView.size();
+            res.countPagoInmediato = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagoInmediato"))).count();
+            res.countPagaraDespues = jugadoresConfirmadosView.stream().filter(m -> Boolean.TRUE.equals(m.get("pagaraDespues"))).count();
+            res.countPendienteConfirmacion = jugadoresConfirmadosView.stream().filter(m -> !Boolean.TRUE.equals(m.get("confirmadoPorAdmin"))).count();
+            res.countPagosMarcados = res.countPagoInmediato + res.countPagaraDespues;
+
+            if (paymentDto != null && paymentDto.getJugadores() != null) {
+                res.countTotalRegistrados = paymentDto.getJugadores().size();
+                res.countPagoInmediato = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagoInmediato).count();
+                res.countPagaraDespues = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isPagaraDespues).count();
+                res.countConfirmadosPorPago = paymentDto.getJugadores().stream().filter(MatchPaymentDTO.PlayerPaymentDTO::isConfirmadoPorAdmin).count();
+                res.countConfirmadosPorAsistencia = paymentDto.getJugadores().stream()
+                        .filter(p -> p.getParticipacion() != null && Boolean.TRUE.equals(p.getParticipacion().isAsistenciaConfirmada()))
+                        .count();
+                res.countSinMarcar = paymentDto.getJugadores().stream()
+                        .filter(p -> !p.isPagoInmediato() && !p.isPagaraDespues())
+                        .count();
+                res.countPagosMarcados = res.countPagoInmediato + res.countPagaraDespues;
+            }
+        }
+
+        if (res.countTotalRegistrados > 0) {
+            res.percentConfirmed = (int) Math.round((res.countConfirmadosPorAsistencia * 100.0) / res.countTotalRegistrados);
+        } else {
+            res.percentConfirmed = 0;
+        }
+
+        return res;
+    }
+
+    private long obtenerTotalPlayersApp() {
+        try {
+            return paymentService.countTotalPlayersApp();
+        } catch (Exception ex) {
+            log.warn("No se pudo contar total players app: {}", ex.getMessage());
+            return 0L;
+        }
+    }
+
+    private void agregarDatosComunes(Model model, UserDetailsImpl userDetails, ResultadosEstadisticas resultados, long totalPlayersApp) {
+        model.addAttribute("countTotalRegistrados", resultados.countTotalRegistrados);
+        model.addAttribute("countConfirmadosPorAsistencia", resultados.countConfirmadosPorAsistencia);
+        model.addAttribute("countConfirmadosPorPago", resultados.countConfirmadosPorPago);
+        model.addAttribute("countPagoInmediato", resultados.countPagoInmediato);
+        model.addAttribute("countPagaraDespues", resultados.countPagaraDespues);
+        model.addAttribute("countPagosMarcados", resultados.countPagosMarcados);
+        model.addAttribute("countPendientesConfirmacion", resultados.countPendienteConfirmacion);
+        model.addAttribute("countSinMarcar", resultados.countSinMarcar);
+        model.addAttribute("percentConfirmed", resultados.percentConfirmed);
+        model.addAttribute("totalPlayersApp", totalPlayersApp);
 
         String qrGlobalPath = qrStorageService.getGlobalQrPath();
         LocalDateTime qrUpdatedAt = qrStorageService.getGlobalQrUpdatedAt();
-
         model.addAttribute("qrWebPath", qrGlobalPath);
         model.addAttribute("qrExists", qrGlobalPath != null && !qrGlobalPath.isBlank());
         model.addAttribute("qrUpdatedAt", qrUpdatedAt);
 
         model.addAttribute("todosJugadores", playerService.findAll());
 
-
         Long leagueId = activeLeagueService.getCurrentLeagueId();
         List<PlayerDTO> jugadoresDeLaLiga = playerService.findByLeagueId(leagueId);
         model.addAttribute("jugadores", jugadoresDeLaLiga);
 
-        return "admin/adminPanel";
+        // ÚNICO BLOQUE PARA OBTENER LA LIGA
+        try {
+            LeagueDTO ligaActual = leagueService.getCurrentUserLeague();
+            model.addAttribute("liga", ligaActual);
+            log.info("Liga obtenida correctamente: {} - {}", ligaActual.getId(), ligaActual.getName());
+        } catch (Exception e) {
+            log.warn("No se pudo obtener la liga del usuario: {}", e.getMessage());
+            model.addAttribute("liga", null);
+        }
+
+        if (userDetails != null) {
+            PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
+            model.addAttribute("usuarioActual", admin);
+        }
     }
+
+    private LeagueDTO obtenerLigaDelAdmin(UserDetailsImpl userDetails) {
+        if (userDetails == null) return null;
+        try {
+            PlayerDTO admin = playerService.findByUsername(userDetails.getUsername());
+            if (admin != null && admin.getLeagueId() != null) {
+                return leagueService.getLeagueById(admin.getLeagueId());
+            }
+        } catch (Exception e) {
+            log.warn("No se pudo obtener la liga por ID: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private void cargarInfoPartidosDelMes(Model model) {
+        try {
+            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            model.addAttribute("info", info);
+            model.addAttribute("partidosDelMes", info.getMatches());
+
+            Map<String, Long> matchCounts = info.getMatches().stream()
+                    .collect(Collectors.groupingBy(
+                            match -> match.getEstado().name(),
+                            Collectors.counting()
+                    ));
+            model.addAttribute("matchCounts", matchCounts);
+
+            Optional<MatchResumenDTO> actual = info.getMatches().stream()
+                    .filter(m -> m.getEstado() == EstadoEncuentro.ACTUAL)
+                    .findFirst();
+            model.addAttribute("matchActual", actual.orElse(null));
+
+            log.info("Partidos cargados: pendientes={}, actual={}, finalizados={}, cancelados={}",
+                    matchCounts.getOrDefault("PENDIENTE", 0L),
+                    matchCounts.getOrDefault("ACTUAL", 0L),
+                    matchCounts.getOrDefault("FINALIZADO", 0L),
+                    matchCounts.getOrDefault("CANCELADO", 0L));
+        } catch (Exception e) {
+            log.error("Error al obtener información de partidos", e);
+            model.addAttribute("info", null);
+            model.addAttribute("partidosDelMes", Collections.emptyList());
+            model.addAttribute("matchCounts", Collections.emptyMap());
+        }
+    }
+
+    // ==================== MÉTODOS EXTRACTORES EXISTENTES ====================
 
     private String extractString(Object obj, String... getters) {
         if (obj == null) return null;
@@ -368,6 +483,24 @@ public class AdminPanelController {
         }
         return null;
     }
+
+    // ==================== CLASE INTERNA PARA RESULTADOS ====================
+    private static class ResultadosEstadisticas {
+        long countTotalRegistrados = 0;
+        long countConfirmadosPorAsistencia = 0;
+        long countConfirmadosPorPago = 0;
+        long countPagoInmediato = 0;
+        long countPagaraDespues = 0;
+        long countPagosMarcados = 0;
+        long countPendienteConfirmacion = 0;
+        long countSinMarcar = 0;
+        int percentConfirmed = 0;
+    }
+
+    // ==================== MÉTODOS DE LOS FORMULARIOS (sin cambios) ====================
+    // (Aquí van los demás métodos como crearEncuentro, editarEncuentro, etc.)
+    // Los he omitido por brevedad, pero deben permanecer igual.
+
 
     @GetMapping("/encuentros")
     public String listarEncuentros(@RequestParam(required = false) String desde,
@@ -850,6 +983,26 @@ public class AdminPanelController {
         }
         model.addAttribute("jugadores", jugadores);
         return "admin/jugadores";
+    }
+
+    @PostMapping("/partido/{id}/set-actual")
+    public String setActual(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            matchService.cambiarEstadoActual(id);
+            redirectAttributes.addFlashAttribute("alertMessage", "✅ Partido marcado como ACTUAL");
+            redirectAttributes.addFlashAttribute("alertType", "success");
+            redirectAttributes.addFlashAttribute("showToast", true);
+        } catch (ResponseStatusException e) {
+            redirectAttributes.addFlashAttribute("alertMessage", "❌ " + e.getReason());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("showToast", true);
+        } catch (Exception e) {
+            log.error("Error al cambiar estado a ACTUAL", e);
+            redirectAttributes.addFlashAttribute("alertMessage", "❌ Error inesperado: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("showToast", true);
+        }
+        return "redirect:/web/adminHome/admin/panel";
     }
 
 

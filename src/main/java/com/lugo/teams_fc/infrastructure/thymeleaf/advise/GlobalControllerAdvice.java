@@ -2,7 +2,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.advise;
 
 import com.lugo.teams_fc.application.dto.leagueDTO.LeagueDTO;
 import com.lugo.teams_fc.application.service.LeagueService;
-import com.lugo.teams_fc.application.service.serviceImpl.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;

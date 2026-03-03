@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+<head>
+    <title th:fragment="titulo">Mi Liga - Teams FC</title>
+    <link rel="stylesheet" th:href="@{/css/league-detail.css}">
+</head>
+<body>
+<section th:fragment="section">
+    <div class="container my-5">
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <!-- Cabecera de la liga -->
+        <div class="card shadow-lg mb-4" th:if="${liga != null}">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h2 class="mb-0">
+                    <i class="bi bi-trophy-fill me-2"></i>
+                    <span th:text="${liga.name}">Nombre Liga</span>
+                </h2>
+                <span class="badge"
+                      th:classappend="${liga.visibility == 'PUBLIC' ? 'bg-success' : 'bg-secondary'}"
+                      th:text="${liga.visibility == 'PUBLIC' ? 'Pública' : 'Privada'}">
+                    Pública
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <img th:if="${liga.logoPath != null}"
+                             th:src="@{${liga.logoPath.startsWith('/') ? liga.logoPath : '/uploads/' + liga.logoPath}}"
+                             class="img-fluid rounded-circle shadow"
+                             style="width: 150px; height: 150px; object-fit: cover;"
+                             alt="Logo de la liga">
+                        <img th:unless="${liga.logoPath != null}"
+                             th:src="@{/images/default-liga.png}"
+                             class="img-fluid rounded-circle shadow"
+                             style="width: 150px; height: 150px; object-fit: cover;"
+                             alt="Logo por defecto">
+                    </div>
+                    <div class="col-md-8">
+                        <p><strong>Plan:</strong> <span class="badge bg-info" th:text="${liga.plan}">FREE</span></p>
+                        <p><strong>Capacidad máxima:</strong> <span th:text="${liga.maxPlayers}">60</span> jugadores</p>
+                        <p><strong>Miembros actuales:</strong> <span th:text="${miembros.size()}">0</span></p>
+                        <p th:if="${liga.trialEndDate != null}">
+                            <strong>Período de prueba hasta:</strong>
+                            <span th:text="${#temporals.format(liga.trialEndDate, 'dd/MM/yyyy')}">31/12/2026</span>
+                        </p>
+
+                        <!-- Botón al panel de administración (solo para admins) -->
+                        <div class="mt-3" th:if="${esAdmin}">
+                            <a th:href="@{/web/league/admin/panel}" class="btn btn-danger">
+                                <i class="bi bi-shield-lock-fill"></i> Panel de Administración
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información de partidos del mes -->
+        <div class="card shadow-lg mb-4" th:if="${info != null}">
+            <div class="card-header bg-dark text-white">
+                <h4 class="mb-0"><i class="bi bi-calendar-check me-2"></i>Partidos del Mes</h4>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <small>Usados</small>
+                            <h3 th:text="${info.quota.usedMatches}">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <small>Límite</small>
+                            <h3 th:text="${info.quota.maxMatchesPerMonth == 2147483647 ? '∞' : info.quota.maxMatchesPerMonth}">5</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <small>Restantes</small>
+                            <h3 th:text="${info.quota.remainingMatches == 2147483647 ? '∞' : info.quota.remainingMatches}">5</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-2">
+                            <a th:href="@{/web/league/matches/info}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Miembros de la liga -->
+        <div class="card shadow-lg">
+            <div class="card-header bg-secondary text-white">
+                <h4 class="mb-0"><i class="bi bi-people-fill me-2"></i>Miembros de la Liga</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Nombre</th>
+                            <th>Rol</th>
+                            <th>Fecha de ingreso</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="miembro : ${miembros}">
+                            <td th:text="${miembro.userName}">usuario123</td>
+                            <td th:text="${miembro.nombreCompleto}">Juan Pérez</td>
+                            <td>
+                                    <span class="badge"
+                                          th:classappend="${miembro.role == 'ADMIN' ? 'bg-danger' : 'bg-info'}"
+                                          th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}">
+                                        Miembro
+                                    </span>
+                            </td>
+                            <td th:text="${#temporals.format(miembro.joinedAt, 'dd/MM/yyyy')}">01/03/2026</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a th:href="@{/web/home}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Volver al inicio
+            </a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

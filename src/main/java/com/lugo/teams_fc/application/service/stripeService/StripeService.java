@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service.serviceImpl.stripeService;
+package com.lugo.teams_fc.application.service.stripeService;
 
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;

@@ -21,10 +21,10 @@
                         <!-- Logo con efecto FIFA -->
                         <div class="text-center mb-4">
                             <div class="fifa-logo-wrapper">
-                                <img th:if="${liga.logoPath}" th:src="@{${liga.logoPath}}"
-                                     alt="Logo">
+                                <img th:if="${liga.logoPath}" th:src="@{'/uploads/' + ${liga.logoPath}}" alt="Logo"
+                                     class="home-card-img">
                                 <img th:unless="${liga.logoPath}" th:src="@{/images/canchaLiga.jpg}"
-                                     alt="Logo por defecto">
+                                     class="home-card-img" alt="Logo por defecto">
                             </div>
                         </div>
 
@@ -65,6 +65,7 @@
                                class="fifa-btn fifa-btn-primary">
                                 <i class="bi bi-person-plus-fill"></i>Registrarme en esta liga
                             </a>
+
 
                             <!-- Iniciar sesión (solo no autenticados) -->
                             <div th:unless="${#authorization.expression('isAuthenticated()')}">

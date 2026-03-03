@@ -53,5 +53,10 @@ public class JpaSubscriptionRepository implements SubscriptionRepository {
         return dataRepo.findByStripeSubscriptionId(stripeSubscriptionId);
     }
 
+    @Override
+    public Optional<Subscription> findByGatewaySubscriptionId(String gatewaySubscriptionId) {
+        return dataRepo.findByGatewaySubscriptionId(gatewaySubscriptionId);
+    }
+
 
 }

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+<head>
+    <title th:fragment="titulo">Planes de Suscripción - Teams FC</title>
+    <style>
+        .plan-card {
+            transition: transform 0.3s;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .plan-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .plan-card.selected {
+            border-color: #0d6efd;
+            background-color: #f8f9ff;
+        }
+        .plan-price {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .plan-period {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+<section th:fragment="section">
+    <div class="container my-5">
+        <div class="text-center mb-5">
+            <h1 class="display-5 fw-bold">Elige el plan para tu liga</h1>
+            <p class="lead" th:text="'Plan actual: ' + ${liga.plan}">Plan actual: FREE</p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <!-- Plan FREE -->
+            <div class="col-md-4">
+                <div class="card plan-card text-center h-100"
+                     th:classappend="${liga.plan == 'FREE' ? 'selected border-primary' : ''}">
+                    <div class="card-body">
+                        <i class="bi bi-gem display-4 text-secondary"></i>
+                        <h3 class="card-title mt-3">FREE</h3>
+                        <div class="plan-price">$0</div>
+                        <div class="plan-period mb-3">siempre gratis</div>
+                        <ul class="list-unstyled mt-3">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Hasta 60 jugadores</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>5 partidos por mes</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Estadísticas básicas</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>QR de pago estático</li>
+                        </ul>
+                        <button class="btn w-100 mt-3"
+                                th:classappend="${liga.plan == 'FREE' ? 'btn-outline-secondary' : 'btn-outline-primary'}"
+                                th:disabled="${liga.plan == 'FREE'}"
+                                onclick="selectPlan('FREE')">
+                            <span th:if="${liga.plan == 'FREE'}">Plan actual</span>
+                            <span th:unless="${liga.plan == 'FREE'}">Seleccionar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plan BASIC -->
+            <div class="col-md-4">
+                <div class="card plan-card text-center h-100"
+                     th:classappend="${liga.plan == 'BASIC' ? 'selected border-primary' : ''}">
+                    <div class="card-body">
+                        <i class="bi bi-star-fill display-4 text-primary"></i>
+                        <h3 class="card-title mt-3">BASIC</h3>
+                        <div class="plan-price">$29.990</div>
+                        <div class="plan-period mb-3">por mes</div>
+                        <ul class="list-unstyled mt-3">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Hasta 120 jugadores</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Partidos ilimitados</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Estadísticas avanzadas</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>QR de pago personalizado</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Soporte prioritario</li>
+                        </ul>
+                        <button class="btn w-100 mt-3"
+                                th:classappend="${liga.plan == 'BASIC' ? 'btn-outline-secondary' : 'btn-primary'}"
+                                th:disabled="${liga.plan == 'BASIC'}"
+                                onclick="selectPlan('BASIC')">
+                            <span th:if="${liga.plan == 'BASIC'}">Plan actual</span>
+                            <span th:unless="${liga.plan == 'BASIC'}">Seleccionar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plan PREMIUM -->
+            <div class="col-md-4">
+                <div class="card plan-card text-center h-100"
+                     th:classappend="${liga.plan == 'PREMIUM' ? 'selected border-primary' : ''}">
+                    <div class="card-body">
+                        <i class="bi bi-crown-fill display-4 text-warning"></i>
+                        <h3 class="card-title mt-3">PREMIUM</h3>
+                        <div class="plan-price">$59.990</div>
+                        <div class="plan-period mb-3">por mes</div>
+                        <ul class="list-unstyled mt-3">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Jugadores ilimitados</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Partidos ilimitados</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Estadísticas profesionales</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>QR dinámico por partido</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Soporte 24/7</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Múltiples administradores</li>
+                        </ul>
+                        <button class="btn w-100 mt-3"
+                                th:classappend="${liga.plan == 'PREMIUM' ? 'btn-outline-secondary' : 'btn-warning'}"
+                                th:disabled="${liga.plan == 'PREMIUM'}"
+                                onclick="selectPlan('PREMIUM')">
+                            <span th:if="${liga.plan == 'PREMIUM'}">Plan actual</span>
+                            <span th:unless="${liga.plan == 'PREMIUM'}">Seleccionar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario oculto para enviar el plan seleccionado -->
+        <form id="planForm" th:action="@{/web/league/plan/update}" method="post" class="mt-4 text-center">
+            <input type="hidden" name="nuevoPlan" id="selectedPlan" value="">
+        </form>
+
+        <div class="text-center mt-4">
+            <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Volver a la liga
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function selectPlan(plan) {
+            document.getElementById('selectedPlan').value = plan;
+            document.getElementById('planForm').submit();
+        }
+    </script>
+</section>
+</body>
+</html>

@@ -21,10 +21,10 @@ public class PublicLeagueController {
 
     @GetMapping("/{id}")
     public String verLigaPublica(@PathVariable Long id, Model model) {
-        LeagueDTO liga = leagueService.getPublicLeagueById(id);      // ← método público
-        List<UserLeagueDTO> miembros = leagueService.getPublicLeagueMembers(id); // ← método público (debes agregarlo)
+        LeagueDTO liga = leagueService.getPublicLeagueById(id);
+        List<UserLeagueDTO> miembros = leagueService.getPublicLeagueMembers(id);
         model.addAttribute("liga", liga);
         model.addAttribute("miembros", miembros);
-        return "leagues/detalle"; // ← vista para mostrar detalles de la liga pública
+        return "leagues/detalle";
     }
 }

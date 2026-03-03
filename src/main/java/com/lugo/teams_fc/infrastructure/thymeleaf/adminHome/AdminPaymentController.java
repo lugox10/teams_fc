@@ -3,7 +3,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchPaymentDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PaymentStatsDTO;
 import com.lugo.teams_fc.application.service.MatchService;
-import com.lugo.teams_fc.application.service.serviceImpl.storage.PaymentService;
+import com.lugo.teams_fc.application.service.storage.PaymentService;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.servlet.http.HttpServletRequest;
