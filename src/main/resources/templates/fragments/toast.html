@@ -1,46 +1,63 @@
 <div th:fragment="toast"
      class="toast-container position-fixed top-0 start-50 translate-middle-x p-3"
-     style="z-index:1056" xmlns:th="http://www.w3.org/1999/xhtml">
+     style="z-index:1056"
+     xmlns:th="http://www.w3.org/1999/xhtml">
 
-    <!-- Usamos th:if con manejo seguro de nulos -->
+    <!-- Solo se muestra si showToast es true -->
     <div th:if="${showToast != null and showToast}">
-        <div id="globalToast" class="toast"
+
+        <div id="globalToast"
+             class="toast fifa-toast"
+             th:classappend="${alertType == 'success' ? ' fifa-toast-success' :
+                              (alertType == 'danger' ? ' fifa-toast-danger' :
+                               (alertType == 'warning' ? ' fifa-toast-warning' : ' fifa-toast-info'))}"
              data-bs-autohide="true"
              data-bs-delay="5000"
-             role="alert" aria-live="assertive" aria-atomic="true">
+             role="alert"
+             aria-live="assertive"
+             aria-atomic="true">
 
-            <!-- Clase del header según alertType -->
-            <div th:class="'toast-header text-white bg-' + ${alertType}">
+            <!-- Cabecera -->
+            <div class="toast-header text-white border-0">
 
-                <!-- Icono usando th:switch (LA FORMA CORRECTA) -->
-                <i class="bi me-2" th:switch="${alertType}">
+                <!-- Icono según alertType -->
+                <i class="bi me-2 fs-5" th:switch="${alertType}">
                     <th:block th:case="'success'">
-                        <i class="bi bi-check-circle-fill"></i>
+                        <i class="bi bi-trophy-fill"></i>
                     </th:block>
+
                     <th:block th:case="'warning'">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                     </th:block>
+
                     <th:block th:case="'danger'">
                         <i class="bi bi-x-circle-fill"></i>
                     </th:block>
+
                     <th:block th:case="*">
                         <i class="bi bi-info-circle-fill"></i>
                     </th:block>
                 </i>
 
-                <!-- Título usando th:switch -->
-                <strong class="me-auto" th:switch="${alertType}">
-                    <span th:case="'success'">Éxito</span>
-                    <span th:case="'warning'">Advertencia</span>
-                    <span th:case="'danger'">Error</span>
-                    <span th:case="*">Información</span>
+                <!-- Título -->
+                <strong class="me-auto text-uppercase fw-bold" th:switch="${alertType}">
+                    <span th:case="'success'">¡GOAL..... !</span>
+                    <span th:case="'warning'">¡TARJETA AMARILLA!</span>
+                    <span th:case="'danger'">¡TARJETA ROJA!</span>
+                    <span th:case="*">VAR</span>
                 </strong>
 
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="toast"></button>
+
             </div>
 
-            <!-- Mensaje -->
+            <!-- Cuerpo del mensaje -->
             <div class="toast-body fw-medium" th:text="${alertMessage}"></div>
+
         </div>
+
     </div>
+
 </div>

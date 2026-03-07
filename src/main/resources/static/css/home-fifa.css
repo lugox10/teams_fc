@@ -152,6 +152,59 @@
     display: inline-block;
 }
 
+//* ===== TOASTS CON ESTILO FIFA ===== */
+ /* Sobrescribir los colores de Bootstrap con degradados FIFA */
+ .toast-header.bg-success {
+     background: linear-gradient(135deg, #28a745, #20c997) !important;
+     border-bottom: none;
+ }
+
+ .toast-header.bg-danger {
+     background: linear-gradient(135deg, #dc3545, #c82333) !important;
+     border-bottom: none;
+ }
+
+ .toast-header.bg-warning {
+     background: linear-gradient(135deg, #ffc107, #e0a800) !important;
+     border-bottom: none;
+ }
+
+ .toast-header.bg-info {
+     background: linear-gradient(135deg, #17a2b8, #138496) !important;
+     border-bottom: none;
+ }
+
+ /* Mejorar la apariencia general del toast */
+ .toast {
+     border: none !important;
+     border-radius: 15px !important;
+     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
+     overflow: hidden;
+ }
+
+ .toast-header {
+     padding: 0.75rem 1rem;
+     font-weight: 600;
+     letter-spacing: 0.5px;
+ }
+
+ .toast-body {
+     background: #f8f9fa;
+     color: #333;
+     font-size: 1rem;
+     padding: 1rem;
+ }
+
+ /* Iconos blancos en el header */
+ .toast-header .bi {
+     filter: brightness(0) invert(1);
+ }
+
+ /* Ajustar la posición del contenedor si es necesario */
+ .toast-container {
+     z-index: 1100 !important; /* Asegura que esté por encima del modal */
+ }
+
 /* ---------- BADGE DE VISIBILIDAD (pública/privada) ---------- */
 .badge.bg-success {
     background: rgba(40, 167, 69, 0.3) !important;

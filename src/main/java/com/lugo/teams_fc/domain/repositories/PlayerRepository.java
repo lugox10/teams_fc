@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.domain.repositories;
 
 import com.lugo.teams_fc.domain.model.Player;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -41,4 +42,7 @@ public interface PlayerRepository {
 
 
     List<Player> findAllByLeagueId(Long leagueId);
+
+
+    Optional<Player> findByUserName(String userName);
 }

@@ -6,7 +6,7 @@ import com.lugo.teams_fc.application.dto.leagueDTO.UpdateLeagueRequest;
 import com.lugo.teams_fc.application.dto.leagueDTO.UserLeagueDTO;
 import com.lugo.teams_fc.application.mapper.LeagueMapper;
 import com.lugo.teams_fc.application.mapper.UserLeagueMapper;
-
+import com.lugo.teams_fc.application.dto.leagueDTO.CrearAdminRequest;
 import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
@@ -19,7 +19,9 @@ import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,6 +29,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.util.Random;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -43,6 +47,8 @@ public class LeagueServiceImpl implements LeagueService {
     private final UserLeagueMapper userLeagueMapper;
     private final SubscriptionService subscriptionService;
     private final PlanLimitsService planLimitsService;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailServiceImpl emailServiceImpl;
 
     private static final String LEAGUE_LOGO_SUBFOLDER = "leagues";
     private static final int DEFAULT_MAX_PLAYERS = 60;
@@ -402,5 +408,106 @@ public class LeagueServiceImpl implements LeagueService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Liga no encontrada con ID: " + leagueId));
         return leagueMapper.toDto(league);
+    }
+
+    @Override
+    @Transactional
+    public String crearNuevoAdministrador(CrearAdminRequest request, Long leagueId) {
+        log.info("Iniciando creación de nuevo administrador para liga ID: {}", leagueId);
+
+        // Validar si el username ya existe
+        Optional<Player> existingByUsername = playerRepository.findByUserName(request.getUserName());
+        if (existingByUsername.isPresent()) {
+            log.warn("Username '{}' ya existe", request.getUserName());
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El nombre de usuario '" + request.getUserName() + "' ya está registrado.");
+        }
+
+        // Validar si el email ya existe
+        Optional<Player> existingByEmail = playerRepository.findByPersonalDataEmail(request.getEmail());
+        if (existingByEmail.isPresent()) {
+            log.warn("Email '{}' ya existe", request.getEmail());
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El correo electrónico '" + request.getEmail() + "' ya está registrado por otro usuario.");
+        }
+
+        // Crear nuevo jugador
+        Player player = new Player();
+        player.setUserName(request.getUserName());
+        player.setName(request.getName());
+        player.setLastName(request.getLastName());
+
+        PersonalData personalData = new PersonalData();
+        personalData.setEmail(request.getEmail());
+        personalData.setTelefono(request.getTelefono());
+
+        String passwordGenerada = generateRandomPassword();
+        personalData.setPassword(passwordEncoder.encode(passwordGenerada));
+        personalData.setTermsAccepted(false);
+
+        player.setPersonalData(personalData);
+        player.setRole(RoleType.USER);
+        player.setRegistrationDate(LocalDateTime.now());
+        player.setLeagueId(leagueId);
+
+        // Guardar con manejo de posibles condiciones de carrera (duplicados justo después de validar)
+        try {
+            player = playerRepository.save(player);
+            log.info("Nuevo player creado con ID: {}", player.getId());
+        } catch (DataIntegrityViolationException e) {
+            log.error("Error de integridad al guardar player: {}", e.getMessage());
+            // Determinar cuál restricción se violó
+            if (e.getMessage().toLowerCase().contains("username")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El nombre de usuario '" + request.getUserName() + "' ya está registrado.");
+            } else if (e.getMessage().toLowerCase().contains("email")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El correo electrónico '" + request.getEmail() + "' ya está registrado por otro usuario.");
+            } else {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Error al guardar: posible duplicado de datos.");
+            }
+        }
+
+        // Crear relación UserLeague con rol ADMIN
+        UserLeague userLeague = new UserLeague();
+        userLeague.setId(new UserLeagueId(player.getId(), leagueId));
+        userLeague.setPlayer(player);
+        userLeague.setLeague(leagueRepository.findById(leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada")));
+        userLeague.setRole("ADMIN");
+        userLeague.setJoinedAt(LocalDateTime.now());
+
+        try {
+            userLeagueRepository.save(userLeague);
+            log.info("UserLeague guardado: playerId={}, leagueId={}, role=ADMIN", player.getId(), leagueId);
+        } catch (Exception e) {
+            log.error("Error al guardar UserLeague: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Error al asignar rol de administrador.");
+        }
+
+        // Enviar email con credenciales
+        try {
+            emailServiceImpl.enviarCredenciales(request.getEmail(), request.getUserName(), passwordGenerada);
+            log.info("Email enviado exitosamente a: {}", request.getEmail());
+        } catch (Exception e) {
+            log.error("No se pudo enviar el email a {}: {}", request.getEmail(), e.getMessage());
+            // No lanzamos excepción para no revertir la transacción, pero logueamos
+        }
+
+        log.info("Proceso completado exitosamente. Nuevo administrador: {}", request.getUserName());
+        return passwordGenerada;
+    }
+
+    private String generateRandomPassword() {
+        int length = 8;
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        StringBuilder sb = new StringBuilder(length);
+        Random random = new Random();
+        for (int i = 0; i < length; i++) {
+            sb.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return sb.toString();
     }
 }

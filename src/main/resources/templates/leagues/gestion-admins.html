@@ -8,8 +8,11 @@
 <section th:fragment="section">
     <div class="container my-5">
         <div class="card shadow-lg">
-            <div class="card-header bg-dark text-white">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                 <h4 class="mb-0"><i class="bi bi-person-badge me-2"></i>Gestionar Administradores - <span th:text="${liga.name}">Liga</span></h4>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearAdminModal">
+                    <i class="bi bi-plus-circle"></i> Nuevo Administrador
+                </button>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -29,26 +32,22 @@
                             <td th:text="${miembro.nombreCompleto}">Juan Pérez</td>
                             <td th:text="${miembro.email}">juan@email.com</td>
                             <td>
-                                    <span class="badge"
-                                          th:classappend="${miembro.role == 'ADMIN' ? 'bg-danger' : 'bg-info'}"
-                                          th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}">
-                                        Miembro
-                                    </span>
+                                <span class="badge"
+                                      th:classappend="${miembro.role == 'ADMIN' ? 'bg-danger' : 'bg-info'}"
+                                      th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}">
+                                    Miembro
+                                </span>
                             </td>
                             <td>
-                                <form th:if="${miembro.role == 'MEMBER'}"
-                                      th:action="@{/web/league/admin/promote/{id}(id=${miembro.playerId})}"
-                                      method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-success">
-                                        <i class="bi bi-arrow-up-circle"></i> Promover a Admin
-                                    </button>
-                                </form>
-                                <form th:if="${miembro.role == 'ADMIN'}"
-                                      th:action="@{/web/league/admin/revoke/{id}(id=${miembro.playerId})}"
-                                      method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-warning"
-                                            onclick="return confirm('¿Estás seguro de revocar este administrador?')">
-                                        <i class="bi bi-arrow-down-circle"></i> Revocar Admin
+                                <!-- Formulario único con selector de rol -->
+                                <form th:action="@{/web/league/admin/update-role}" method="post" class="d-flex align-items-center gap-2">
+                                    <input type="hidden" name="playerId" th:value="${miembro.playerId}">
+                                    <select name="role" class="form-select form-select-sm w-auto">
+                                        <option value="MEMBER" th:selected="${miembro.role == 'MEMBER'}">Miembro</option>
+                                        <option value="ADMIN" th:selected="${miembro.role == 'ADMIN'}">Administrador</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-save"></i> Actualizar
                                     </button>
                                 </form>
                             </td>
@@ -64,6 +63,77 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Crear Administrador -->
+    <div class="modal fade" id="crearAdminModal" tabindex="-1" aria-labelledby="crearAdminModalLabel" aria-hidden="true" th:classappend="${showModal} ? 'show' : ''" th:style="${showModal} ? 'display: block;' : ''">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="crearAdminModalLabel">Crear nuevo administrador</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form th:action="@{/web/league/admin/crear}" th:object="${crearAdminRequest}" method="post">
+                    <div class="modal-body">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i>
+                            Si el usuario ya existe, se agregará como administrador. Si no, se creará con una contraseña temporal que se enviará a su correo.
+                        </div>
+                        <div class="mb-3">
+                            <label for="userName" class="form-label">Nombre de usuario *</label>
+                            <input type="text" class="form-control" id="userName" th:field="*{userName}" required>
+                            <div class="text-danger" th:if="${#fields.hasErrors('userName')}" th:errors="*{userName}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Nombre *</label>
+                            <input type="text" class="form-control" id="name" th:field="*{name}" required>
+                            <div class="text-danger" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="lastName" class="form-label">Apellido</label>
+                            <input type="text" class="form-control" id="lastName" th:field="*{lastName}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email *</label>
+                            <input type="email" class="form-control" id="email" th:field="*{email}" required>
+                            <div class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="telefono" class="form-label">Teléfono (opcional)</label>
+                            <input type="text" class="form-control" id="telefono" th:field="*{telefono}">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Crear Administrador</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;">
+        <div th:replace="~{fragments/toast :: toast}"></div>
+    </div>
+
+    <!-- Script para mostrar el modal si hay errores de validación -->
+    <script th:if="${showModal}">
+        document.addEventListener('DOMContentLoaded', function() {
+            var modal = new bootstrap.Modal(document.getElementById('crearAdminModal'));
+            modal.show();
+        });
+    </script>
+
+    <!-- Script para mostrar el toast si hay mensaje -->
+    <script th:if="${alertMessage != null}">
+        document.addEventListener('DOMContentLoaded', function() {
+            var toastEl = document.querySelector('.toast');
+            if (toastEl) {
+                var toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            }
+        });
+    </script>
 </section>
 </body>
 </html>

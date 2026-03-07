@@ -23,4 +23,5 @@ public interface LeagueRepository {
 
     Optional<League> findByIdWithDetails(Long leagueId);
 
+
 }

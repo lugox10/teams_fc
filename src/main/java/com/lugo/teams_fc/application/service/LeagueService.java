@@ -1,10 +1,7 @@
 package com.lugo.teams_fc.application.service;
 
 
-import com.lugo.teams_fc.application.dto.leagueDTO.CreateLeagueRequest;
-import com.lugo.teams_fc.application.dto.leagueDTO.LeagueDTO;
-import com.lugo.teams_fc.application.dto.leagueDTO.UpdateLeagueRequest;
-import com.lugo.teams_fc.application.dto.leagueDTO.UserLeagueDTO;
+import com.lugo.teams_fc.application.dto.leagueDTO.*;
 import com.lugo.teams_fc.domain.model.League;
 import com.lugo.teams_fc.domain.model.LeaguePlan;
 import com.lugo.teams_fc.domain.model.LeagueVisibility;
@@ -58,4 +55,7 @@ public interface LeagueService {
 
     @Transactional
     void updatePlan(LeaguePlan nuevoPlan);
+
+    String crearNuevoAdministrador(CrearAdminRequest request, Long leagueId);
+
 }

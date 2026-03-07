@@ -5,6 +5,8 @@ import com.lugo.teams_fc.domain.model.UserLeagueId;
 
 import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataUserLeagueRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
@@ -72,5 +74,10 @@ public class JpaUserLeagueRepository implements UserLeagueRepository {
     @Override
     public List<UserLeague> findByLeagueIdWithPlayer(Long leagueId) {
         return springDataRepo.findByLeagueIdWithPlayer(leagueId);
+    }
+
+    @Override
+    public Page<UserLeague> findByLeagueIdWithPlayer(Long leagueId, Pageable pageable) {
+        return springDataRepo.findByLeagueIdWithPlayer(leagueId, pageable);
     }
 }

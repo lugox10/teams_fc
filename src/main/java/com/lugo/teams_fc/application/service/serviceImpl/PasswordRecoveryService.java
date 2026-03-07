@@ -20,7 +20,7 @@ public class PasswordRecoveryService {
 
     private final PlayerRepository playerRepository;
     private final PasswordEncoder passwordEncoder;
-    private final EmailService emailService;
+    private final EmailServiceImpl emailServiceImpl;
 
     @Transactional
     public boolean initiatePasswordRecovery(ForgotPasswordRequestDTO request) {
@@ -41,7 +41,7 @@ public class PasswordRecoveryService {
         playerRepository.save(player);
 
         // CORREGIDO: Pasar solo el token, no la URL completa
-        emailService.sendPasswordResetEmail(request.getEmail(), token);
+        emailServiceImpl.sendPasswordResetEmail(request.getEmail(), token);
 
         return true;
     }

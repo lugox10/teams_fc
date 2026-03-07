@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.lugo.teams_fc.application.dto.leagueDTO.CrearAdminRequest;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -174,31 +175,7 @@ public class LeagueController {
         return "redirect:/web/league/mi-liga";
     }
 
-    @GetMapping("/admin/gestion")
-    public String gestionarAdministradores(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
-        LeagueDTO liga = leagueService.getCurrentUserLeague();
 
-        // Obtener los miembros usando el repositorio directamente (con JOIN FETCH para evitar Lazy)
-        List<UserLeague> members = userLeagueRepository.findByLeagueIdWithPlayer(liga.getId());
-
-        // Construir una lista de mapas con los datos que necesita la vista
-        List<Map<String, Object>> miembrosDTO = new ArrayList<>();
-        for (UserLeague ul : members) {
-            Player p = ul.getPlayer();
-            Map<String, Object> map = new HashMap<>();
-            map.put("playerId", p.getId());
-            map.put("userName", p.getUserName());
-            map.put("nombreCompleto", p.getName() + (p.getLastName() != null ? " " + p.getLastName() : ""));
-            map.put("email", p.getPersonalData() != null ? p.getPersonalData().getEmail() : null);
-            map.put("role", ul.getRole());
-            map.put("joinedAt", ul.getJoinedAt());
-            miembrosDTO.add(map);
-        }
-
-        model.addAttribute("miembros", miembrosDTO);
-        model.addAttribute("liga", liga);
-        return "leagues/gestion-admins";
-    }
 
     @PostMapping("/admin/promote/{playerId}")
     public String promoverAAdmin(@PathVariable Long playerId,
@@ -294,5 +271,98 @@ public class LeagueController {
         }
         model.addAttribute("liga", liga);
         return "leagues/admin-panel";
+    }
+
+    @PostMapping("/admin/update-role")
+    public String updateRole(@RequestParam Long playerId,
+                             @RequestParam String role,
+                             @AuthenticationPrincipal UserDetailsImpl user,
+                             RedirectAttributes redirectAttributes) {
+        try {
+            // Verificar que el usuario autenticado es admin de la liga actual
+            LeagueDTO liga = leagueService.getCurrentUserLeague();
+            if (!leagueService.isCurrentUserAdminOfLeague(liga.getId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permisos de administrador");
+            }
+
+            if ("ADMIN".equals(role)) {
+                leagueService.promoteToAdmin(playerId);
+            } else {
+                leagueService.revokeAdmin(playerId);
+            }
+
+            redirectAttributes.addFlashAttribute("alertMessage", "✅ Rol actualizado correctamente.");
+            redirectAttributes.addFlashAttribute("alertType", "success");
+        } catch (ResponseStatusException e) {
+            redirectAttributes.addFlashAttribute("alertMessage", "❌ Error: " + e.getReason());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+        }
+        return "redirect:/web/league/admin/gestion";
+    }
+
+
+    @PostMapping("/admin/crear")
+    public String crearAdministrador(@Valid @ModelAttribute("crearAdminRequest") CrearAdminRequest request,
+                                     BindingResult result,
+                                     @AuthenticationPrincipal UserDetailsImpl user,
+                                     RedirectAttributes redirectAttributes) {
+        if (result.hasErrors()) {
+            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.crearAdminRequest", result);
+            redirectAttributes.addFlashAttribute("crearAdminRequest", request);
+            redirectAttributes.addFlashAttribute("showModal", true);
+            // No mostramos toast aquí porque son errores de validación del formulario
+            return "redirect:/web/league/admin/gestion";
+        }
+
+        try {
+            LeagueDTO liga = leagueService.getCurrentUserLeague();
+            String passwordGenerada = leagueService.crearNuevoAdministrador(request, liga.getId());
+            redirectAttributes.addFlashAttribute("alertMessage",
+                    "✅ Nuevo administrador creado. Se han enviado las credenciales al correo: " + request.getEmail());
+            redirectAttributes.addFlashAttribute("alertType", "success");
+            redirectAttributes.addFlashAttribute("showToast", true); // ← AGREGADO
+        } catch (ResponseStatusException e) {
+            redirectAttributes.addFlashAttribute("alertMessage", "❌ Error: " + e.getReason());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("crearAdminRequest", request);
+            redirectAttributes.addFlashAttribute("showModal", true);
+            redirectAttributes.addFlashAttribute("showToast", true); // ← AGREGADO
+        } catch (Exception e) {
+            log.error("Error al crear administrador", e);
+            redirectAttributes.addFlashAttribute("alertMessage", "❌ Error inesperado: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("crearAdminRequest", request);
+            redirectAttributes.addFlashAttribute("showModal", true);
+            redirectAttributes.addFlashAttribute("showToast", true); // ← AGREGADO
+        }
+        return "redirect:/web/league/admin/gestion";
+    }
+
+    @GetMapping("/admin/gestion")
+    public String gestionarAdministradores(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
+        LeagueDTO liga = leagueService.getCurrentUserLeague();
+
+        // Obtener los miembros usando el repositorio directamente (con JOIN FETCH para evitar Lazy)
+        List<UserLeague> members = userLeagueRepository.findByLeagueIdWithPlayer(liga.getId());
+
+        // Construir una lista de mapas con los datos que necesita la vista
+        List<Map<String, Object>> miembrosDTO = new ArrayList<>();
+        for (UserLeague ul : members) {
+            Player p = ul.getPlayer();
+            Map<String, Object> map = new HashMap<>();
+            map.put("playerId", p.getId());
+            map.put("userName", p.getUserName());
+            map.put("nombreCompleto", p.getName() + (p.getLastName() != null ? " " + p.getLastName() : ""));
+            map.put("email", p.getPersonalData() != null ? p.getPersonalData().getEmail() : null);
+            map.put("role", ul.getRole());
+            map.put("joinedAt", ul.getJoinedAt());
+            miembrosDTO.add(map);
+        }
+
+        model.addAttribute("miembros", miembrosDTO);
+        model.addAttribute("liga", liga);
+        model.addAttribute("crearAdminRequest", new CrearAdminRequest()); // ← NUEVO (importa la clase)
+
+        return "leagues/gestion-admins";
     }
 }

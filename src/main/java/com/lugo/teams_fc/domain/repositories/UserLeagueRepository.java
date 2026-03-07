@@ -2,6 +2,9 @@ package com.lugo.teams_fc.domain.repositories;
 
 import com.lugo.teams_fc.domain.model.UserLeague;
 import com.lugo.teams_fc.domain.model.UserLeagueId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -18,4 +21,5 @@ public interface UserLeagueRepository {
     long countByLeagueIdAndRole(Long leagueId, String role);
 
     List<UserLeague> findByLeagueIdWithPlayer(Long leagueId);
+    Page<UserLeague> findByLeagueIdWithPlayer(Long leagueId, Pageable pageable);
 }

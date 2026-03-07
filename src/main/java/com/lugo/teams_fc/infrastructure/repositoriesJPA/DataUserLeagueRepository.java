@@ -2,6 +2,8 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA;
 
 import com.lugo.teams_fc.domain.model.UserLeague;
 import com.lugo.teams_fc.domain.model.UserLeagueId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -32,4 +34,9 @@ public interface DataUserLeagueRepository extends JpaRepository<UserLeague, User
 
     @Query("SELECT ul FROM UserLeague ul JOIN FETCH ul.player WHERE ul.league.id = :leagueId")
     List<UserLeague> findByLeagueIdWithPlayer(@Param("leagueId") Long leagueId);
+
+    @Query(value = "SELECT ul FROM UserLeague ul JOIN FETCH ul.player WHERE ul.league.id = :leagueId",
+            countQuery = "SELECT COUNT(ul) FROM UserLeague ul WHERE ul.league.id = :leagueId")
+    Page<UserLeague> findByLeagueIdWithPlayer(@Param("leagueId") Long leagueId, Pageable pageable);
+
 }

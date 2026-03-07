@@ -312,3 +312,53 @@ h1, h5, .fw-bold:not(.text-muted) {
     border: 1px solid #ffc107;
     color: white;
 }
+/* ===== TOASTS ESTILO FIFA ===== */
+.fifa-toast {
+    background: white;
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+.fifa-toast .toast-header {
+    border-bottom: none;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+/* Colores personalizados con degradados FIFA */
+.fifa-toast-success {
+    background: linear-gradient(135deg, #28a745, #20c997);
+}
+
+.fifa-toast-danger {
+    background: linear-gradient(135deg, #dc3545, #c82333);
+}
+
+.fifa-toast-warning {
+    background: linear-gradient(135deg, #ffc107, #e0a800);
+}
+
+.fifa-toast-info {
+    background: linear-gradient(135deg, #17a2b8, #138496);
+}
+
+/* Cuerpo del mensaje */
+.fifa-toast .toast-body {
+    background: #f8f9fa;
+    color: #333;
+    font-size: 1rem;
+    padding: 1rem;
+}
+
+/* Iconos blancos en el header */
+.fifa-toast .toast-header .bi {
+    filter: brightness(0) invert(1);
+}
+
+/* Asegurar que el toast esté por encima de otros elementos */
+.toast-container {
+    z-index: 1100 !important;
+}

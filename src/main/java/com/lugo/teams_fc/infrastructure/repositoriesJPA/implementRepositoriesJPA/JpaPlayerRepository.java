@@ -107,5 +107,10 @@ public class JpaPlayerRepository implements PlayerRepository {
         return springDataRepo.findAllByLeagueId(leagueId);
     }
 
+    @Override
+    public Optional<Player> findByUserName(String userName) {
+        return springDataRepo.findByUserNameIgnoreCase(userName);
+    }
+
 
 }
