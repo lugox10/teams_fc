@@ -51,9 +51,10 @@ public interface MatchService {
     List<MatchResumenDTO> obtenerEncuentrosEntreFechasConParticipaciones(LocalDate desde, LocalDate hasta);
 
     Optional<SeeCurrentMeetingDTO> verEncuentroActualPorLiga(Long ligaId);
-    LeagueMatchesInfoDTO getMatchesInfoForCurrentLeague(LocalDate referenceDate);
+
 
 
     void cambiarEstadoActual(Long id);
+    LeagueMatchesInfoDTO getMatchesInfoForCurrentLeague();
 }
 

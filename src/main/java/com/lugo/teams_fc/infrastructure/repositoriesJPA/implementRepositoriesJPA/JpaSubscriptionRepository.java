@@ -48,10 +48,6 @@ public class JpaSubscriptionRepository implements SubscriptionRepository {
         return dataRepo.findByLeagueId(leagueId);
     }
 
-    @Override
-    public Optional<Subscription> findByStripeSubscriptionId(String stripeSubscriptionId) {
-        return dataRepo.findByStripeSubscriptionId(stripeSubscriptionId);
-    }
 
     @Override
     public Optional<Subscription> findByGatewaySubscriptionId(String gatewaySubscriptionId) {

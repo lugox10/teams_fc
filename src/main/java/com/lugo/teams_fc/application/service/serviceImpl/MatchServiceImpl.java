@@ -193,6 +193,8 @@ public class MatchServiceImpl implements MatchService {
         }
     }
 
+
+
     @Override
     public Optional<Match> verEncuentroSegunCrud() {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
@@ -227,14 +229,14 @@ public class MatchServiceImpl implements MatchService {
         Player currentPlayer = activeLeagueService.getCurrentPlayer();
         Long leagueId = activeLeagueService.getCurrentLeagueId();
 
-        // ========== VALIDACIÓN DE LÍMITES DE SUSCRIPCIÓN ==========
-        MatchQuotaInfo quota = subscriptionService.getMatchQuotaInfo(leagueId, dto.getFecha());
+        // ========== VALIDACIÓN DE SALDO DE PARTIDOS ==========
+        MatchQuotaInfo quota = subscriptionService.getMatchQuotaInfo(leagueId);
         if (quota.getRemainingMatches() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    String.format("Límite de partidos mensuales alcanzado. Has usado %d de %d partidos este mes.",
-                            quota.getUsedMatches(), quota.getMaxMatchesPerMonth()));
+                    String.format("No tienes partidos disponibles en tu plan. Partidos restantes: %d",
+                            quota.getRemainingMatches()));
         }
-        // ===========================================================
+        // =====================================================
 
         // Validar que la fecha no sea anterior a hoy
         if (dto.getFecha().isBefore(LocalDate.now())) {
@@ -242,27 +244,23 @@ public class MatchServiceImpl implements MatchService {
                     "No puedes crear partidos en fechas pasadas.");
         }
 
-        // Validar y obtener el formato del partido
-        MatchFormat format = dto.getMatchFormat();
-        if (format == null) {
-            format = MatchFormat.F11V11; // valor por defecto
-        }
-
-        // Crear entidad base (sin estado)
+        // Crear entidad base
         Match nuevo = crearEntidadMatchBase(dto);
         nuevo.setLeagueId(leagueId);
         nuevo.setCreatedBy(currentPlayer);
         nuevo.setEstado(EstadoEncuentro.PENDIENTE);
-        nuevo.setMatchFormat(format); // <-- asignar formato
+        // Si tienes matchFormat, asegúrate de setearlo
+        if (dto.getMatchFormat() != null) {
+            nuevo.setMatchFormat(dto.getMatchFormat());
+        }
         nuevo = matchRepo.save(nuevo);
 
-        // Preparar nombres/observaciones
+        // Crear equipos (igual que antes)
         String nombreA = dto.getEquipoA() != null ? dto.getEquipoA().getNombre() : "Equipo A";
         String obsA = dto.getEquipoA() != null ? dto.getEquipoA().getObservacionesTeam() : "";
         String nombreB = dto.getEquipoB() != null ? dto.getEquipoB().getNombre() : "Equipo B";
         String obsB = dto.getEquipoB() != null ? dto.getEquipoB().getObservacionesTeam() : "";
 
-        // Crear y guardar equipos
         Team equipoA = crearEquipo(nombreA, obsA, nuevo);
         Team equipoB = crearEquipo(nombreB, obsB, nuevo);
         equipoA.setLeagueId(leagueId);
@@ -273,7 +271,12 @@ public class MatchServiceImpl implements MatchService {
         nuevo.setEquipoA(equipoA);
         nuevo.setEquipoB(equipoB);
 
-        return matchRepo.save(nuevo);
+        Match saved = matchRepo.save(nuevo);
+
+        // ===== CONSUMIR UN PARTIDO DE LA SUSCRIPCIÓN =====
+        subscriptionService.consumeMatch(leagueId);
+
+        return saved;
     }
     // Métodos privados auxiliares (sin cambios)
     private Match crearEntidadMatchBase(MatchDTO dto) {
@@ -896,10 +899,9 @@ public class MatchServiceImpl implements MatchService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public LeagueMatchesInfoDTO getMatchesInfoForCurrentLeague(LocalDate referenceDate) {
+    public LeagueMatchesInfoDTO getMatchesInfoForCurrentLeague() {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
-        MatchQuotaInfo quota = subscriptionService.getMatchQuotaInfo(leagueId, referenceDate);
+        MatchQuotaInfo quota = subscriptionService.getMatchQuotaInfo(leagueId); // sin fecha
         List<Match> matches = matchRepo.findByLeagueIdOrderByFechaDesc(leagueId);
         List<MatchResumenDTO> matchDTOs = matches.stream()
                 .map(match -> {

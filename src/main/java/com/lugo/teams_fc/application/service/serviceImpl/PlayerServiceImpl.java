@@ -246,11 +246,10 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
 
-
     @Override
     @Transactional
     public PlayerDTO registrarAdminConLiga(RegistroYCrearAdminLigaDTO dto) throws IOException {
-        // 1. Validar unicidad de username y email
+        // Validar unicidad de username y email
         if (existsByUsername(dto.getUserName())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El nombre de usuario '" + dto.getUserName() + "' ya está registrado");
@@ -260,7 +259,7 @@ public class PlayerServiceImpl implements PlayerService {
                     "El email '" + dto.getEmail() + "' ya está registrado");
         }
 
-        // 2. Crear PersonalData
+        // Crear PersonalData
         PersonalData personalData = PersonalData.builder()
                 .email(dto.getEmail())
                 .password(passwordEncoder.encode(dto.getPassword()))
@@ -269,7 +268,7 @@ public class PlayerServiceImpl implements PlayerService {
                 .termsAcceptedAt(LocalDateTime.now())
                 .build();
 
-        // 3. Crear Player (admin) SIN FOTO, con leagueId = null
+        // Crear Player (admin) sin foto
         Player admin = Player.builder()
                 .userName(dto.getUserName())
                 .name(dto.getName())
@@ -278,47 +277,44 @@ public class PlayerServiceImpl implements PlayerService {
                 .personalData(personalData)
                 .registrationDate(LocalDateTime.now())
                 .role(RoleType.ADMIN)
-                .photo(null) // explícitamente sin foto
+                .photo(null)
                 .build();
+        admin = playerRepository.save(admin);
 
-        admin = playerRepository.save(admin); // leagueId es null (requiere columna nullable)
-
-        // 4. Crear la liga
+        // Crear la liga (sin campos de plan, solo datos básicos)
         League league = League.builder()
                 .name(dto.getNombreLiga())
                 .createdAt(LocalDateTime.now())
                 .createdBy(admin)
-                .plan(LeaguePlan.FREE)
-                .isTrial(true)
-                .trialEndDate(LocalDateTime.now().plusDays(30))
-                .maxPlayers(dto.getMaxPlayers() != null ? dto.getMaxPlayers() : 60)
+                .maxPlayers(dto.getMaxPlayers() != null ? dto.getMaxPlayers() : 40) // valor temporal
+                .visibility(LeagueVisibility.PUBLIC)
                 .build();
-
         league = leagueRepository.save(league);
 
+        // Crear suscripción inicial (FREE) - esto ya asignará los límites correctos
         subscriptionService.createInitialSubscription(league.getId());
 
-
-// 5. Guardar logo de la liga si se proporcionó
+        // Guardar logo si existe
         if (dto.getLogoLiga() != null && !dto.getLogoLiga().isEmpty()) {
             try {
                 String logoPath = fileStorageService.guardarArchivo(
                         dto.getLogoLiga(),
-                        league.getId(),           // leagueId (ya disponible)
-                        "leagues",                 // subcarpeta
+                        league.getId(),
+                        "leagues",
                         "logo_league_" + league.getId()
                 );
-                league.setLogoPath(logoPath);      // Guardar ruta relativa (sin "/uploads/")
+                league.setLogoPath(logoPath);
                 league = leagueRepository.save(league);
             } catch (IOException e) {
                 throw new RuntimeException("Error al guardar el logo de la liga", e);
             }
         }
-        // 6. Asignar leagueId al admin
+
+        // Asignar leagueId al admin
         admin.setLeagueId(league.getId());
         admin = playerRepository.save(admin);
 
-        // 7. Crear UserLeague como ADMIN
+        // Crear UserLeague como ADMIN
         UserLeague userLeague = UserLeague.builder()
                 .id(new UserLeagueId(admin.getId(), league.getId()))
                 .player(admin)
@@ -328,7 +324,7 @@ public class PlayerServiceImpl implements PlayerService {
                 .build();
         userLeagueRepository.save(userLeague);
 
-        // 8. Crear PlayerStats iniciales
+        // Crear PlayerStats iniciales
         PlayerStats stats = PlayerStats.builder()
                 .id(new PlayerStatsId(admin.getId(), league.getId()))
                 .jugador(admin)

@@ -29,40 +29,22 @@ public class League {
     @JoinColumn(name = "created_by", nullable = false)
     private Player createdBy;
 
-    // --- Nuevos campos ---
     @Column(name = "logo_path")
-    private String logoPath;  // ruta del archivo de logo
+    private String logoPath;
 
     @Column(name = "max_players", nullable = false)
     private Integer maxPlayers = 60;
 
-    // --- Visibilidad (para fase 2) ---
     @Enumerated(EnumType.STRING)
     private LeagueVisibility visibility;
 
-    // --- Monetización (fase 2) ---
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private LeaguePlan plan = LeaguePlan.FREE;
-
-    @Column(name = "plan_start_date")
-    private LocalDateTime planStartDate;
-
-    @Column(name = "plan_end_date")
-    private LocalDateTime planEndDate;
-
-    @Column(name = "stripe_customer_id")
-    private String stripeCustomerId;
-
-    @Column(name = "stripe_subscription_id")
-    private String stripeSubscriptionId;
-
-    @Column(name = "is_trial")
-    private boolean isTrial;
-
-    @Column(name = "trial_end_date")
-    private LocalDateTime trialEndDate;
-
     @Formula("(select count(ul.player_id) from user_leagues ul where ul.league_id = id)")
     private Integer miembrosCount;
+
+    @OneToOne(mappedBy = "league", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private Subscription subscription;
+
+    public SubscriptionPlan getCurrentPlan() {
+        return subscription != null ? subscription.getPlan() : SubscriptionPlan.FREE;
+    }
 }

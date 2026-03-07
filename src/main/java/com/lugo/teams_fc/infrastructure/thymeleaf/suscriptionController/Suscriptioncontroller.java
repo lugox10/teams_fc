@@ -87,7 +87,7 @@ public class Suscriptioncontroller {
     @GetMapping("/matches/info")
     public String verInfoPartidos(Model model) {
         try {
-            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
             model.addAttribute("info", info);
         } catch (Exception e) {
             model.addAttribute("error", "Error al cargar información de partidos: " + e.getMessage());

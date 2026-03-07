@@ -409,7 +409,8 @@ public class AdminPanelController {
 
     private void cargarInfoPartidosDelMes(Model model) {
         try {
-            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            // antes: LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
             model.addAttribute("info", info);
             model.addAttribute("partidosDelMes", info.getMatches());
 

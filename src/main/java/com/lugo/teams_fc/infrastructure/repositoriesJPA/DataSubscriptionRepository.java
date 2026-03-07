@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface DataSubscriptionRepository extends JpaRepository<Subscription, Long> {
     Optional<Subscription> findByLeagueIdAndStatus(Long leagueId, SubscriptionStatus status);
     List<Subscription> findByLeagueId(Long leagueId);
-    Optional<Subscription> findByStripeSubscriptionId(String stripeSubscriptionId);
+
 
     Optional<Subscription> findByGatewaySubscriptionId(String gatewaySubscriptionId);
 }

@@ -18,8 +18,8 @@ public class Subscription {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "league_id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "league_id", nullable = false, unique = true)
     private League league;
 
     @Enumerated(EnumType.STRING)
@@ -30,27 +30,9 @@ public class Subscription {
     @Column(nullable = false)
     private SubscriptionStatus status;
 
-    @Column(name = "start_date", nullable = false)
-    private LocalDateTime startDate;
-
-    @Column(name = "end_date")
-    private LocalDateTime endDate; // puede ser null si es eterna (FREE) o hasta cancelación
-
-    @Column(name = "stripe_subscription_id")
-    private String stripeSubscriptionId;
-
-    @Column(name = "stripe_customer_id")
-    private String stripeCustomerId;
-
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
-    // En Subscription.java (domain.model)
+    @Enumerated(EnumType.STRING)
     @Column(name = "payment_gateway")
-    private String paymentGateway; // "stripe" o "epayco"
+    private PaymentGateway paymentGateway;
 
     @Column(name = "gateway_customer_id")
     private String gatewayCustomerId;
@@ -58,5 +40,32 @@ public class Subscription {
     @Column(name = "gateway_subscription_id")
     private String gatewaySubscriptionId;
 
-// Opcional: dejar los campos stripe... como @Deprecated
+    @Column(name = "matches_available", nullable = true)
+    private Integer matchesAvailable; // -1 => ilimitado
+
+    @Column(name = "max_players", nullable = true)
+    private Integer maxPlayers; // -1 => ilimitado
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDateTime startDate;
+
+    @Column(name = "end_date")
+    private LocalDateTime endDate;
+
+    @Column(name = "is_trial")
+    private Boolean isTrial;
+
+    @Column(name = "trial_end_date")
+    private LocalDateTime trialEndDate;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    // helpers convenience
+    public boolean isUnlimited() {
+        return (matchesAvailable != null && matchesAvailable == -1) && (maxPlayers != null && maxPlayers == -1);
+    }
 }

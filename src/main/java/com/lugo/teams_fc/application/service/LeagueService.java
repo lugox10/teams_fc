@@ -3,8 +3,8 @@ package com.lugo.teams_fc.application.service;
 
 import com.lugo.teams_fc.application.dto.leagueDTO.*;
 import com.lugo.teams_fc.domain.model.League;
-import com.lugo.teams_fc.domain.model.LeaguePlan;
 import com.lugo.teams_fc.domain.model.LeagueVisibility;
+import com.lugo.teams_fc.domain.model.SubscriptionPlan;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
@@ -54,7 +54,7 @@ public interface LeagueService {
     boolean isCurrentUserAdminOfLeague(Long id);
 
     @Transactional
-    void updatePlan(LeaguePlan nuevoPlan);
+    void updatePlan(SubscriptionPlan nuevoPlan);
 
     String crearNuevoAdministrador(CrearAdminRequest request, Long leagueId);
 

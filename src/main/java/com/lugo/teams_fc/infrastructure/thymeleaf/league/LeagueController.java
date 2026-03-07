@@ -6,9 +6,9 @@ import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
-import com.lugo.teams_fc.domain.model.LeaguePlan;
 import com.lugo.teams_fc.domain.model.LeagueVisibility;
 import com.lugo.teams_fc.domain.model.Player;
+import com.lugo.teams_fc.domain.model.SubscriptionPlan;
 import com.lugo.teams_fc.domain.model.UserLeague;
 import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import com.lugo.teams_fc.infrastructure.thymeleaf.adminHome.AdminPanelController;
@@ -65,29 +65,32 @@ public class LeagueController {
                 map.put("joinedAt", ul.getJoinedAt());
                 miembrosDTO.add(map);
             }
-
             model.addAttribute("miembros", miembrosDTO);
 
             // Determinar si el usuario actual es admin de esta liga
             boolean esAdmin = leagueService.isCurrentUserAdminOfLeague(liga.getId());
             model.addAttribute("esAdmin", esAdmin);
 
-            // Información de partidos del mes
+            // ===== INFORMACIÓN DE PARTIDOS DEL MES (CORREGIDO) =====
             try {
-                LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+                // ❌ Antes: matchService.getMatchesInfoForCurrentLeague(LocalDate.now())
+                // ✅ Ahora: sin argumentos
+                LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
                 model.addAttribute("info", info);
             } catch (Exception e) {
+                log.error("Error al obtener info de partidos: {}", e.getMessage());
                 model.addAttribute("info", null);
             }
 
             return "leagues/mi-liga";
+
         } catch (Exception e) {
             log.error("Error al cargar mi liga: {}", e.getMessage(), e);
             model.addAttribute("error", "No se pudo cargar tu liga: " + e.getMessage());
-            // IMPORTANTE: agregar lista vacía para evitar errores en la vista
             model.addAttribute("miembros", Collections.emptyList());
             model.addAttribute("liga", null);
             model.addAttribute("esAdmin", false);
+            model.addAttribute("info", null);
             return "leagues/mi-liga";
         }
     }
@@ -215,17 +218,18 @@ public class LeagueController {
     public String mostrarPlanes(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
         LeagueDTO liga = leagueService.getCurrentUserLeague();
         model.addAttribute("liga", liga);
-        model.addAttribute("planes", LeaguePlan.values());
+        model.addAttribute("planes", SubscriptionPlan.values());
         return "subscription/planes";
     }
 
     @PostMapping("/plan/update")
-    public String actualizarPlan(@RequestParam LeaguePlan nuevoPlan,
+    public String actualizarPlan(@RequestParam SubscriptionPlan nuevoPlan,
                                  @AuthenticationPrincipal UserDetailsImpl user,
                                  RedirectAttributes redirectAttributes) {
         try {
             LeagueDTO liga = leagueService.getCurrentUserLeague();
-            subscriptionService.updatePlan(liga.getId(), nuevoPlan);
+            // Llamar al método con el parámetro accumulateMatches = true
+            subscriptionService.updatePlan(liga.getId(), nuevoPlan, true);
             redirectAttributes.addFlashAttribute("alertMessage", "✅ Plan actualizado correctamente.");
             redirectAttributes.addFlashAttribute("alertType", "success");
             redirectAttributes.addFlashAttribute("showToast", true);
@@ -235,13 +239,21 @@ public class LeagueController {
             redirectAttributes.addFlashAttribute("alertType", "danger");
             redirectAttributes.addFlashAttribute("showToast", true);
             return "redirect:/web/league/plan";
+        } catch (Exception e) {
+            log.error("Error inesperado al actualizar el plan", e);
+            redirectAttributes.addFlashAttribute("alertMessage", "❌ Error inesperado: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("alertType", "danger");
+            redirectAttributes.addFlashAttribute("showToast", true);
+            return "redirect:/web/league/plan";
         }
     }
 
     @GetMapping("/matches/info")
     public String verInfoPartidos(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
         try {
-            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            // ❌ Antes: matchService.getMatchesInfoForCurrentLeague(LocalDate.now())
+            // ✅ Ahora: sin argumentos
+            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
             model.addAttribute("info", info);
         } catch (Exception e) {
             model.addAttribute("error", "No se pudo obtener información de partidos: " + e.getMessage());

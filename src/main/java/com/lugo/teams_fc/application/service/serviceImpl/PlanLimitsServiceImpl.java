@@ -14,10 +14,13 @@ public class PlanLimitsServiceImpl implements PlanLimitsService {
     private static final Map<SubscriptionPlan, PlanLimits> LIMITS = new EnumMap<>(SubscriptionPlan.class);
 
     static {
-        LIMITS.put(SubscriptionPlan.FREE, new PlanLimits(60, 1, 4, false));
-        LIMITS.put(SubscriptionPlan.BASIC, new PlanLimits(120, 2, 8, true));
-        LIMITS.put(SubscriptionPlan.PRO, new PlanLimits(180, 4, 16, true));
-        LIMITS.put(SubscriptionPlan.UNLIMITED, new PlanLimits(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, true));
+        LIMITS.put(SubscriptionPlan.FREE, new PlanLimits(40, 5, false, false));
+        LIMITS.put(SubscriptionPlan.BASIC, new PlanLimits(40, 4, true, false));
+        LIMITS.put(SubscriptionPlan.BASIC_PLUS, new PlanLimits(80, 8, true, false));
+        LIMITS.put(SubscriptionPlan.PRO, new PlanLimits(120, 12, true, false));
+        LIMITS.put(SubscriptionPlan.ELITE, new PlanLimits(180, 16, true, true)); // PREM permite ligas privadas
+        LIMITS.put(SubscriptionPlan.PREMIUM, new PlanLimits(500, 25, true, true));
+        LIMITS.put(SubscriptionPlan.UNLIMITED_YEAR, new PlanLimits(-1, -1, false, true)); // -1 = ilimitado
     }
 
     @Override

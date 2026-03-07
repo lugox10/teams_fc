@@ -3,7 +3,6 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.MatchQuotaInfo;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
-import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentGatewayFacade;
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentRequest;
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentResponse;
@@ -12,9 +11,9 @@ import com.lugo.teams_fc.domain.repositories.LeagueRepository;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.PaymentHistoryRepository;
 import com.lugo.teams_fc.domain.repositories.SubscriptionRepository;
+import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import com.stripe.model.Event;
 import com.stripe.model.Invoice;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -37,23 +36,25 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final LeagueRepository leagueRepository;
     private final PlanLimitsService planLimitsService;
     private final MatchRepository matchRepository;
-    private final ActiveLeagueService activeLeagueService;
     private final PaymentGatewayFacade paymentFacade;
-    private final PaymentHistoryRepository paymentHistoryRepository; // <-- AGREGADO
+    private final PaymentHistoryRepository paymentHistoryRepository;
+    private final UserLeagueRepository userLeagueRepository;
 
-    // Mapa de price IDs por gateway y plan
+    // Mapa de price IDs por gateway y plan (deberían venir de configuración)
     private final Map<String, Map<SubscriptionPlan, String>> priceIdsByGateway = Map.of(
             "stripe", Map.of(
                     SubscriptionPlan.BASIC, "price_stripe_basic",
                     SubscriptionPlan.PRO, "price_stripe_pro",
-                    SubscriptionPlan.UNLIMITED, "price_stripe_unlimited"
+                    SubscriptionPlan.UNLIMITED_YEAR, "price_stripe_unlimited_year"
             ),
             "epayco", Map.of(
                     SubscriptionPlan.BASIC, "plan_id_epayco_basic",
                     SubscriptionPlan.PRO, "plan_id_epayco_pro",
-                    SubscriptionPlan.UNLIMITED, "plan_id_epayco_unlimited"
+                    SubscriptionPlan.UNLIMITED_YEAR, "plan_id_epayco_unlimited_year"
             )
     );
+
+    // ==================== MÉTODOS PRIVADOS AUXILIARES ====================
 
     private String getPriceIdForPlan(SubscriptionPlan plan, String gateway) {
         if (plan == SubscriptionPlan.FREE) {
@@ -70,6 +71,39 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         return priceId;
     }
 
+    private void actualizarLimitesEnLeague(League league, Subscription subscription) {
+        if (subscription.getMaxPlayers() != null) {
+            league.setMaxPlayers(subscription.getMaxPlayers());
+            leagueRepository.save(league);
+        }
+    }
+
+    @Transactional
+    protected void downgradeToFree(Long leagueId) {
+        League league = leagueRepository.findById(leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
+
+        Optional<Subscription> existingActive = subscriptionRepository.findByLeagueIdAndStatus(leagueId, SubscriptionStatus.ACTIVE);
+        if (existingActive.isPresent()) {
+            Subscription sub = existingActive.get();
+            PlanLimits freeLimits = planLimitsService.getLimitsForPlan(SubscriptionPlan.FREE);
+            sub.setPlan(SubscriptionPlan.FREE);
+            sub.setMatchesAvailable(freeLimits.getMatchesIncluded());
+            sub.setMaxPlayers(freeLimits.getMaxPlayers());
+            sub.setEndDate(null);
+            sub.setUpdatedAt(LocalDateTime.now());
+            subscriptionRepository.save(sub);
+
+            league.setMaxPlayers(freeLimits.getMaxPlayers());
+            leagueRepository.save(league);
+            log.info("Suscripción existente degradada a FREE para liga {}", leagueId);
+        } else {
+            createInitialSubscription(leagueId);
+        }
+    }
+
+    // ==================== MÉTODOS PRINCIPALES ====================
+
     @Override
     @Transactional(readOnly = true)
     public Subscription getActiveSubscription(Long leagueId) {
@@ -84,26 +118,121 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         League league = leagueRepository.findById(leagueId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
 
+        PlanLimits freeLimits = planLimitsService.getLimitsForPlan(SubscriptionPlan.FREE);
+
         Subscription subscription = Subscription.builder()
                 .league(league)
                 .plan(SubscriptionPlan.FREE)
-                .status(SubscriptionStatus.TRIALING)
+                .status(SubscriptionStatus.ACTIVE)
+                .matchesAvailable(freeLimits.getMatchesIncluded())
+                .maxPlayers(freeLimits.getMaxPlayers())
+                .isTrial(false)
                 .startDate(LocalDateTime.now())
-                .endDate(LocalDateTime.now().plusDays(30))
-                .paymentGateway("stripe")
                 .createdAt(LocalDateTime.now())
                 .build();
 
         subscriptionRepository.save(subscription);
 
-        league.setPlan(convertToLeaguePlan(SubscriptionPlan.FREE));
-        league.setPlanStartDate(subscription.getStartDate());
-        league.setPlanEndDate(subscription.getEndDate());
-        league.setTrialEndDate(subscription.getEndDate());
-        league.setMaxPlayers(planLimitsService.getLimitsForPlan(SubscriptionPlan.FREE).getMaxPlayers());
+        league.setMaxPlayers(freeLimits.getMaxPlayers());
         leagueRepository.save(league);
 
-        log.info("Suscripción inicial creada para liga: {}", leagueId);
+        log.info("Suscripción inicial (FREE) creada para liga {}: matches={}, players={}",
+                leagueId, freeLimits.getMatchesIncluded(), freeLimits.getMaxPlayers());
+    }
+
+    @Override
+    @Transactional
+    public void updatePlan(Long leagueId, SubscriptionPlan newPlan, boolean accumulateMatches) {
+        Subscription sub = subscriptionRepository.findByLeagueIdAndStatus(leagueId, SubscriptionStatus.ACTIVE)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Suscripción activa no encontrada para la liga: " + leagueId));
+
+        PlanLimits limits = planLimitsService.getLimitsForPlan(newPlan);
+
+        if (newPlan == SubscriptionPlan.UNLIMITED_YEAR) {
+            sub.setMatchesAvailable(-1);
+            sub.setMaxPlayers(-1);
+            sub.setEndDate(LocalDateTime.now().plusDays(365));
+        } else {
+            int incomingMatches = limits.getMatchesIncluded();
+            if (accumulateMatches && sub.getMatchesAvailable() != null && sub.getMatchesAvailable() != -1) {
+                sub.setMatchesAvailable(sub.getMatchesAvailable() + incomingMatches);
+            } else {
+                sub.setMatchesAvailable(incomingMatches);
+            }
+            sub.setMaxPlayers(limits.getMaxPlayers());
+            sub.setEndDate(null);
+        }
+
+        sub.setPlan(newPlan);
+        sub.setStatus(SubscriptionStatus.ACTIVE);
+        sub.setUpdatedAt(LocalDateTime.now());
+
+        Subscription saved = subscriptionRepository.save(sub);
+
+        League league = saved.getLeague();
+        if (saved.getMaxPlayers() != null) {
+            league.setMaxPlayers(saved.getMaxPlayers());
+            leagueRepository.save(league);
+        }
+
+        log.info("Plan actualizado: leagueId={}, newPlan={}, matchesAvailable={}, maxPlayers={}",
+                leagueId, newPlan, saved.getMatchesAvailable(), saved.getMaxPlayers());
+    }
+
+    @Override
+    @Transactional
+    public void consumeMatch(Long leagueId) {
+        Subscription sub = getActiveSubscription(leagueId);
+
+        Integer available = sub.getMatchesAvailable();
+        if (sub.getPlan() == SubscriptionPlan.UNLIMITED_YEAR || (available != null && available == -1)) {
+            return;
+        }
+
+        if (available == null || available <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Has alcanzado el límite de partidos de tu plan. Por favor, adquiere más partidos o mejora tu plan.");
+        }
+
+        sub.setMatchesAvailable(available - 1);
+        sub.setUpdatedAt(LocalDateTime.now());
+        subscriptionRepository.save(sub);
+
+        log.info("Partido consumido. Liga {} ahora tiene {} partidos restantes", leagueId, sub.getMatchesAvailable());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean canAddPlayer(Long leagueId) {
+        Subscription sub = getActiveSubscription(leagueId);
+
+        Integer maxPlayers = sub.getMaxPlayers();
+        if (maxPlayers != null && maxPlayers == -1) {
+            return true;
+        }
+
+        long currentPlayers = userLeagueRepository.countByLeagueId(leagueId);
+        return currentPlayers < (maxPlayers == null ? Integer.MAX_VALUE : maxPlayers);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MatchQuotaInfo getMatchQuotaInfo(Long leagueId) {
+        Subscription sub = getActiveSubscription(leagueId);
+        PlanLimits limits = planLimitsService.getLimitsForPlan(sub.getPlan());
+
+        int maxMatches = limits.getMatchesIncluded();
+        int remaining = sub.getMatchesAvailable() != null ? sub.getMatchesAvailable() : 0;
+        int used = maxMatches - remaining;
+
+        if (sub.getPlan() == SubscriptionPlan.UNLIMITED_YEAR) {
+            maxMatches = -1;
+            remaining = -1;
+            used = 0;
+        }
+
+        return new MatchQuotaInfo(maxMatches, used, remaining);
     }
 
     @Override
@@ -113,39 +242,41 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
         Subscription activeSub = getActiveSubscription(leagueId);
 
+        // Asignar gateway si no lo tiene
         if (activeSub.getPaymentGateway() == null) {
-            activeSub.setPaymentGateway(gatewayName);
+            activeSub.setPaymentGateway(PaymentGateway.valueOf(gatewayName.toUpperCase()));
         }
 
-        PaymentRequest request = PaymentRequest.builder()
-                .customerEmail(activeLeagueService.getCurrentPlayer().getPersonalData().getEmail())
-                .customerName(activeLeagueService.getCurrentPlayer().getName() + " " +
-                        Optional.ofNullable(activeLeagueService.getCurrentPlayer().getLastName()).orElse(""))
+        // Construir request para crear cliente (si es necesario)
+        PaymentRequest customerRequest = PaymentRequest.builder()
+                .customerEmail(league.getCreatedBy().getPersonalData().getEmail())
+                .customerName(league.getCreatedBy().getName() + " " +
+                        Optional.ofNullable(league.getCreatedBy().getLastName()).orElse(""))
                 .paymentMethodId(paymentMethodId)
                 .planId(getPriceIdForPlan(newPlan, gatewayName))
-                .currency(gatewayName.equals("stripe") ? "USD" : "COP")
+                .currency(gatewayName.equalsIgnoreCase("stripe") ? "USD" : "COP")
                 .metadata(Map.of("leagueId", leagueId.toString(), "subscriptionId", activeSub.getId().toString()))
                 .build();
 
+        // 1. Crear o recuperar customer en la pasarela
         String customerId = activeSub.getGatewayCustomerId();
         if (customerId == null) {
-            PaymentResponse customerResponse = paymentFacade.createCustomer(request, gatewayName);
+            PaymentResponse customerResponse = paymentFacade.createCustomer(customerRequest, gatewayName);
             if (!customerResponse.isSuccess()) {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "Error creando cliente en pasarela: " + customerResponse.getMessage());
             }
             customerId = customerResponse.getCustomerId();
             activeSub.setGatewayCustomerId(customerId);
-            if (gatewayName.equals("stripe")) {
-                activeSub.setStripeCustomerId(customerId);
-            }
+            // No se usa stripeCustomerId (campo eliminado)
         }
 
+        // 2. Crear suscripción en la pasarela
         PaymentRequest subRequest = PaymentRequest.builder()
                 .customerId(customerId)
                 .planId(getPriceIdForPlan(newPlan, gatewayName))
                 .paymentMethodId(paymentMethodId)
-                .metadata(request.getMetadata())
+                .metadata(customerRequest.getMetadata())
                 .build();
 
         PaymentResponse subResponse = paymentFacade.createSubscription(subRequest, gatewayName);
@@ -154,27 +285,18 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                     "Error creando suscripción: " + subResponse.getMessage());
         }
 
-        activeSub.setPlan(newPlan);
-        activeSub.setGatewaySubscriptionId(subResponse.getTransactionId());
-        if (gatewayName.equals("stripe")) {
-            activeSub.setStripeSubscriptionId(subResponse.getTransactionId());
-        }
-        activeSub.setStatus(SubscriptionStatus.ACTIVE);
-        activeSub.setStartDate(LocalDateTime.now());
-        activeSub.setEndDate(LocalDateTime.now().plusMonths(1));
-        activeSub.setUpdatedAt(LocalDateTime.now());
-        subscriptionRepository.save(activeSub);
+        // 3. Actualizar suscripción local (acumulando partidos)
+        updatePlan(leagueId, newPlan, true);
 
-        league.setPlan(convertToLeaguePlan(newPlan));
-        league.setMaxPlayers(planLimitsService.getLimitsForPlan(newPlan).getMaxPlayers());
-        league.setPlanStartDate(activeSub.getStartDate());
-        league.setPlanEndDate(activeSub.getEndDate());
-        league.setStripeCustomerId(customerId);
-        league.setStripeSubscriptionId(subResponse.getTransactionId());
-        leagueRepository.save(league);
+        // 4. Guardar IDs de la pasarela en la suscripción
+        Subscription updated = getActiveSubscription(leagueId); // refrescar después del updatePlan
+        updated.setGatewaySubscriptionId(subResponse.getTransactionId());
+        updated.setUpdatedAt(LocalDateTime.now());
+        subscriptionRepository.save(updated);
 
-        log.info("Plan actualizado a {} para liga {} usando {}", newPlan, leagueId, gatewayName);
+        log.info("Upgrade completado: liga {} a plan {} con gateway {}", leagueId, newPlan, gatewayName);
     }
+
 
     @Override
     @Transactional
@@ -182,68 +304,46 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         Subscription subscription = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Suscripción no encontrada"));
 
-        String gateway = subscription.getPaymentGateway();
+        String gateway = subscription.getPaymentGateway() != null ? subscription.getPaymentGateway().name().toLowerCase() : null;
         String gatewaySubscriptionId = subscription.getGatewaySubscriptionId();
 
+        // Cancelar en la pasarela si existe
         if (gateway != null && gatewaySubscriptionId != null) {
             PaymentResponse response = paymentFacade.cancelSubscription(gatewaySubscriptionId, gateway);
             if (!response.isSuccess()) {
                 log.error("Error cancelando suscripción en {}: {}", gateway, response.getMessage());
+                // Podemos continuar con la cancelación local aunque falle la remota
             }
-        } else if (subscription.getStripeSubscriptionId() != null) {
-            log.warn("Suscripción antigua sin gateway, se usará Stripe directo (ID: {})", subscription.getStripeSubscriptionId());
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Suscripción antigua no soportada. Por favor contacta a soporte.");
         } else {
             log.warn("No se encontró ID de suscripción en la pasarela para la suscripción {}", subscriptionId);
         }
 
+        // Marcar como cancelada localmente
         subscription.setStatus(SubscriptionStatus.CANCELED);
         subscription.setEndDate(LocalDateTime.now());
         subscription.setUpdatedAt(LocalDateTime.now());
         subscriptionRepository.save(subscription);
 
-        League league = subscription.getLeague();
-        league.setPlan(LeaguePlan.FREE);
-        league.setMaxPlayers(planLimitsService.getLimitsForPlan(SubscriptionPlan.FREE).getMaxPlayers());
-        leagueRepository.save(league);
+        // Degradar la liga a FREE (crear o actualizar suscripción FREE)
+        downgradeToFree(subscription.getLeague().getId());
 
         log.info("Suscripción {} cancelada", subscriptionId);
     }
 
+
     @Override
     public Optional<Subscription> findByStripeSubscriptionId(String stripeSubscriptionId) {
-        return subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId);
+        // Este método ya no tiene sentido porque no guardamos stripeSubscriptionId
+        // Podemos delegar a findByGatewaySubscriptionId o devolver empty
+        return findByGatewaySubscriptionId(stripeSubscriptionId);
     }
 
     @Override
-    public MatchQuotaInfo getMatchQuotaInfo(Long leagueId, LocalDate referenceDate) {
-        Subscription activeSub = getActiveSubscription(leagueId);
-        PlanLimits limits = planLimitsService.getLimitsForPlan(activeSub.getPlan());
-
-        LocalDate primerDiaMes = referenceDate.withDayOfMonth(1);
-        LocalDate ultimoDiaMes = referenceDate.withDayOfMonth(referenceDate.lengthOfMonth());
-
-        long usedMatches = matchRepository.countByLeagueIdAndFechaBetweenAndEstadoNot(
-                leagueId, primerDiaMes, ultimoDiaMes, EstadoEncuentro.CANCELADO);
-
-        int maxMatches = limits.getMaxMatchesPerMonth();
-        int remaining = maxMatches == Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) (maxMatches - usedMatches);
-
-        return new MatchQuotaInfo(maxMatches, (int) usedMatches, remaining);
+    public Optional<Subscription> findByGatewaySubscriptionId(String gatewaySubscriptionId) {
+        return subscriptionRepository.findByGatewaySubscriptionId(gatewaySubscriptionId);
     }
 
-    private LeaguePlan convertToLeaguePlan(SubscriptionPlan plan) {
-        switch (plan) {
-            case FREE: return LeaguePlan.FREE;
-            case BASIC: return LeaguePlan.BASSIC;
-            case PRO: return LeaguePlan.PREMIUM;
-            case UNLIMITED: return LeaguePlan.ILIMITED;
-            default: throw new IllegalArgumentException("Plan no mapeable: " + plan);
-        }
-    }
-
-    // ==================== Webhooks ====================
+    // ==================== WEBHOOKS ====================
 
     @Override
     @Transactional
@@ -267,7 +367,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             return;
         }
         String subscriptionId = invoice.getSubscription();
-        BigDecimal amount = BigDecimal.valueOf(invoice.getAmountPaid()).divide(BigDecimal.valueOf(100)); // Stripe usa centavos
+        BigDecimal amount = BigDecimal.valueOf(invoice.getAmountPaid()).divide(BigDecimal.valueOf(100));
         String currency = invoice.getCurrency();
 
         Subscription subscription = subscriptionRepository.findByGatewaySubscriptionId(subscriptionId)
@@ -290,6 +390,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             subscription.setStatus(SubscriptionStatus.CANCELED);
             subscription.setEndDate(LocalDateTime.now());
             subscriptionRepository.save(subscription);
+            downgradeToFree(subscription.getLeague().getId());
         }
     }
 
@@ -297,8 +398,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Transactional
     public void handleEpaycoEvent(String payload, String eventKey) {
         log.info("Evento ePayco recibido: {} - payload: {}", eventKey, payload);
-        // Aquí parsearás el JSON según documentación de ePayco
-        // y luego llamarás a registerSuccessfulPayment
+        // Implementar según documentación de ePayco
     }
 
     @Transactional
@@ -316,41 +416,5 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .build();
         paymentHistoryRepository.save(history);
         log.info("Pago registrado para suscripción {}: {} {}", subscriptionId, amount, currency);
-    }
-
-    @Override
-    @Transactional
-    public void updatePlan(Long leagueId, LeaguePlan newPlan) {
-        Subscription subscription = subscriptionRepository.findByLeagueIdAndStatus(leagueId, SubscriptionStatus.ACTIVE)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "No hay suscripción activa para esta liga"));
-
-        // Convertir LeaguePlan a SubscriptionPlan
-        SubscriptionPlan subscriptionPlan = convertToSubscriptionPlan(newPlan);
-
-        // Integración con pasarela de pagos (Stripe/ePayco) iría aquí
-        // (por ahora solo actualizamos en BD)
-
-        subscription.setPlan(subscriptionPlan);
-        subscription.setUpdatedAt(LocalDateTime.now());
-        subscriptionRepository.save(subscription);
-
-        // Actualizar también el plan en la tabla leagues (aunque ya debería estar igual)
-        League league = leagueRepository.findById(leagueId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
-        league.setPlan(newPlan);
-        leagueRepository.save(league);
-
-        log.info("Plan actualizado a {} para liga {}", newPlan, leagueId);
-    }
-
-    private SubscriptionPlan convertToSubscriptionPlan(LeaguePlan plan) {
-        switch (plan) {
-            case FREE: return SubscriptionPlan.FREE;
-            case BASSIC: return SubscriptionPlan.BASIC;
-            case PREMIUM: return SubscriptionPlan.PRO;
-            case ILIMITED: return SubscriptionPlan.UNLIMITED;
-            default: throw new IllegalArgumentException("Plan no mapeable: " + plan);
-        }
     }
 }

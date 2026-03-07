@@ -223,7 +223,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             model.addAttribute("deudasPendientes", deudasPendientes);
 
             // Después de obtener optionalMatch y antes del return
-            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague(LocalDate.now());
+            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
             List<MatchResumenDTO> todosLosPartidos = info.getMatches();
 
 // Separar el partido actual (si existe) de los demás

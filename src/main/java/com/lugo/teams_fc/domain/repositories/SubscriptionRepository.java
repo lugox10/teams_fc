@@ -17,7 +17,7 @@ public interface SubscriptionRepository {
     // Métodos específicos
     Optional<Subscription> findByLeagueIdAndStatus(Long leagueId, SubscriptionStatus status);
     List<Subscription> findByLeagueId(Long leagueId);
-    Optional<Subscription> findByStripeSubscriptionId(String stripeSubscriptionId);
+
     Optional<Subscription> findByGatewaySubscriptionId(String gatewaySubscriptionId);
 
 }
