@@ -1,0 +1,34 @@
+.plan-card {
+    transition: transform 0.2s;
+    border: 2px solid transparent;
+    font-size: 0.9rem;
+}
+
+.plan-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.plan-card.selected {
+    border-color: #0d6efd;
+    background-color: #f8f9ff;
+}
+
+.plan-price {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #0d6efd;
+}
+
+.plan-period {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.card-body {
+    padding: 1rem;
+}
+
+.list-unstyled li {
+    margin-bottom: 0.3rem;
+}

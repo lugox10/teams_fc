@@ -64,6 +64,9 @@ public class Subscription {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+
+
+
     // helpers convenience
     public boolean isUnlimited() {
         return (matchesAvailable != null && matchesAvailable == -1) && (maxPlayers != null && maxPlayers == -1);

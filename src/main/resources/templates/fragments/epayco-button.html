@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="epaycoButton(plan, monto, descripcion, leagueId)">
+    <script src='https://checkout.epayco.co/checkout.js'
+            th:data-epayco-key="${epaycoPublicKey}"
+            th:data-epayco-amount="${monto}"
+            th:data-epayco-tax="'0.00'"
+            th:data-epayco-tax-ico="'0.00'"
+            th:data-epayco-tax-base="${monto}"
+            th:data-epayco-name="${plan}"
+            th:data-epayco-description="${descripcion}"
+            th:data-epayco-currency="'cop'"
+            th:data-epayco-country="'CO'"
+            th:data-epayco-test="'true'"
+            th:data-epayco-external="'true'"
+            th:data-epayco-response="${baseUrl + '/pago/resultado'}"
+            th:data-epayco-confirmation="${baseUrl + '/webhook/epayco'}"
+            th:data-epayco-extra1="${leagueId}"
+            th:data-epayco-button="'https://multimedia.epayco.co/dashboard/btns/btn5.png'"
+            class='epayco-button'>
+    </script>
+</div>
+</body>
+</html>

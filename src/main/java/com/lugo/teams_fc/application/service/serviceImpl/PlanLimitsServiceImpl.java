@@ -20,7 +20,7 @@ public class PlanLimitsServiceImpl implements PlanLimitsService {
         LIMITS.put(SubscriptionPlan.PRO, new PlanLimits(120, 12, true, false));
         LIMITS.put(SubscriptionPlan.ELITE, new PlanLimits(180, 16, true, true)); // PREM permite ligas privadas
         LIMITS.put(SubscriptionPlan.PREMIUM, new PlanLimits(500, 25, true, true));
-        LIMITS.put(SubscriptionPlan.UNLIMITED_YEAR, new PlanLimits(-1, -1, false, true)); // -1 = ilimitado
+        LIMITS.put(SubscriptionPlan.UNLIMITED_YEAR, new PlanLimits(-1, -1, true, true)); // -1 = ilimitado
     }
 
     @Override

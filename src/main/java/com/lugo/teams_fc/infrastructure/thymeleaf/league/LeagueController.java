@@ -4,12 +4,10 @@ import com.lugo.teams_fc.application.dto.leagueDTO.*;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
 import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.MatchService;
+import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
-import com.lugo.teams_fc.domain.model.LeagueVisibility;
-import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.domain.model.SubscriptionPlan;
-import com.lugo.teams_fc.domain.model.UserLeague;
+import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import com.lugo.teams_fc.infrastructure.thymeleaf.adminHome.AdminPanelController;
 import com.lugo.teams_fc.security.UserDetailsImpl;
@@ -17,6 +15,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -26,10 +25,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import com.lugo.teams_fc.application.dto.leagueDTO.CrearAdminRequest;
 
 import java.io.IOException;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Controller
@@ -43,6 +41,42 @@ public class LeagueController {
     private final SubscriptionService subscriptionService;
     private final MatchService matchService;
     private final UserLeagueRepository userLeagueRepository;
+    private final PlanLimitsService planLimitsService;
+
+    @Value("${epayco.public.key}")
+    private String epaycoPublicKey;
+
+    @Value("${app.base-url:http://localhost:8080/teams-fc}")
+    private String baseUrl;
+
+    @GetMapping("/plan")
+    public String mostrarPlanes(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
+        LeagueDTO liga = leagueService.getCurrentUserLeague();
+        model.addAttribute("liga", liga);
+
+        // Límites con claves String (nombres de los enum)
+        Map<String, PlanLimits> limites = new HashMap<>();
+        for (SubscriptionPlan plan : SubscriptionPlan.values()) {
+            limites.put(plan.name(), planLimitsService.getLimitsForPlan(plan));
+        }
+        model.addAttribute("limites", limites);
+
+        // Precios con claves String
+        Map<String, Integer> precios = new HashMap<>();
+        precios.put("FREE", 0);
+        precios.put("BASIC", 59000);
+        precios.put("BASIC_PLUS", 119000);
+        precios.put("PRO", 159000);
+        precios.put("ELITE", 199000);
+        precios.put("PREMIUM", 249000);
+        precios.put("UNLIMITED_YEAR",799000 );
+        model.addAttribute("precios", precios);
+
+        model.addAttribute("baseUrl", baseUrl);
+        model.addAttribute("epaycoPublicKey", epaycoPublicKey);
+        return "subscription/planes";
+    }
+
 
     @GetMapping("/mi-liga")
     public String verMiLiga(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
@@ -50,10 +84,7 @@ public class LeagueController {
             LeagueDTO liga = leagueService.getCurrentUserLeague();
             model.addAttribute("liga", liga);
 
-            // Obtener los miembros usando el repositorio directamente (con JOIN FETCH para evitar Lazy)
             List<UserLeague> members = userLeagueRepository.findByLeagueIdWithPlayer(liga.getId());
-
-            // Construir una lista de mapas con los datos que necesita la vista
             List<Map<String, Object>> miembrosDTO = new ArrayList<>();
             for (UserLeague ul : members) {
                 Player p = ul.getPlayer();
@@ -67,23 +98,17 @@ public class LeagueController {
             }
             model.addAttribute("miembros", miembrosDTO);
 
-            // Determinar si el usuario actual es admin de esta liga
             boolean esAdmin = leagueService.isCurrentUserAdminOfLeague(liga.getId());
             model.addAttribute("esAdmin", esAdmin);
 
-            // ===== INFORMACIÓN DE PARTIDOS DEL MES (CORREGIDO) =====
             try {
-                // ❌ Antes: matchService.getMatchesInfoForCurrentLeague(LocalDate.now())
-                // ✅ Ahora: sin argumentos
                 LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
                 model.addAttribute("info", info);
             } catch (Exception e) {
                 log.error("Error al obtener info de partidos: {}", e.getMessage());
                 model.addAttribute("info", null);
             }
-
             return "leagues/mi-liga";
-
         } catch (Exception e) {
             log.error("Error al cargar mi liga: {}", e.getMessage(), e);
             model.addAttribute("error", "No se pudo cargar tu liga: " + e.getMessage());
@@ -94,7 +119,6 @@ public class LeagueController {
             return "leagues/mi-liga";
         }
     }
-
 
     @GetMapping("/crear")
     public String mostrarFormCrear(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
@@ -178,8 +202,6 @@ public class LeagueController {
         return "redirect:/web/league/mi-liga";
     }
 
-
-
     @PostMapping("/admin/promote/{playerId}")
     public String promoverAAdmin(@PathVariable Long playerId,
                                  @AuthenticationPrincipal UserDetailsImpl user,
@@ -214,21 +236,12 @@ public class LeagueController {
         return "redirect:/web/league/admin/gestion";
     }
 
-    @GetMapping("/plan")
-    public String mostrarPlanes(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
-        LeagueDTO liga = leagueService.getCurrentUserLeague();
-        model.addAttribute("liga", liga);
-        model.addAttribute("planes", SubscriptionPlan.values());
-        return "subscription/planes";
-    }
-
     @PostMapping("/plan/update")
     public String actualizarPlan(@RequestParam SubscriptionPlan nuevoPlan,
                                  @AuthenticationPrincipal UserDetailsImpl user,
                                  RedirectAttributes redirectAttributes) {
         try {
             LeagueDTO liga = leagueService.getCurrentUserLeague();
-            // Llamar al método con el parámetro accumulateMatches = true
             subscriptionService.updatePlan(liga.getId(), nuevoPlan, true);
             redirectAttributes.addFlashAttribute("alertMessage", "✅ Plan actualizado correctamente.");
             redirectAttributes.addFlashAttribute("alertType", "success");
@@ -251,8 +264,6 @@ public class LeagueController {
     @GetMapping("/matches/info")
     public String verInfoPartidos(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
         try {
-            // ❌ Antes: matchService.getMatchesInfoForCurrentLeague(LocalDate.now())
-            // ✅ Ahora: sin argumentos
             LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
             model.addAttribute("info", info);
         } catch (Exception e) {
@@ -273,11 +284,9 @@ public class LeagueController {
         return leagueService.searchLeagues(term);
     }
 
-    // ========== PANEL DE ADMINISTRACIÓN DE LA LIGA ==========
     @GetMapping("/admin/panel")
     public String panelAdmin(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
         LeagueDTO liga = leagueService.getCurrentUserLeague();
-        // Verificar que el usuario sea admin de la liga
         if (!leagueService.isCurrentUserAdminOfLeague(liga.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permisos de administrador");
         }
@@ -291,18 +300,15 @@ public class LeagueController {
                              @AuthenticationPrincipal UserDetailsImpl user,
                              RedirectAttributes redirectAttributes) {
         try {
-            // Verificar que el usuario autenticado es admin de la liga actual
             LeagueDTO liga = leagueService.getCurrentUserLeague();
             if (!leagueService.isCurrentUserAdminOfLeague(liga.getId())) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permisos de administrador");
             }
-
             if ("ADMIN".equals(role)) {
                 leagueService.promoteToAdmin(playerId);
             } else {
                 leagueService.revokeAdmin(playerId);
             }
-
             redirectAttributes.addFlashAttribute("alertMessage", "✅ Rol actualizado correctamente.");
             redirectAttributes.addFlashAttribute("alertType", "success");
         } catch (ResponseStatusException e) {
@@ -311,7 +317,6 @@ public class LeagueController {
         }
         return "redirect:/web/league/admin/gestion";
     }
-
 
     @PostMapping("/admin/crear")
     public String crearAdministrador(@Valid @ModelAttribute("crearAdminRequest") CrearAdminRequest request,
@@ -322,30 +327,28 @@ public class LeagueController {
             redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.crearAdminRequest", result);
             redirectAttributes.addFlashAttribute("crearAdminRequest", request);
             redirectAttributes.addFlashAttribute("showModal", true);
-            // No mostramos toast aquí porque son errores de validación del formulario
             return "redirect:/web/league/admin/gestion";
         }
-
         try {
             LeagueDTO liga = leagueService.getCurrentUserLeague();
             String passwordGenerada = leagueService.crearNuevoAdministrador(request, liga.getId());
             redirectAttributes.addFlashAttribute("alertMessage",
                     "✅ Nuevo administrador creado. Se han enviado las credenciales al correo: " + request.getEmail());
             redirectAttributes.addFlashAttribute("alertType", "success");
-            redirectAttributes.addFlashAttribute("showToast", true); // ← AGREGADO
+            redirectAttributes.addFlashAttribute("showToast", true);
         } catch (ResponseStatusException e) {
             redirectAttributes.addFlashAttribute("alertMessage", "❌ Error: " + e.getReason());
             redirectAttributes.addFlashAttribute("alertType", "danger");
             redirectAttributes.addFlashAttribute("crearAdminRequest", request);
             redirectAttributes.addFlashAttribute("showModal", true);
-            redirectAttributes.addFlashAttribute("showToast", true); // ← AGREGADO
+            redirectAttributes.addFlashAttribute("showToast", true);
         } catch (Exception e) {
             log.error("Error al crear administrador", e);
             redirectAttributes.addFlashAttribute("alertMessage", "❌ Error inesperado: " + e.getMessage());
             redirectAttributes.addFlashAttribute("alertType", "danger");
             redirectAttributes.addFlashAttribute("crearAdminRequest", request);
             redirectAttributes.addFlashAttribute("showModal", true);
-            redirectAttributes.addFlashAttribute("showToast", true); // ← AGREGADO
+            redirectAttributes.addFlashAttribute("showToast", true);
         }
         return "redirect:/web/league/admin/gestion";
     }
@@ -353,11 +356,7 @@ public class LeagueController {
     @GetMapping("/admin/gestion")
     public String gestionarAdministradores(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
         LeagueDTO liga = leagueService.getCurrentUserLeague();
-
-        // Obtener los miembros usando el repositorio directamente (con JOIN FETCH para evitar Lazy)
         List<UserLeague> members = userLeagueRepository.findByLeagueIdWithPlayer(liga.getId());
-
-        // Construir una lista de mapas con los datos que necesita la vista
         List<Map<String, Object>> miembrosDTO = new ArrayList<>();
         for (UserLeague ul : members) {
             Player p = ul.getPlayer();
@@ -370,11 +369,9 @@ public class LeagueController {
             map.put("joinedAt", ul.getJoinedAt());
             miembrosDTO.add(map);
         }
-
         model.addAttribute("miembros", miembrosDTO);
         model.addAttribute("liga", liga);
-        model.addAttribute("crearAdminRequest", new CrearAdminRequest()); // ← NUEVO (importa la clase)
-
+        model.addAttribute("crearAdminRequest", new CrearAdminRequest());
         return "leagues/gestion-admins";
     }
 }
