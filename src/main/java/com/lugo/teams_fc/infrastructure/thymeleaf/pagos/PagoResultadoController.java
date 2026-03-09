@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.thymeleaf.pago;
+package com.lugo.teams_fc.infrastructure.thymeleaf.pagos;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

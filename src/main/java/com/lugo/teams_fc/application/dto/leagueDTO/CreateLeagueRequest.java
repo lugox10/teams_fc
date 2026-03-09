@@ -8,10 +8,10 @@ import org.springframework.web.multipart.MultipartFile;
 public class CreateLeagueRequest {
 
     @NotBlank(message = "El nombre de la liga es obligatorio")
-    @Size(min = 3, max = 50, message = "El nombre debe tener entre 3 y 50 caracteres")
+    @Size(min = 3, max = 50, message = "El nombre debe tener entre 3 y 20 caracteres")
     private String name;
 
-    @NotNull(message = "Debes proporcionar un logo para la liga")
+
     private MultipartFile logo;
 
 

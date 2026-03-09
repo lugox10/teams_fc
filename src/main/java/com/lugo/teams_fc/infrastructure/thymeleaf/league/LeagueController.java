@@ -2,6 +2,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.league;
 
 import com.lugo.teams_fc.application.dto.leagueDTO.*;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
+import com.lugo.teams_fc.application.dto.suscriptionDTO.MatchQuotaInfo;
 import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.MatchService;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
@@ -25,9 +26,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Controller
@@ -43,25 +46,30 @@ public class LeagueController {
     private final UserLeagueRepository userLeagueRepository;
     private final PlanLimitsService planLimitsService;
 
+
+
     @Value("${epayco.public.key}")
     private String epaycoPublicKey;
 
-    @Value("${app.base-url:http://localhost:8080/teams-fc}")
+    @Value("${app.base-url}")
     private String baseUrl;
+
+
+
 
     @GetMapping("/plan")
     public String mostrarPlanes(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
         LeagueDTO liga = leagueService.getCurrentUserLeague();
         model.addAttribute("liga", liga);
 
-        // Límites con claves String (nombres de los enum)
+        // Límites
         Map<String, PlanLimits> limites = new HashMap<>();
         for (SubscriptionPlan plan : SubscriptionPlan.values()) {
             limites.put(plan.name(), planLimitsService.getLimitsForPlan(plan));
         }
         model.addAttribute("limites", limites);
 
-        // Precios con claves String
+        // Precios
         Map<String, Integer> precios = new HashMap<>();
         precios.put("FREE", 0);
         precios.put("BASIC", 59000);
@@ -69,14 +77,15 @@ public class LeagueController {
         precios.put("PRO", 159000);
         precios.put("ELITE", 199000);
         precios.put("PREMIUM", 249000);
-        precios.put("UNLIMITED_YEAR",799000 );
+        precios.put("UNLIMITED_YEAR", 799000);
         model.addAttribute("precios", precios);
 
+        // Datos para el botón
         model.addAttribute("baseUrl", baseUrl);
-        model.addAttribute("epaycoPublicKey", epaycoPublicKey);
+        model.addAttribute("epaycoPublicKey", epaycoPublicKey.trim());
+
         return "subscription/planes";
     }
-
 
     @GetMapping("/mi-liga")
     public String verMiLiga(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
@@ -374,4 +383,12 @@ public class LeagueController {
         model.addAttribute("crearAdminRequest", new CrearAdminRequest());
         return "leagues/gestion-admins";
     }
+
+    @GetMapping("/matches/quota")
+    @ResponseBody
+    public MatchQuotaInfo getQuota() {
+        LeagueDTO liga = leagueService.getCurrentUserLeague();
+        return subscriptionService.getMatchQuotaInfo(liga.getId());
+    }
+
 }

@@ -13,7 +13,7 @@
                     <div class="card-body">
                         <!-- Mensaje de prueba gratis -->
                         <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Al crear la liga, <strong>Podras invitar a mas de 60 amigos cracks.</strong>. crea tus encuentros entre equipos de amigos y conocidos cracks y conformar tu propia Champios League.
+                            <i class="bi bi-info-circle"></i> Al crear la liga, <strong>Podras invitar a mas de 40 amigos cracks.</strong>. crea tus encuentros entre equipos de amigos y conocidos cracks y conformar tu propia Champios League.
                         </div>
 
                         <form th:action="@{/web/league/registro-league}" th:object="${registroDTO}" method="post" enctype="multipart/form-data">
@@ -63,11 +63,7 @@
                                     <input type="text" class="form-control" th:field="*{nombreLiga}" placeholder="Ej: Liga de los cracks">
                                     <div class="text-danger" th:if="${#fields.hasErrors('nombreLiga')}" th:errors="*{nombreLiga}"></div>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label">Capacidad máxima</label><br>
-                                    <input type="hidden" name="maxPlayers" value="60">
-                                    <small class="form-text text-muted">Puedes invitar 60 cracks inicialmente a tu Liga</small>
-                                </div>
+
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Logo de la liga (opcional)</label>

@@ -10,14 +10,16 @@
     <div class="container my-4">
         <div class="text-center mb-4">
             <h1 class="display-5 fw-bold">Elige el plan para tu liga</h1>
-            <p class="lead" th:text="'Plan actual: ' + ${liga.plan}">Plan actual: FREE</p>
+            <!-- Depuración (opcional) -->
+            <p th:text="'Plan actual: ' + ${liga.plan}"></p>
+            <p th:text="'Tipo de plan: ' + ${#strings.toString(liga.plan.getClass().simpleName)}"></p>
         </div>
 
         <div class="row g-3 justify-content-center">
             <!-- Iteramos sobre todos los planes -->
             <div class="col-md-3 col-sm-6" th:each="plan : ${T(com.lugo.teams_fc.domain.model.SubscriptionPlan).values()}">
                 <div class="card plan-card text-center h-100"
-                     th:classappend="${liga.plan == plan ? 'selected border-primary' : ''}">
+                     th:classappend="${liga.plan != null and liga.plan == plan ? 'selected border-primary' : ''}">
                     <div class="card-body">
                         <!-- Icono según plan -->
                         <i class="bi" th:classappend="${plan == 'FREE' ? 'bi-gem text-secondary' :
@@ -30,12 +32,16 @@
                            style="font-size: 2rem;"></i>
                         <h5 class="card-title mt-2" th:text="${plan}">BASIC</h5>
 
-                        <!-- Precio (accedemos con plan.name()) -->
+                        <!-- Precio -->
                         <div class="plan-price" th:text="'$' + ${precios[plan.name()]}">$59000</div>
                         <div class="plan-period mb-2" th:text="${plan == 'UNLIMITED_YEAR' ? 'por año' : 'Por plan'}">
-                            Por plan </div>
+                            Por plan
+                        </div>
 
-                        <!-- Características según límites (accedemos con plan.name()) -->
+                        <!-- Depuración: muestra el precio obtenido -->
+                        <p th:text="'Precio desde mapa: ' + ${precios[plan.name()]}" style="font-size:0.8rem; color:gray;"></p>
+
+                        <!-- Características según límites -->
                         <ul class="list-unstyled mt-2 small">
                             <li th:if="${limites[plan.name()].maxPlayers == -1}">
                                 <i class="bi bi-check-circle-fill text-success me-1"></i>Jugadores ilimitados
@@ -65,23 +71,32 @@
                             </li>
                         </ul>
 
-                        <!-- Botón de acción -->
-                        <div th:if="${liga.plan == plan}">
+                        <!-- Botón para plan actual -->
+                        <div th:if="${liga.plan != null and liga.plan == plan}">
                             <button class="btn w-100 btn-outline-secondary" disabled>Plan actual</button>
                         </div>
-                        <div th:if="${liga.plan != plan and plan == 'FREE'}">
+
+                        <!-- Cambio a FREE (sin pago) -->
+                        <div th:if="${(liga.plan == null or liga.plan != plan) and plan == 'FREE'}">
                             <form th:action="@{/web/league/plan/update}" method="post">
                                 <input type="hidden" name="nuevoPlan" th:value="${plan}">
                                 <button type="submit" class="btn w-100 btn-outline-primary">Cambiar a FREE</button>
                             </form>
                         </div>
-                        <div th:if="${liga.plan != plan and plan != 'FREE'}">
-                            <div th:replace="~{fragments/epayco-button :: epaycoButton(
-                                plan=${plan.name()},
-                                monto=${precios[plan.name()]},
-                                descripcion='Plan ' + ${plan},
-                                leagueId=${liga.id})}">
-                            </div>
+
+                        <!-- BOTÓN DE PAGO DINÁMICO (solo para planes pagos) -->
+                        <!-- BOTÓN DE PAGO CON FRAGMENTO (solo para planes pagos) -->
+                        <!-- BOTÓN DE PAGO CON FRAGMENTO (solo para planes pagos) -->
+                        <!-- BOTÓN DE PAGO CON CHECKOUT PROGRAMÁTICO -->
+                        <div th:if="${(liga.plan == null or liga.plan != plan) and plan.name() != 'FREE'}">
+                            <button type="button"
+                                    class="btn btn-primary w-100 btn-pago-programatico"
+                                    th:data-plan-name="${plan.name()}"
+                                    th:data-plan-amount="${precios[plan.name()]}"
+                                    th:data-plan-description="'Plan ' + ${plan}"
+                                    th:data-league-id="${liga.id}">
+                                Pagar con ePayco
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -96,9 +111,10 @@
     </div>
 </section>
 <!-- Toast para alertas -->
-<div th:replace="~{fragments/toast :: toast}"></div>
-<input type="hidden" id="alertMessage" th:value="${alertMessage}" />
-<input type="hidden" id="alertType" th:value="${alertType}" />
-<input type="hidden" id="showToast" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
+<script src="https://checkout.epayco.co/checkout.js"></script>
+
+<!-- Loader de ePayco (DEBE IR AL FINAL) -->
+
+
 </body>
 </html>

@@ -18,7 +18,7 @@
     <link rel="stylesheet" th:href="@{/css/toast-fifa.css}">
     <link rel="stylesheet" th:href="@{/css/player-stats-elegant.css}"> <!-- Sobrescribe con estilo elegante -->
     <link rel="stylesheet" th:href="@{/css/league-detail.css}">
-    <link rel="stylesheet" th:href="@{/css/league.css}">
+
     <!-- CSS ESPECÍFICO (si la página lo necesita) -->
     <th:block th:if="${pageCss != null}">
         <style th:utext="${pageCss}"></style>
@@ -54,16 +54,25 @@
     <script th:src="@{${pageJs}}"></script>
 </th:block>
 
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script th:src="@{/js/epayco-loader.js}"></script>
+<!-- NO incluyas epayco-loader.js ni otros scripts de ePayco -->
 <!--no quitar no cargan imagenes en panel -->
 <script th:src="@{/js/panel-admin.js}"></script>
-<script th:src="@{/js/notificaciones-visibilidad.js}" defer></script>
+<!--no<script th:src="@{/js/notificaciones-visibilidad.js}" defer></script>-->
 <script th:src="@{/js/fifa-effects.js}"></script>
 <script th:src="@{/js/player-stats.js}"></script>
 <script th:src="@{/js/reset-password-validations.js}"></script>
 <script th:src="@{/js/league-detail.js}" defer></script>
-<script th:src="@{/js/buscar-ligas.js}"></script>
+<!--no<script th:src="@{/js/buscar-ligas.js}"></script>-->
 <script th:src="@{/js/home-animation.js}"></script>
 
-<script th:src="@{/js/league.js}"></script>
+<!-- Cargar checkout.js primero -->
+<script src="https://checkout.epayco.co/checkout.js"></script>
+
+<!-- Luego cargar nuestro handler -->
+<script th:src="@{/js/checkout-handler.js}"></script>
+
 </body>
 </html>
