@@ -42,6 +42,6 @@ public class JpaPaymentHistoryRepository implements PaymentHistoryRepository {
 
     @Override
     public Optional<PaymentHistory> findByStripePaymentIntentId(String stripePaymentIntentId) {
-        return dataRepo.findByStripePaymentIntentId(stripePaymentIntentId);
+        return dataRepo.findByGatewayTransactionId(stripePaymentIntentId);
     }
 }

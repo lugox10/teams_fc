@@ -8,6 +8,8 @@ import com.lugo.teams_fc.application.service.RankingService;
 import com.lugo.teams_fc.infrastructure.thymeleaf.RankingHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,22 +32,42 @@ public class RankingPublicController {
 
     @GetMapping
     public String verRanking(Model model,
-                             @RequestParam(value = "top", required = false, defaultValue = "10") int top) {
-        try {
-            List<PlayerRankingDTO> ranking = rankingService.obtenerRanking(top);
+                             @RequestParam(value = "top", required = false, defaultValue = "10") int top,
+                             @RequestParam(required = false) Long ligaId) { // nuevo parámetro
 
-            if (ranking == null || ranking.isEmpty()) {
-                log.warn("⚠️ Ranking vacío o nulo. Intento fallback con playerService.obtenerRankingGeneral()");
-                // fallback seguro por si en algún refactor aún usás PlayerService
-                ranking = rankingService != null ? rankingService.obtenerRanking(top) : Collections.emptyList();
-                if (ranking == null) ranking = Collections.emptyList();
+        try {
+            List<PlayerRankingDTO> ranking;
+            List<PlayerRankingDTO> topGoleadores;
+            List<PlayerRankingDTO> topAsistidores;
+
+            if (ligaId != null) {
+                // Ranking de una liga específica (pública)
+                ranking = rankingService.obtenerRanking(top, ligaId);
+                topGoleadores = rankingService.obtenerTopGoleadores(top, ligaId);
+                topAsistidores = rankingService.obtenerTopAsistidores(top, ligaId);
+            } else {
+                // Sin ligaId: depende de autenticación
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                boolean isAuthenticated = auth != null && auth.isAuthenticated()
+                        && !"anonymousUser".equals(auth.getPrincipal());
+                if (isAuthenticated) {
+                    ranking = rankingService.obtenerRanking(top);
+                    topGoleadores = rankingService.obtenerTopGoleadores(top);
+                    topAsistidores = rankingService.obtenerTopAsistidores(top);
+                } else {
+                    // Usuario anónimo sin liga: no mostrar ranking
+                    ranking = Collections.emptyList();
+                    topGoleadores = Collections.emptyList();
+                    topAsistidores = Collections.emptyList();
+                    model.addAttribute("rankingError", "Debes seleccionar una liga para ver el ranking.");
+                }
             }
 
             model.addAttribute("ranking", ranking);
-            model.addAttribute("topGoleadores", rankingService.obtenerTopGoleadores(top));
-            model.addAttribute("topAsistidores", rankingService.obtenerTopAsistidores(top));
-
+            model.addAttribute("topGoleadores", topGoleadores);
+            model.addAttribute("topAsistidores", topAsistidores);
             model.addAttribute("top", top);
+            model.addAttribute("ligaId", ligaId); // para usarlo en la vista si es necesario
             model.addAttribute("rankingHelper", rankingHelper);
 
             return "auth/ranking";
@@ -56,9 +78,8 @@ public class RankingPublicController {
             model.addAttribute("ranking", Collections.emptyList());
             model.addAttribute("topGoleadores", Collections.emptyList());
             model.addAttribute("topAsistidores", Collections.emptyList());
-            model.addAttribute("promedioGoles", 0.0);
-            model.addAttribute("promedioAsistencias", 0.0);
             model.addAttribute("top", top);
+            model.addAttribute("ligaId", ligaId);
             model.addAttribute("rankingHelper", rankingHelper);
             return "auth/ranking";
         }

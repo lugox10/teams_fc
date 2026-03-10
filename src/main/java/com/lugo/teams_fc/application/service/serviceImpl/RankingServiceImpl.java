@@ -25,6 +25,12 @@ public class RankingServiceImpl implements RankingService {
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerRanking(int top) {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return obtenerRanking(top, leagueId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlayerRankingDTO> obtenerRanking(int top, Long leagueId) {
         return statsRepo.findByLeagueId(leagueId).stream()
                 .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getPuntaje).reversed())
@@ -36,6 +42,12 @@ public class RankingServiceImpl implements RankingService {
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerTopGoleadores(int top) {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return obtenerTopGoleadores(top, leagueId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlayerRankingDTO> obtenerTopGoleadores(int top, Long leagueId) {
         return statsRepo.findByLeagueId(leagueId).stream()
                 .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getTotalGoles).reversed())
@@ -47,6 +59,12 @@ public class RankingServiceImpl implements RankingService {
     @Transactional(readOnly = true)
     public List<PlayerRankingDTO> obtenerTopAsistidores(int top) {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
+        return obtenerTopAsistidores(top, leagueId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlayerRankingDTO> obtenerTopAsistidores(int top, Long leagueId) {
         return statsRepo.findByLeagueId(leagueId).stream()
                 .map(this::toRankingDTO)
                 .sorted(Comparator.comparingLong(PlayerRankingDTO::getTotalAsistencias).reversed())

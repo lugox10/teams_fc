@@ -7,16 +7,15 @@ import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentGatewayFacade
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentRequest;
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentResponse;
 import com.lugo.teams_fc.domain.model.*;
-import com.lugo.teams_fc.domain.repositories.LeagueRepository;
-import com.lugo.teams_fc.domain.repositories.MatchRepository;
-import com.lugo.teams_fc.domain.repositories.PaymentHistoryRepository;
-import com.lugo.teams_fc.domain.repositories.SubscriptionRepository;
-import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
+import com.lugo.teams_fc.domain.repositories.*;
+import com.lugo.teams_fc.security.UserDetailsImpl;
 import com.stripe.model.Event;
 import com.stripe.model.Invoice;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,6 +38,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final PaymentGatewayFacade paymentFacade;
     private final PaymentHistoryRepository paymentHistoryRepository;
     private final UserLeagueRepository userLeagueRepository;
+    private final SubscriptionChangeLogRepository subscriptionChangeLogRepository;
+    private final PlayerRepository playerRepository;
 
     // Mapa de price IDs por gateway y plan (deberían venir de configuración)
     private final Map<String, Map<SubscriptionPlan, String>> priceIdsByGateway = Map.of(
@@ -143,12 +144,18 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     @Transactional
     public void updatePlan(Long leagueId, SubscriptionPlan newPlan, boolean accumulateMatches) {
+        // Buscar suscripción activa
         Subscription sub = subscriptionRepository.findByLeagueIdAndStatus(leagueId, SubscriptionStatus.ACTIVE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Suscripción activa no encontrada para la liga: " + leagueId));
 
+        // Guardar plan anterior
+        SubscriptionPlan oldPlan = sub.getPlan();
+
+        // Obtener límites del nuevo plan
         PlanLimits limits = planLimitsService.getLimitsForPlan(newPlan);
 
+        // Actualizar según tipo de plan
         if (newPlan == SubscriptionPlan.UNLIMITED_YEAR) {
             sub.setMatchesAvailable(-1);
             sub.setMaxPlayers(-1);
@@ -168,18 +175,45 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         sub.setStatus(SubscriptionStatus.ACTIVE);
         sub.setUpdatedAt(LocalDateTime.now());
 
+        // Guardar suscripción
         Subscription saved = subscriptionRepository.save(sub);
 
+        // Actualizar maxPlayers en la liga si cambió
         League league = saved.getLeague();
         if (saved.getMaxPlayers() != null) {
             league.setMaxPlayers(saved.getMaxPlayers());
             leagueRepository.save(league);
         }
 
+        // ===== REGISTRAR CAMBIO EN HISTORIAL =====
+        try {
+            Player currentPlayer = obtenerUsuarioActual(); // Implementa este método según tu seguridad
+            SubscriptionChangeLog logEntry = SubscriptionChangeLog.builder()
+                    .subscription(saved)
+                    .oldPlan(oldPlan)
+                    .newPlan(newPlan)
+                    .changedAt(LocalDateTime.now())
+                    .changedBy(currentPlayer)
+                    .reason("Cambio de plan")
+                    .build();
+            subscriptionChangeLogRepository.save(logEntry); // Ahora sí funciona
+            log.info("Cambio registrado en historial: leagueId={}, old={}, new={}", leagueId, oldPlan, newPlan);
+        } catch (Exception e) {
+            log.error("No se pudo registrar el cambio de plan en historial: {}", e.getMessage());
+        }
+
         log.info("Plan actualizado: leagueId={}, newPlan={}, matchesAvailable={}, maxPlayers={}",
                 leagueId, newPlan, saved.getMatchesAvailable(), saved.getMaxPlayers());
     }
-
+    private Player obtenerUsuarioActual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof UserDetailsImpl) {
+            String username = ((UserDetailsImpl) auth.getPrincipal()).getUsername();
+            return playerRepository.findByUserNameIgnoreCase(username)
+                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
+        }
+        throw new RuntimeException("No hay usuario autenticado");
+    }
     @Override
     @Transactional
     public void consumeMatch(Long leagueId) {
@@ -377,7 +411,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             return;
         }
 
-        registerSuccessfulPayment(subscription.getId(), amount, currency, invoice.getId());
+        // Pasar el gateway correspondiente (STRIPE)
+        registerSuccessfulPayment(subscription.getId(), amount, currency, invoice.getId(), PaymentGateway.STRIPE);
     }
 
     private void handleStripeSubscriptionDeleted(Event event) {
@@ -402,7 +437,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Transactional
-    public void registerSuccessfulPayment(Long subscriptionId, BigDecimal amount, String currency, String transactionId) {
+    public void registerSuccessfulPayment(Long subscriptionId, BigDecimal amount, String currency,
+                                          String transactionId, PaymentGateway gateway) {
         Subscription subscription = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Suscripción no encontrada"));
         PaymentHistory history = PaymentHistory.builder()
@@ -410,11 +446,12 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .amount(amount)
                 .currency(currency)
                 .status(PaymentStatus.SUCCESS)
-                .stripePaymentIntentId(transactionId) // Puedes renombrar a gatewayTransactionId después
+                .gatewayTransactionId(transactionId)   // <-- renombrado
+                .gateway(gateway)                       // <-- nuevo campo
                 .paymentDate(LocalDateTime.now())
                 .createdAt(LocalDateTime.now())
                 .build();
         paymentHistoryRepository.save(history);
-        log.info("Pago registrado para suscripción {}: {} {}", subscriptionId, amount, currency);
+        log.info("Pago registrado para suscripción {}: {} {} (tx: {})", subscriptionId, amount, currency, transactionId);
     }
 }

@@ -10,5 +10,6 @@ import java.util.Optional;
 @Repository
 public interface DataPaymentHistoryRepository extends JpaRepository<PaymentHistory, Long> {
     List<PaymentHistory> findBySubscriptionId(Long subscriptionId);
-    Optional<PaymentHistory> findByStripePaymentIntentId(String stripePaymentIntentId);
+
+    Optional<PaymentHistory> findByGatewayTransactionId(String gatewayTransactionId);
 }

@@ -418,6 +418,36 @@ public class ParticipationServiceImpl implements ParticipationService {
         return deudas.stream().map(ParticipationPlayerMapper::toDTO).toList();
     }
 
+    @Override
+    public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaLiga(Long leagueId) {
+        Match encuentro = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No hay encuentro activo en esta liga"));
+        int jugadoresPorEquipo = encuentro.getMatchFormat().getPlayersPerTeam();
+
+        Map<PlayingPosition, Integer> globalMax = calcularLimitesGlobales(jugadoresPorEquipo);
+        Map<PlayingPosition, Integer> perTeamMax = calcularLimitesPorEquipo(jugadoresPorEquipo); // aunque no se usa directamente
+
+        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId());
+
+        Map<PlayingPosition, Long> ocupadas = confirmados.stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .collect(Collectors.groupingBy(
+                        ParticipationPlayer::getPosicionDeJuego,
+                        Collectors.counting()
+                ));
+
+        List<PositionDisponibilidadDTO> resultado = new ArrayList<>();
+        for (Map.Entry<PlayingPosition, Integer> entry : globalMax.entrySet()) {
+            PlayingPosition pos = entry.getKey();
+            int total = entry.getValue();
+            int ocup = ocupadas.getOrDefault(pos, 0L).intValue();
+            int disponibles = Math.max(0, total - ocup);
+            resultado.add(new PositionDisponibilidadDTO(pos.name(), total, ocup, disponibles));
+        }
+        return resultado;
+    }
+
     // ------------------ Lógica interna (cancelaciones / asignaciones / validaciones) ------------------
 
     private void aplicarCancelacionYActualizarStats(ParticipationPlayer participacion, Long leagueId) {

@@ -45,5 +45,7 @@ public interface ParticipationService {
     void quitarJugador(Long participationId);
 
     List<ParticipationPlayerDTO> findDeudasPendientes(String username);
+
+    List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaLiga(Long leagueId);
 }
 

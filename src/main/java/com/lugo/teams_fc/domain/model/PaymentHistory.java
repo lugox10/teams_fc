@@ -27,14 +27,17 @@ public class PaymentHistory {
     private BigDecimal amount;
 
     @Column(nullable = false, length = 3)
-    private String currency; // ej: "USD", "COP"
+    private String currency;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentStatus status;
 
-    @Column(name = "stripe_payment_intent_id")
-    private String stripePaymentIntentId;
+    @Column(name = "gateway_transaction_id")
+    private String gatewayTransactionId;   // antes stripePaymentIntentId
+
+    @Enumerated(EnumType.STRING)
+    private PaymentGateway gateway;         // nuevo campo
 
     @Column(name = "payment_date", nullable = false)
     private LocalDateTime paymentDate;

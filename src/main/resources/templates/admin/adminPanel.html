@@ -78,8 +78,8 @@
 
                         <!-- Imagen de fondo con fotoUrl -->
                         <!-- dentro del th:each -->
-                        <img th:if="${match.fotoUrl }"
-                             th:src="${match.fotoUrl}"
+                        <img th:if="${match.fotoUrl != null}"
+                             th:src="@{${match.fotoUrl}}"
                              class="d-block w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
                              alt="Foto de la cancha"/>
 
@@ -87,6 +87,8 @@
                              th:src="@{/images/canchaLiga.jpg}"
                              class="d-block w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
                              alt="Foto por defecto de la cancha"/>
+
+
 
                         <!-- Overlay con información -->
                         <div class="carousel-caption position-absolute top-50 start-50 translate-middle text-white text-center p-2 p-md-4"

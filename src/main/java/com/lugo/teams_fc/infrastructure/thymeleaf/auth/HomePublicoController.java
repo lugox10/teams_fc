@@ -1,11 +1,13 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.SeeCurrentMeetingDTO;
+import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
 import com.lugo.teams_fc.application.service.MatchService;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
@@ -22,13 +24,24 @@ public class HomePublicoController {
         try {
             SeeCurrentMeetingDTO encuentro = null;
             String fotoCanchapath = null;
+            LeagueMatchesInfoDTO info = null;
+
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            boolean isAuthenticated = auth != null && auth.isAuthenticated()
+                    && !"anonymousUser".equals(auth.getPrincipal());
 
             if (ligaId != null) {
-                encuentro = matchService.verEncuentroActualPorLiga(ligaId)
-                        .orElse(null);
-            } else {
-                // Fallback al método original (liga activa por defecto)
+                // Visitante con liga específica
+                encuentro = matchService.verEncuentroActualPorLiga(ligaId).orElse(null);
+                try {
+                    info = matchService.getMatchesInfoForLeague(ligaId); // obtiene TODOS los partidos
+                } catch (Exception e) {
+                    // ignorar
+                }
+            } else if (isAuthenticated) {
+                // Usuario autenticado: su liga activa
                 encuentro = matchService.verEncuentroActual();
+                info = matchService.getMatchesInfoForCurrentLeague(); // TODOS los partidos
             }
 
             if (encuentro != null) {
@@ -37,11 +50,16 @@ public class HomePublicoController {
                         : null;
             }
 
-            model.addAttribute("encuentro", encuentro);
-            model.addAttribute("fotoCanchapath", fotoCanchapath);
+            // ===== AHORA PASAMOS TODOS LOS PARTIDOS, SIN FILTRAR EL ACTUAL =====
+            model.addAttribute("encuentro", encuentro);          // puede ser null, pero ya no lo usamos en la vista (lo eliminaremos)
+            model.addAttribute("fotoCanchapath", fotoCanchapath); // también podemos eliminarlo si no se usa
+            model.addAttribute("partidosDelMes", info != null ? info.getMatches() : null);
+            model.addAttribute("ligaId", ligaId);
         } catch (Exception e) {
             model.addAttribute("encuentro", null);
             model.addAttribute("fotoCanchapath", null);
+            model.addAttribute("partidosDelMes", null);
+            model.addAttribute("ligaId", ligaId);
         }
 
         return "auth/home";
