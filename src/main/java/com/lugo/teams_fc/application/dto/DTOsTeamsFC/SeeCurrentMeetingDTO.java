@@ -21,7 +21,5 @@ public class SeeCurrentMeetingDTO {
     private String tipoDeCancha;
     private String fotoCancha;
     private String observaciones;
-
-
     private List<TeamDTO> equipos;
 }

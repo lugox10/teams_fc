@@ -25,11 +25,6 @@
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
                             </div>
 
-                            <div class="mb-3">
-                                <label for="maxPlayers" class="form-label">Capacidad máxima de jugadores</label>
-                                <input type="number" class="form-control" id="maxPlayers" th:field="*{maxPlayers}" min="10" max="500">
-                                <small class="text-muted">Mínimo 10, máximo 500 jugadores.</small>
-                            </div>
 
                             <div class="mb-3">
                                 <label for="visibility" class="form-label">Visibilidad de la liga</label>

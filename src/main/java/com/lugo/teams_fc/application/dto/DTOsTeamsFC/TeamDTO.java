@@ -33,6 +33,8 @@ public class TeamDTO {
     @Schema(description = "Cantidad de partidos jugados por el equipo")
     private int partidosJugados;
 
+
+
     public TeamDTO(String nombre) {
         this.nombre = nombre;
     }

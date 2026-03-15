@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.domain.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Pattern;
 import lombok.*;
 import org.hibernate.annotations.Formula;
 
@@ -20,6 +21,8 @@ public class League {
     private Long id;
 
     @Column(nullable = false, unique = true)
+    @Pattern(regexp = "^[\\p{L}0-9 .-]{3,20}$",
+            message = "El nombre de la liga solo puede contener letras, números, espacios, puntos y guiones, y debe tener entre 3 y 50 caracteres")
     private String name;
 
     @Column(name = "created_at", nullable = false)
@@ -33,7 +36,7 @@ public class League {
     private String logoPath;
 
     @Column(name = "max_players", nullable = false)
-    private Integer maxPlayers = 60;
+    private Integer maxPlayers ;
 
     @Enumerated(EnumType.STRING)
     private LeagueVisibility visibility;

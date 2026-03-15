@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.service.EmailService;
+import com.lugo.teams_fc.domain.model.Match; // Importación añadida
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -31,13 +32,14 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.html-enabled:true}")
     private boolean htmlEnabled;
 
-    // ========================== MÉTODOS PÚBLICOS (IMPLEMENTACIÓN DE INTERFAZ) ==========================
+    // =========================================================================
+    // MÉTODOS PÚBLICOS (IMPLEMENTACIÓN DE INTERFAZ)
+    // =========================================================================
 
     @Override
     @Async
     public void sendPasswordResetEmail(String toEmail, String resetToken) {
         String resetLink = baseUrl + "/web/auth/reset-password?token=" + resetToken;
-
         logPasswordResetInfo(toEmail, resetLink);
 
         if (!emailEnabled || emailUsername == null || emailUsername.isBlank()) {
@@ -116,7 +118,84 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-    // ========================== MÉTODOS PRIVADOS AUXILIARES ==========================
+    // =========================================================================
+    // NOTIFICACIONES DE ENCUENTROS
+    // =========================================================================
+
+    @Override
+    @Async
+    public void sendMatchCreatedEmail(String to, String userName, Match match) {
+        log.info("Enviando notificación de nuevo encuentro a {}", to);
+        if (!emailEnabled) {
+            log.warn("Email deshabilitado, no se envió a {}", to);
+            return;
+        }
+        try {
+            if (htmlEnabled) {
+                sendHtmlMatchCreatedEmail(to, userName, match);
+            } else {
+                sendPlainTextMatchCreatedEmail(to, userName, match);
+            }
+            log.info("✅ Notificación de nuevo encuentro enviada a {}", to);
+        } catch (Exception e) {
+            log.error("❌ Error enviando notificación de nuevo encuentro a {}: {}", to, e.getMessage());
+        }
+    }
+
+    @Override
+    @Async
+    public void sendMatchUpdatedEmail(String to, String userName, Match match, String cambios) {
+        log.info("Enviando notificación de actualización de encuentro a {}", to);
+        if (!emailEnabled) return;
+        try {
+            if (htmlEnabled) {
+                sendHtmlMatchUpdatedEmail(to, userName, match, cambios);
+            } else {
+                sendPlainTextMatchUpdatedEmail(to, userName, match, cambios);
+            }
+            log.info("✅ Notificación de actualización enviada a {}", to);
+        } catch (Exception e) {
+            log.error("❌ Error enviando notificación de actualización a {}: {}", to, e.getMessage());
+        }
+    }
+
+    @Override
+    @Async
+    public void sendMatchCancelledEmail(String to, String userName, Match match) {
+        log.info("Enviando notificación de cancelación de encuentro a {}", to);
+        if (!emailEnabled) return;
+        try {
+            if (htmlEnabled) {
+                sendHtmlMatchCancelledEmail(to, userName, match);
+            } else {
+                sendPlainTextMatchCancelledEmail(to, userName, match);
+            }
+            log.info("✅ Notificación de cancelación enviada a {}", to);
+        } catch (Exception e) {
+            log.error("❌ Error enviando notificación de cancelación a {}: {}", to, e.getMessage());
+        }
+    }
+
+    @Override
+    @Async
+    public void sendMatchFinishedEmail(String to, String userName, Match match, String resultado) {
+        log.info("Enviando notificación de finalización de encuentro a {}", to);
+        if (!emailEnabled) return;
+        try {
+            if (htmlEnabled) {
+                sendHtmlMatchFinishedEmail(to, userName, match, resultado);
+            } else {
+                sendPlainTextMatchFinishedEmail(to, userName, match, resultado);
+            }
+            log.info("✅ Notificación de finalización enviada a {}", to);
+        } catch (Exception e) {
+            log.error("❌ Error enviando notificación de finalización a {}: {}", to, e.getMessage());
+        }
+    }
+
+    // =========================================================================
+    // MÉTODOS PRIVADOS AUXILIARES
+    // =========================================================================
 
     private void logPasswordResetInfo(String toEmail, String resetLink) {
         log.info("\n╔══════════════════════════════════════════════════════╗\n" +
@@ -127,30 +206,28 @@ public class EmailServiceImpl implements EmailService {
                 toEmail, resetLink, java.time.LocalDateTime.now());
     }
 
-    private void sendHtmlResetEmail(String toEmail, String resetLink) throws MessagingException {
+    // -------------------------------------------------------------------------
+    // Métodos para envío HTML
+    // -------------------------------------------------------------------------
+
+    private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException {
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-        helper.setTo(toEmail);
-        helper.setSubject("🔐 Recuperación de Contraseña - Teams FC");
-        helper.setText(createHtmlEmailContent(resetLink), true);
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setText(htmlContent, true);
         mailSender.send(message);
     }
 
-    private void sendPlainTextResetEmail(String toEmail, String resetLink) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(toEmail);
-        message.setSubject("Recuperación de Contraseña - Teams FC");
-        message.setText(createPlainTextEmailContent(resetLink));
-        mailSender.send(message);
+    private void sendHtmlResetEmail(String toEmail, String resetLink) throws MessagingException {
+        String subject = "🔐 Recuperación de Contraseña - Teams FC";
+        String content = createHtmlEmailContent(resetLink);
+        sendHtmlEmail(toEmail, subject, content);
     }
 
     private void enviarCredencialesHtml(String destinatario, String usuario, String password) throws MessagingException {
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-        helper.setTo(destinatario);
-        helper.setSubject("Bienvenido a Teams FC - Tus credenciales de administrador");
-
-        String htmlContent = """
+        String subject = "Bienvenido a Teams FC - Tus credenciales de administrador";
+        String content = """
         <!DOCTYPE html>
         <html>
         <head>
@@ -187,23 +264,218 @@ public class EmailServiceImpl implements EmailService {
                     <p>Si tienes alguna duda, contacta al administrador que te registró.</p>
                 </div>
                 <div class="footer">
-                    <p>© 2024 Teams FC. Todos los derechos reservados.</p>
+                    <p>© 2026 Teams FC. Todos los derechos reservados.</p>
                     <p>Este es un email automático, por favor no respondas.</p>
                 </div>
             </div>
         </body>
         </html>
         """.formatted(usuario, password, baseUrl, baseUrl);
+        sendHtmlEmail(destinatario, subject, content);
+    }
 
-        helper.setText(htmlContent, true);
+    private void sendHtmlMatchCreatedEmail(String to, String userName, Match match) throws MessagingException {
+        String subject = "⚽ Nuevo encuentro programado - Teams FC";
+        String content = String.format("""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body { font-family: Arial, sans-serif; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background-color: #28a745; color: white; padding: 20px; text-align: center; }
+                .content { padding: 20px; background-color: #f9f9f9; }
+                .details { background-color: #e9ecef; padding: 15px; border-radius: 5px; margin: 15px 0; }
+                .footer { margin-top: 30px; color: #666; font-size: 14px; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header"><h2>⚽ Nuevo Encuentro</h2></div>
+                <div class="content">
+                    <p>Hola <strong>%s</strong>,</p>
+                    <p>Se ha programado un nuevo encuentro en tu liga:</p>
+                    <div class="details">
+                        <p><strong>Jornada:</strong> %s</p>
+                        <p><strong>Fecha:</strong> %s</p>
+                        <p><strong>Hora:</strong> %s</p>
+                        <p><strong>Ubicación:</strong> %s</p>
+                        <p><strong>Equipos:</strong> %s vs %s</p>
+                    </div>
+                    <p>Puedes confirmar tu asistencia desde la plataforma.</p>
+                    <p><a href="%s/web/player/home">Ir a Teams FC</a></p>
+                </div>
+                <div class="footer">
+                    <p>Este es un mensaje automático, por favor no respondas.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """,
+                userName,
+                match.getJornada(),
+                match.getFecha().toString(),
+                match.getHoraInicio().toString(),
+                match.getUbicacion(),
+                match.getEquipoA().getNombre(),
+                match.getEquipoB().getNombre(),
+                baseUrl
+        );
+        sendHtmlEmail(to, subject, content);
+    }
+
+    private void sendHtmlMatchUpdatedEmail(String to, String userName, Match match, String cambios) throws MessagingException {
+        String subject = "✏️ Encuentro actualizado - Teams FC";
+        String content = String.format("""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body { font-family: Arial, sans-serif; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background-color: #ffc107; color: #333; padding: 20px; text-align: center; }
+                .content { padding: 20px; background-color: #f9f9f9; }
+                .changes { background-color: #fff3cd; border: 1px solid #ffeeba; padding: 15px; border-radius: 5px; margin: 15px 0; }
+                .footer { margin-top: 30px; color: #666; font-size: 14px; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header"><h2>✏️ Encuentro Actualizado</h2></div>
+                <div class="content">
+                    <p>Hola <strong>%s</strong>,</p>
+                    <p>El encuentro <strong>%s</strong> ha sido modificado:</p>
+                    <div class="changes">
+                        %s
+                    </div>
+                    <p>Revisa los detalles en la plataforma.</p>
+                    <p><a href="%s/web/player/home">Ir a Teams FC</a></p>
+                </div>
+                <div class="footer">
+                    <p>Este es un mensaje automático, por favor no respondas.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """,
+                userName,
+                match.getJornada(),
+                cambios,
+                baseUrl
+        );
+        sendHtmlEmail(to, subject, content);
+    }
+
+    private void sendHtmlMatchCancelledEmail(String to, String userName, Match match) throws MessagingException {
+        String subject = "❌ Encuentro cancelado - Teams FC";
+        String content = String.format("""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body { font-family: Arial, sans-serif; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background-color: #dc3545; color: white; padding: 20px; text-align: center; }
+                .content { padding: 20px; background-color: #f9f9f9; }
+                .details { background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 15px; border-radius: 5px; margin: 15px 0; }
+                .footer { margin-top: 30px; color: #666; font-size: 14px; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header"><h2>❌ Encuentro Cancelado</h2></div>
+                <div class="content">
+                    <p>Hola <strong>%s</strong>,</p>
+                    <p>El encuentro <strong>%s</strong> ha sido cancelado.</p>
+                    <div class="details">
+                        <p><strong>Fecha:</strong> %s</p>
+                        <p><strong>Hora:</strong> %s</p>
+                        <p><strong>Ubicación:</strong> %s</p>
+                        <p><strong>Equipos:</strong> %s vs %s</p>
+                    </div>
+                    <p>Ante cualquier duda, contacta al administrador.</p>
+                </div>
+                <div class="footer">
+                    <p>Este es un mensaje automático.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """,
+                userName,
+                match.getJornada(),
+                match.getFecha().toString(),
+                match.getHoraInicio().toString(),
+                match.getUbicacion(),
+                match.getEquipoA().getNombre(),
+                match.getEquipoB().getNombre()
+        );
+        sendHtmlEmail(to, subject, content);
+    }
+
+    private void sendHtmlMatchFinishedEmail(String to, String userName, Match match, String resultado) throws MessagingException {
+        String subject = "🏁 Resultados del encuentro - Teams FC";
+        String content = String.format("""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body { font-family: Arial, sans-serif; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background-color: #17a2b8; color: white; padding: 20px; text-align: center; }
+                .content { padding: 20px; background-color: #f9f9f9; }
+                .result { background-color: #d1ecf1; border: 1px solid #bee5eb; padding: 15px; border-radius: 5px; margin: 15px 0; font-size: 1.2em; }
+                .footer { margin-top: 30px; color: #666; font-size: 14px; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header"><h2>🏁 Resultado Final</h2></div>
+                <div class="content">
+                    <p>Hola <strong>%s</strong>,</p>
+                    <p>El encuentro <strong>%s</strong> ha finalizado con el siguiente resultado:</p>
+                    <div class="result">
+                        <h3 style="text-align: center;">%s</h3>
+                    </div>
+                    <p>Puedes ver las estadísticas completas en la plataforma.</p>
+                    <p><a href="%s/web/player/home">Ir a Teams FC</a></p>
+                </div>
+                <div class="footer">
+                    <p>Este es un mensaje automático.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """,
+                userName,
+                match.getJornada(),
+                resultado,
+                baseUrl
+        );
+        sendHtmlEmail(to, subject, content);
+    }
+
+    // -------------------------------------------------------------------------
+    // Métodos para envío en texto plano
+    // -------------------------------------------------------------------------
+
+    private void sendPlainTextEmail(String to, String subject, String text) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(to);
+        message.setSubject(subject);
+        message.setText(text);
         mailSender.send(message);
     }
 
+    private void sendPlainTextResetEmail(String toEmail, String resetLink) {
+        String subject = "Recuperación de Contraseña - Teams FC";
+        String text = createPlainTextEmailContent(resetLink);
+        sendPlainTextEmail(toEmail, subject, text);
+    }
+
     private void enviarCredencialesTextoPlano(String destinatario, String usuario, String password) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(destinatario);
-        message.setSubject("Bienvenido a Teams FC - Tus credenciales de administrador");
-        message.setText(String.format(
+        String subject = "Bienvenido a Teams FC - Tus credenciales de administrador";
+        String text = String.format(
                 """
                 HAS SIDO REGISTRADO COMO ADMINISTRADOR EN TEAMS FC
                 ==================================================
@@ -219,9 +491,47 @@ public class EmailServiceImpl implements EmailService {
                 Equipo Teams FC
                 """,
                 usuario, password, baseUrl
-        ));
-        mailSender.send(message);
+        );
+        sendPlainTextEmail(destinatario, subject, text);
     }
+
+    private void sendPlainTextMatchCreatedEmail(String to, String userName, Match match) {
+        String subject = "⚽ Nuevo encuentro programado - Teams FC";
+        String text = String.format(
+                "Hola %s,\n\nSe ha programado un nuevo encuentro:\nJornada: %s\nFecha: %s\nHora: %s\nUbicación: %s\nEquipos: %s vs %s\n\nPuedes confirmar tu asistencia desde la plataforma.\n\n%s",
+                userName, match.getJornada(), match.getFecha(), match.getHoraInicio(), match.getUbicacion(),
+                match.getEquipoA().getNombre(), match.getEquipoB().getNombre(), baseUrl + "/web/player/home");
+        sendPlainTextEmail(to, subject, text);
+    }
+
+    private void sendPlainTextMatchUpdatedEmail(String to, String userName, Match match, String cambios) {
+        String subject = "✏️ Encuentro actualizado - Teams FC";
+        String text = String.format(
+                "Hola %s,\n\nEl encuentro %s ha sido modificado. Los cambios son:\n%s\n\nRevisa los detalles en la plataforma.\n\n%s",
+                userName, match.getJornada(), cambios, baseUrl + "/web/player/home");
+        sendPlainTextEmail(to, subject, text);
+    }
+
+    private void sendPlainTextMatchCancelledEmail(String to, String userName, Match match) {
+        String subject = "❌ Encuentro cancelado - Teams FC";
+        String text = String.format(
+                "Hola %s,\n\nEl encuentro %s (fecha: %s, hora: %s, ubicación: %s, equipos: %s vs %s) ha sido cancelado.\n\nAnte cualquier duda, contacta al administrador.",
+                userName, match.getJornada(), match.getFecha(), match.getHoraInicio(), match.getUbicacion(),
+                match.getEquipoA().getNombre(), match.getEquipoB().getNombre());
+        sendPlainTextEmail(to, subject, text);
+    }
+
+    private void sendPlainTextMatchFinishedEmail(String to, String userName, Match match, String resultado) {
+        String subject = "🏁 Resultados del encuentro - Teams FC";
+        String text = String.format(
+                "Hola %s,\n\nEl encuentro %s ha finalizado con el resultado: %s\n\nPuedes ver las estadísticas completas en la plataforma.\n\n%s",
+                userName, match.getJornada(), resultado, baseUrl + "/web/player/home");
+        sendPlainTextEmail(to, subject, text);
+    }
+
+    // -------------------------------------------------------------------------
+    // Métodos para generar contenido
+    // -------------------------------------------------------------------------
 
     private String createHtmlEmailContent(String resetLink) {
         return """
@@ -265,7 +575,7 @@ public class EmailServiceImpl implements EmailService {
                         <p>Si no solicitaste este cambio, puedes ignorar este email.</p>
                     </div>
                     <div class="footer">
-                        <p>© 2024 Teams FC. Todos los derechos reservados.</p>
+                        <p>© 2026 Teams FC. Todos los derechos reservados.</p>
                         <p>Este es un email automático, por favor no respondas a este mensaje.</p>
                     </div>
                 </div>
@@ -292,7 +602,7 @@ public class EmailServiceImpl implements EmailService {
             Saludos,
             Equipo Teams FC
             
-            © 2024 Teams FC. Todos los derechos reservados.
+            © 2026 Teams FC. Todos los derechos reservados.
             Este es un email automático, por favor no respondas.
             """.formatted(resetLink);
     }

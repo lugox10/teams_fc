@@ -409,6 +409,11 @@ public class PlayerServiceImpl implements PlayerService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public List<Player> findPlayersByLeagueId(Long leagueId) {
+        return playerRepository.findByLeagueId(leagueId);
+    }
+
 
     @Override
     @Transactional

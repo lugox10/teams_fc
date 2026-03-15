@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.dto.DTOsTeamsFC;
 
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
+import com.lugo.teams_fc.domain.model.MatchFormat;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
@@ -24,10 +25,10 @@ public class MatchDetalleDTO {
     private int duracion;
     private String clima;
     private EstadoEncuentro estado;
-    private String golesEquipoA;
-    private String golesEquipoB;
+    private Integer golesEquipoA;
+    private Integer golesEquipoB;
     private LocalTime horaInicio;
-
+    private String fotoCancha;
 
     @Schema(description = "Estado actual del partido", example = "FINALIZADO")
     private String resumenResultado;
@@ -55,5 +56,8 @@ public class MatchDetalleDTO {
 
     @Schema(description = "Jugadores agrupados por equipo")
     private Map<String, List<ParticipationPlayerDTO>> jugadoresPorEquipo;
+
+    private MatchFormat matchFormat;
+
 
 }

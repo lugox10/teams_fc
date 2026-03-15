@@ -15,7 +15,9 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.*;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -55,24 +57,39 @@ public class AuthController {
     @PostMapping("/login")
     public Map<String, String> login(@Valid @RequestBody LoginRequestDTO request) {
         try {
-            log.info(" Intento de login para usuario: {}", request.getUsername());
+            String rawLogin = request.getUsername() == null ? "" : request.getUsername().trim();
+            log.info("Intento de login para: {}", rawLogin);
 
-            var auth = new UsernamePasswordAuthenticationToken(
-                    request.getUsername(), request.getPassword());
-            authManager.authenticate(auth);
+            // 1) Autentica con el valor que envió el cliente (puede ser username o email)
+            UsernamePasswordAuthenticationToken authRequest =
+                    new UsernamePasswordAuthenticationToken(rawLogin, request.getPassword());
 
-            var player = playerServiceImpl.findByUsernameIgnoreCase(request.getUsername())
-                    .orElseThrow(() -> {
-                        log.warn(" Usuario no encontrado: {}", request.getUsername());
-                        return new RuntimeException("Usuario no encontrado");
-                    });
+            Authentication authResult = authManager.authenticate(authRequest);
+            SecurityContextHolder.getContext().setAuthentication(authResult);
 
-            String token = jwtUtil.generateToken(player.getUserName(), player.getRole().name());
-            log.info(" Login exitoso para: {} con rol: {}", player.getUserName(), player.getRole());
+            // 2) Obtén el username "real" y el role desde el principal devuelto por UserDetailsService
+            Object principal = authResult.getPrincipal();
+            String actualUsername;
+            RoleType role;
+
+            if (principal instanceof com.lugo.teams_fc.security.UserDetailsImpl) {
+                com.lugo.teams_fc.security.UserDetailsImpl ud = (com.lugo.teams_fc.security.UserDetailsImpl) principal;
+                actualUsername = ud.getUsername(); // esto es player.getUserName()
+                role = ud.getPlayer().getRole();
+            } else {
+                // caso improbable en tu app, fallback defensivo
+                actualUsername = authResult.getName();
+                role = RoleType.USER;
+            }
+
+            // 3) Genera token con el username real y rol
+            String token = jwtUtil.generateToken(actualUsername, role.name());
+            log.info("Login exitoso para: {} con rol: {}", actualUsername, role);
 
             return Map.of("token", token);
+
         } catch (AuthenticationException e) {
-            log.warn("Login fallido para usuario: {} - motivo: {}", request.getUsername(), e.getMessage());
+            log.warn("Login fallido para {} - {}", request.getUsername(), e.getMessage());
             throw new RuntimeException("Credenciales inválidas");
         }
     }

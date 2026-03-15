@@ -37,7 +37,11 @@ public class TeamMapper {
         TeamDTO dto = new TeamDTO();
         dto.setId(team.getId());
         dto.setNombre(team.getNombre());
+        dto.setObservacionesTeam(team.getObservacionesTeam());   // ← Agregado
         dto.setResultado(team.getResultado());
+        dto.setTotalGolesMarcados(team.getTotalGolesMarcados()); // ← Agregado
+        dto.setGolesRecibidos(team.getGolesRecibidos());         // ← Opcional
+        dto.setPartidosJugados(team.getPartidosJugados());       // ← Opcional
         return dto;
     }
 

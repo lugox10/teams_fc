@@ -49,6 +49,11 @@ public class RegistroWebController {
             HttpSession session,
             Model model,
             RedirectAttributes redirectAttributes) {
+        dto.setUserName(dto.getUserName() != null ? dto.getUserName().trim() : null);
+        dto.setName(dto.getName() != null ? dto.getName().trim() : null);
+        if (dto.getLastName() != null) {
+            dto.setLastName(dto.getLastName().trim());
+        }
 
         // 1. Recuperar ligaId de sesión si no viene en request
         if (ligaId == null) {

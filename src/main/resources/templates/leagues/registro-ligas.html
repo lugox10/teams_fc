@@ -21,7 +21,8 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Nombre de usuario *</label>
-                                    <input type="text" class="form-control" th:field="*{userName}" placeholder="Ej: admin123">
+                                    <input type="text" class="form-control" th:field="*{userName}" placeholder="Ej:Apodo o Alias deportivo" pattern="^[a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ.@-]$" minlength="3" maxlength="20" title="Usuario: solo letras,
+                                     números, puntos, guiones bajos y medios, sin espacios, entre 3 y 15 caracteres" required>
                                     <div class="text-danger" th:if="${#fields.hasErrors('userName')}" th:errors="*{userName}"></div>
                                 </div>
                                 <div class="col-md-6 mb-3">
@@ -38,7 +39,7 @@
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Apellido *</label>
-                                    <input type="text" class="form-control" th:field="*{lastName}" placeholder="Pérez">
+                                    <input type="text" class="form-control" th:field="*{lastName}" placeholder="Mesa">
                                     <div class="text-danger" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
                                 </div>
                             </div>
@@ -49,8 +50,8 @@
                                     <div class="text-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label">Teléfono (opcional)</label>
-                                    <input type="text" class="form-control" th:field="*{telefono}" placeholder="3001234567">
+                                    <label class="form-label">Teléfono</label>
+                                    <input type="text" class="form-control" th:field="*{telefono}" placeholder="Celular:">
                                     <div class="text-danger" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></div>
                                 </div>
                             </div>
@@ -60,7 +61,12 @@
                             <div class="row">
                                 <div class="col-md-8 mb-3">
                                     <label class="form-label">Nombre de la liga *</label>
-                                    <input type="text" class="form-control" th:field="*{nombreLiga}" placeholder="Ej: Liga de los cracks">
+                                    <input type="text" th:field="*{nombreLiga}"
+                                           class="form-control"
+                                           pattern="^[\\p{L}0-9 .-]{3,20}$"
+                                           minlength="3" maxlength="50"
+                                           title="Nombre de liga: letras, números, espacios, puntos y guiones, entre 3 y 50 caracteres"
+                                           required>
                                     <div class="text-danger" th:if="${#fields.hasErrors('nombreLiga')}" th:errors="*{nombreLiga}"></div>
                                 </div>
 
@@ -89,7 +95,7 @@
                                      th:errors="*{termsAccepted}"></div>
                             </div>
 
-                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Registrarse</button>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Crear liga de Campeones</button>
                             <a th:href="@{/}" class="btn btn-link">¿Ya tienes cuenta? Inicia sesión</a>
                         </form>
                     </div>

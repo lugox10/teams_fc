@@ -100,7 +100,6 @@ public class MatchMapper {
     // =======================
     // Lectura: Entity → DTO Detallado
     // =======================
-    // dentro de MatchMapper
     public MatchDetalleDTO toDetalleDTO(Match match, List<ParticipationPlayerDTO> jugadoresDTO) {
         if (match == null) return null;
 
@@ -116,17 +115,27 @@ public class MatchMapper {
         dto.setHoraInicio(match.getHoraInicio());
         dto.setObservaciones(match.getObservaciones());
 
-        dto.setEquipoA(match.getEquipoA() != null ? teamMapper.toDTO(match.getEquipoA()) : null);
-        dto.setEquipoB(match.getEquipoB() != null ? teamMapper.toDTO(match.getEquipoB()) : null);
 
-        dto.setGolesEquipoA(String.valueOf(Optional.ofNullable(match.getGolesEquipoA()).orElse(0)));
-        dto.setGolesEquipoB(String.valueOf(Optional.ofNullable(match.getGolesEquipoB()).orElse(0)));
+        // Manejo de fotoCancha
+        String foto = match.getFotoCancha();
+        if (foto != null && !foto.isBlank()) {
+            dto.setFotoCancha(foto.startsWith("/") ? foto : "/uploads/" + foto);
+        } else {
+            dto.setFotoCancha(null);
+        }
 
-        // ✔ Garantizar lista no-nula en el DTO
+        // Asignación simple de equipos (ahora TeamMapper hace el trabajo completo)
+        dto.setEquipoA(teamMapper.toDTO(match.getEquipoA()));
+        dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
+
+        dto.setGolesEquipoA(Optional.ofNullable(match.getGolesEquipoA()).orElse(0));
+        dto.setGolesEquipoB(Optional.ofNullable(match.getGolesEquipoB()).orElse(0));
+
+        // Lista de jugadores (garantizar no nula)
         List<ParticipationPlayerDTO> jugadoresNoNulos = jugadoresDTO == null ? List.of() : jugadoresDTO;
         dto.setJugadores(jugadoresNoNulos);
 
-        // Jugadores confirmados (usar lista ya saneada)
+        // Jugadores confirmados
         int confirmados = (int) jugadoresNoNulos.stream()
                 .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
                 .count();
@@ -139,6 +148,7 @@ public class MatchMapper {
                         ParticipationPlayerDTO::getPosicionDeJuego,
                         Collectors.counting()));
         dto.setCantidadPorPosicion(conteo);
+        dto.setMatchFormat(match.getMatchFormat());
 
         return dto;
     }
@@ -167,6 +177,7 @@ public class MatchMapper {
         dto.setDuracion(match.getDuracion());
         dto.setTipoDeCancha(match.getTipoDeCancha());
         dto.setClima(match.getClima());
+        dto.setMatchFormat(match.getMatchFormat());
         // si aún lo quieres mantener
 
         // Calcular URL de la foto

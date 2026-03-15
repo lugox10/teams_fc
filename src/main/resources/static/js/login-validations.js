@@ -1,4 +1,5 @@
-// login-validations.js - Validaciones específicas para formulario de login
+// login-validations.js - Validaciones para formulario de login
+// Versión modificada para permitir email o username.
 
 document.addEventListener('DOMContentLoaded', function() {
     console.log('login-validations.js cargado');
@@ -111,27 +112,23 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// Función para configurar toggle de contraseña
+// Función para configurar toggle de contraseña (sin cambios)
 function setupPasswordToggle(toggleId, passwordId) {
     const toggleBtn = document.getElementById(toggleId);
     const passwordInput = document.getElementById(passwordId);
 
     if (toggleBtn && passwordInput) {
-        // Configurar icono inicial
         updateToggleIcon(toggleBtn, passwordInput.type === 'password');
 
         toggleBtn.addEventListener('click', function() {
             const currentType = passwordInput.type;
             const newType = currentType === 'password' ? 'text' : 'password';
             passwordInput.type = newType;
-
-            // Actualizar icono
             updateToggleIcon(this, newType === 'password');
         });
     }
 }
 
-// Actualizar icono del toggle
 function updateToggleIcon(toggleBtn, isHidden) {
     const icon = toggleBtn.querySelector('i');
     if (icon) {
@@ -147,7 +144,7 @@ function updateToggleIcon(toggleBtn, isHidden) {
     }
 }
 
-// Función para validar campos de LOGIN
+// Función para validar campos de LOGIN (usuario y contraseña) - MODIFICADA
 function validateLoginField(field) {
     let isValid = true;
     let errorMessage = '';
@@ -155,10 +152,13 @@ function validateLoginField(field) {
     // Limpiar clases anteriores
     field.classList.remove('is-valid', 'is-invalid');
 
+    // Campo vacío
     if (field.value.trim() === '') {
         isValid = false;
         errorMessage = 'Este campo es requerido';
-    } else if (field.type === 'password') {
+    }
+    // Validación de contraseña (sin cambios)
+    else if (field.type === 'password') {
         if (field.value.length < 4) {
             isValid = false;
             errorMessage = 'La contraseña debe tener al menos 4 caracteres';
@@ -166,22 +166,26 @@ function validateLoginField(field) {
             isValid = false;
             errorMessage = 'La contraseña no puede tener más de 20 caracteres';
         }
-    } else if (field.name === 'username' || field.placeholder?.toLowerCase().includes('usuario')) {
-        if (field.value.length < 3) {
+    }
+    // Validación de usuario/email (AHORA SOLO LONGITUD)
+    else if (field.name === 'username' || field.placeholder?.toLowerCase().includes('usuario')) {
+        const value = field.value.trim();
+        if (value.length < 3) {
             isValid = false;
-            errorMessage = 'El usuario debe tener al menos 3 caracteres';
-        } else if (field.value.length > 20) {
+            errorMessage = 'Debe tener al menos 3 caracteres';
+        } else if (value.length > 50) {
             isValid = false;
-            errorMessage = 'El usuario no puede tener más de 20 caracteres';
+            errorMessage = 'No puede tener más de 50 caracteres';
         }
+        // No validamos caracteres específicos; el backend se encarga de la unicidad.
     }
 
-    // Si hay un pattern en el HTML, validarlo también
+    // Si hay un pattern en el HTML, validarlo también (por si acaso)
     if (isValid && field.pattern) {
         const regex = new RegExp(field.pattern);
         if (!regex.test(field.value)) {
             isValid = false;
-            errorMessage = field.title || 'Formato de usuario inválido';
+            errorMessage = field.title || 'Formato inválido';
         }
     }
 
@@ -197,7 +201,7 @@ function validateLoginField(field) {
     return isValid;
 }
 
-// Función para validar email
+// Funciones de email (sin cambios)
 function validateEmailField(field) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const value = field.value.trim();
@@ -219,7 +223,7 @@ function validateEmailField(field) {
     }
 }
 
-// Mostrar mensaje de error personalizado
+// Funciones de mensajes de error (sin cambios)
 function showCustomErrorMessage(field, message) {
     const errorId = field.id + 'Error';
     const errorElement = document.getElementById(errorId);
@@ -230,7 +234,6 @@ function showCustomErrorMessage(field, message) {
     }
 }
 
-// Ocultar mensaje de error
 function hideErrorMessage(field) {
     const errorId = field.id + 'Error';
     const errorElement = document.getElementById(errorId);

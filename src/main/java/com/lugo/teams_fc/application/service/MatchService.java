@@ -63,6 +63,8 @@ public interface MatchService {
 
     List<TeamDTO> obtenerEquiposDelEncuentroActualConJugadores(Long leagueId);
 
+    Optional<Long> findLeagueIdByMatchId(Long matchId);
+
 
 }
 

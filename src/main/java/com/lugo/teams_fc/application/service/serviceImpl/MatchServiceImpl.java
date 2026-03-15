@@ -188,6 +188,7 @@ public class MatchServiceImpl implements MatchService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Match> verEncuentroSegunCrud() {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
         return matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
@@ -303,9 +304,25 @@ public class MatchServiceImpl implements MatchService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "No tienes permiso para modificar este encuentro.");
         }
+        // Solo se permite editar si el partido está ACTUAL
         if (existente.getEstado() != EstadoEncuentro.ACTUAL) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "⚠️ Solo se puede editar el encuentro actual.");
+        }
+
+        EstadoEncuentro estadoOriginal = existente.getEstado();
+
+        // Validar cambios de estado
+        if (dto.getEstado() != null && !dto.getEstado().equals(estadoOriginal)) {
+            if (dto.getEstado() == EstadoEncuentro.FINALIZADO) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "❌ No se puede finalizar un encuentro desde esta acción. Utiliza el modal de estadísticas.");
+            }
+            if (dto.getEstado() == EstadoEncuentro.ACTUAL) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "❌ Para marcar un encuentro como ACTUAL, utiliza el botón 'Marcar Actual' en el panel.");
+            }
+            // Si es CANCELADO, se permite porque ya está en ACTUAL
         }
 
         // Guardar copia antes de modificar (para detectar cambios)
@@ -335,17 +352,45 @@ public class MatchServiceImpl implements MatchService {
             existente.getEquipoB().setObservacionesTeam(dto.getEquipoB().getObservacionesTeam());
         }
 
+        // Actualizar estado (ya validado)
+        existente.setEstado(dto.getEstado());
+
         Match actualizado = matchRepo.save(existente);
 
-        // ========== NUEVO: Notificar actualización a los jugadores confirmados ==========
+        // Notificar actualización a los jugadores confirmados
         String cambios = construirMensajeCambios(antes, actualizado);
         List<Player> destinatarios = obtenerJugadoresConfirmados(actualizado.getId());
         notificacionService.enviarActualizacionEncuentro(actualizado, destinatarios, cambios);
-        // ===============================================================================
 
         return actualizado;
     }
 
+    @Override
+    @Transactional
+    public void eliminarEncuentro(Long id) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Match match = matchRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No se encontró el encuentro con ID: " + id));
+        if (!match.getLeagueId().equals(leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes permiso para eliminar este encuentro.");
+        }
+
+        // Validar que solo se pueda cancelar si está ACTUAL
+        if (match.getEstado() != EstadoEncuentro.ACTUAL) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "❌ Solo se puede cancelar un encuentro en estado ACTUAL.");
+        }
+
+        // Cambiar estado a CANCELADO
+        match.setEstado(EstadoEncuentro.CANCELADO);
+        matchRepo.save(match);
+
+        // Notificar cancelación a los jugadores confirmados
+        List<Player> destinatarios = obtenerJugadoresConfirmados(match.getId());
+        notificacionService.enviarCancelacionEncuentro(match, destinatarios);
+    }
     // ----------------------------------------------------------------------
     // Cerrar encuentro actual (solo lectura)
     // ----------------------------------------------------------------------
@@ -618,27 +663,7 @@ public class MatchServiceImpl implements MatchService {
     // ----------------------------------------------------------------------
     // Eliminar encuentro (cancelar) con notificación
     // ----------------------------------------------------------------------
-    @Override
-    @Transactional
-    public void eliminarEncuentro(Long id) {
-        Long leagueId = activeLeagueService.getCurrentLeagueId();
-        Match match = matchRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "No se encontró el encuentro con ID: " + id));
-        if (!match.getLeagueId().equals(leagueId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "No tienes permiso para eliminar este encuentro.");
-        }
 
-        // Guardar el estado anterior (para notificar después)
-        match.setEstado(EstadoEncuentro.CANCELADO);
-        matchRepo.save(match);
-
-        // ========== NUEVO: Notificar cancelación a los jugadores confirmados ==========
-        List<Player> destinatarios = obtenerJugadoresConfirmados(match.getId());
-        notificacionService.enviarCancelacionEncuentro(match, destinatarios);
-        // ==============================================================================
-    }
 
     @Override
     @Transactional
@@ -919,6 +944,7 @@ public class MatchServiceImpl implements MatchService {
 
         Long leagueId = partido.getLeagueId();
 
+        // Validaciones sobre el partido que se intenta cambiar
         if (partido.getEstado() == EstadoEncuentro.ACTUAL) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El partido ya está en estado ACTUAL");
         }
@@ -929,19 +955,20 @@ public class MatchServiceImpl implements MatchService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede reactivar un partido CANCELADO");
         }
 
+        // Verificar si ya existe un partido ACTUAL en la misma liga
         Optional<Match> actualExistente = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
-        actualExistente.ifPresent(m -> {
-            m.setEstado(EstadoEncuentro.PENDIENTE);
-            matchRepo.save(m);
-        });
+        if (actualExistente.isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya existe un encuentro en estado ACTUAL. Debes finalizarlo o cancelarlo antes de cambiar otro a ACTUAL.");
+        }
 
+        // Si todo está bien, cambiar el estado
         partido.setEstado(EstadoEncuentro.ACTUAL);
         matchRepo.save(partido);
 
-        // ========== NUEVO: Notificar inicio a los jugadores confirmados ==========
+        // Notificaciones (se mantienen igual)
         List<Player> destinatarios = obtenerJugadoresConfirmados(partido.getId());
         notificacionService.enviarInicioEncuentro(partido, destinatarios);
-        // ========================================================================
     }
 
     // ==================== NUEVOS MÉTODOS AUXILIARES PARA NOTIFICACIONES ====================
@@ -1053,6 +1080,7 @@ public class MatchServiceImpl implements MatchService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public MatchDetalleDTO obtenerDetalleDelEncuentro(Long matchId, Long leagueId) {
         Match match = matchRepo.findById(matchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
@@ -1072,6 +1100,11 @@ public class MatchServiceImpl implements MatchService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No hay encuentro activo en esta liga"));
         return encuentroActual.getEquipos();
+    }
+
+    @Override
+    public Optional<Long> findLeagueIdByMatchId(Long matchId) {
+        return matchRepo.findById(matchId).map(Match::getLeagueId);
     }
 
 

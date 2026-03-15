@@ -1,117 +1,127 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout('Inicio - Teams FC', ~{::section})}">
+      th:replace="~{layout :: layout('Inicio del Jugador', ~{::section})}">
 <head>
     <title th:fragment="titulo">Player Crack</title>
-    <link rel="stylesheet" th:href="@{/css/player-home.css}">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
+
+
 </head>
-
 <body>
-<section th:fragment="section">
-    <div class="container my-7">
-        <h1 class="text-center mb-4 text-danger">⚙ Krack </h1>
+<section th:fragment="section" class="home-page-section-player">
 
+    <div class="container py-5">
 
+        <!-- ========================= TÍTULO ========================= -->
+        <h2 class="section-title text-center mb-5">⚙ Krack, <span th:text="${player.name}">Jugador</span></h2>
 
-        <input type="hidden" id="toastMessage" th:value="${alertMessage}" />
-        <input type="hidden" id="toastType" th:value="${alertType}" />
-        <input type="hidden" id="toastShow" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
-
-
-        <!-- Campo oculto para controlar reapertura del modal -->
-        <input type="hidden" id="openConfirmModalFlag" th:value="${openConfirmModal != null and openConfirmModal ? 'true' : 'false'}" />
-
-
-
-
-        <input type="hidden"
-               id="openConfirmModal"
-               th:value="${openConfirmModal != null and openConfirmModal ? 'true' : 'false'}" />
-
-
-    <!-- HERO CON TARJETA ENCIMA -->
-        <!-- HERO CON CARDS DE PARTIDOS (centradas horizontalmente) -->
+        <!-- ========================= CARRUSEL DE PARTIDOS ========================= -->
         <div th:if="${not #lists.isEmpty(partidosDelMes)}" class="position-relative rounded overflow-hidden shadow mb-5">
-            <!-- Imagen de fondo: usa la foto del partido actual si existe, si no, una por defecto -->
-            <img th:if="${matchActual != null && matchActual.fotoUrl != null}"
-                 th:src="${matchActual.fotoUrl}"
-                 class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
-                 alt="Foto de la cancha">
-            <img th:unless="${matchActual != null && matchActual.fotoUrl != null}"
-                 th:src="@{/images/canchaLiga.jpg}"
-                 class="img-fluid w-100" style="filter: brightness(95%); max-height: 500px; object-fit: cover;"
-                 alt="Foto de la cancha por defecto">
+            <div id="carruselPartidos" class="carousel slide" data-bs-ride="carousel">
+                <!-- Indicadores -->
+                <div class="carousel-indicators">
+                    <button th:each="match, iterStat : ${partidosDelMes}"
+                            type="button"
+                            data-bs-target="#carruselPartidos"
+                            th:attr="data-bs-slide-to=${iterStat.index},
+                             aria-label='Slide ' + ${iterStat.index + 1}"
+                            th:class="${iterStat.index == 0} ? 'active' : ''"
+                            aria-current="${iterStat.index == 0} ? 'true' : null">
+                    </button>
+                </div>
 
-            <!-- Overlay con cards centradas -->
-            <div class="position-absolute top-50 start-50 translate-middle w-100" style="transform: translate(-50%, -50%);">
-                <div class="d-flex flex-column align-items-center" style="max-height: 450px; overflow-y: auto; padding: 1rem;">
-                    <!-- Card del partido ACTUAL (destacada) -->
-                    <div th:if="${matchActual != null}" class="card mb-3 shadow-lg" style="width: 100%; max-width: 500px; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); border: 2px solid #ffc107;">
-                        <div class="card-body text-white">
-                            <h4 class="card-title mb-3">⚽ Jornada: <span th:text="${matchActual.jornada}">Jornada 1</span></h4>
-                            <div class="row g-2">
+                <!-- Slides -->
+                <div class="carousel-inner">
+                    <div th:each="match, iterStat : ${partidosDelMes}"
+                         th:class="${iterStat.index == 0} ? 'carousel-item active' : 'carousel-item'">
+                        <!-- Imagen de fondo con altura fija 500px (todas iguales) -->
+                        <img th:if="${match.fotoUrl != null}"
+                             th:src="@{${match.fotoUrl}}"
+                             class="d-block w-100"
+                             style="height: 500px; object-fit: cover; filter: brightness(60%);"
+                             alt="Foto de la cancha">
+                        <img th:if="${match.fotoUrl == null}"
+                             th:src="@{/images/canchaLiga.jpg}"
+                             class="d-block w-100"
+                             style="height: 500px; object-fit: cover; filter: brightness(60%);"
+                             alt="Foto por defecto">
+
+                        <!-- Overlay con información (card negra) - MÁS ALTA Y MÁS TRANSPARENTE -->
+                        <div class="carousel-caption position-absolute top-50 start-50 translate-middle text-white text-center p-4 p-md-5"
+                             style="background: rgba(0, 0, 0, 0.4); border-radius: 1.5rem; width: 94%; max-width: 750px; backdrop-filter: blur(4px); border: 2px solid #ffd700; min-height: 340px; display: flex; flex-direction: column; justify-content: center;">
+
+                            <h2 class="h5 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">Jornada 1</span></h2>
+
+                            <div class="row g-2 mb-3">
                                 <div class="col-6">
-                                    <p class="mb-0"><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${matchActual.ubicacion}">Cancha</span></p>
+                                    <p class="mb-0 small"><i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${match.ubicacion}">Ubicación</span></p>
                                 </div>
                                 <div class="col-6">
-                                    <p class="mb-0"><i class="bi bi-calendar-event-fill me-1"></i> <span th:text="${#temporals.format(matchActual.fecha, 'dd/MM/yyyy')}">fecha</span></p>
+                                    <p class="mb-0 small"><i class="bi bi-calendar-event-fill me-1"></i> <span th:text="${#temporals.format(match.fecha, 'dd/MM/yyyy')}">fecha</span></p>
                                 </div>
                                 <div class="col-6">
-                                    <p class="mb-0"><i class="bi bi-clock-fill me-1"></i> <span th:text="${matchActual.horaInicio}">hora</span></p>
+                                    <p class="mb-0 small"><i class="bi bi-clock-fill me-1"></i> <span th:text="${match.horaInicio}">hora</span></p>
                                 </div>
                                 <div class="col-6">
-                                    <p class="mb-0"><i class="bi bi-hourglass-split me-1"></i> <span th:text="${matchActual.duracion}">min</span></p>
+                                    <p class="mb-0 small"><i class="bi bi-hourglass-split me-1"></i> <span th:text="${match.duracion}+' min'">duración</span></p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-0 small"><i class="bi bi-building-fill me-1"></i> <span th:text="${match.tipoDeCancha}">tipo</span></p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-0 small"><i class="bi bi-check-circle-fill text-success me-1"></i> <span th:text="${match.estado}">estado</span></p>
                                 </div>
                             </div>
-                            <p class="mt-2">
-                                <span th:text="${matchActual.equipoA != null ? matchActual.equipoA.nombre : 'Equipo A'}">Equipo A</span> vs
-                                <span th:text="${matchActual.equipoB != null ? matchActual.equipoB.nombre : 'Equipo B'}">Equipo B</span>
+
+                            <!-- Línea de equipos (destacada) -->
+                            <!-- Línea de equipos (destacada) con colores neón -->
+                            <p class="fw-bold mb-1 fs-6">
+                                <span  th:text="${match.equipoA.nombre}">Equipo A</span>
+                                <span style="color: #00ffff; text-shadow: 0 0 5px #00ffff;"> vs </span>
+                                <span  th:text="${match.equipoB.nombre}">Equipo B</span>
                             </p>
-                            <p>👥 Confirmados: <span class="badge bg-primary" th:text="${matchActual.jugadoresConfirmados}">0</span></p>
 
-                            <a th:href="@{/web/public/encuentro/actual}"  class="btn btn-outline-light btn-sm me-1">
-                                <i class="bi bi-eye"></i> Ver mi Pocición y compañeros
-                            </a>
-
-
-                            <p><span class="badge bg-success" th:text="${matchActual.estado}">ACTUAL</span></p>
-
-                            <!-- Botón de confirmar (solo si no ha confirmado) -->
-                            <button type="button" class="btn btn-success w-100"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#confirmarModal"
-                                    th:attr="data-match-id=${matchActual.id}"
-                                    th:if="${!yaConfirmado}">
-                                <i class="bi bi-check-circle me-1"></i> Confirmar Participación
-                            </button>
-                            <span th:if="${yaConfirmado}" class="badge bg-success p-2 w-100">✅ Ya confirmaste tu participación</span>
-                        </div>
-                    </div>
-
-                    <!-- Cards de los OTROS partidos (más pequeñas) -->
-                    <div th:each="partido : ${otrosPartidos}" class="card mb-2" style="width: 100%; max-width: 450px; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);">
-                        <div class="card-body text-white py-2">
-                            <h5 class="card-title" th:text="${partido.jornada}">Jornada</h5>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span><i class="bi bi-calendar-event me-1"></i> <span th:text="${#temporals.format(partido.fecha, 'dd/MM')}"></span></span>
-                                <span><i class="bi bi-clock me-1"></i> <span th:text="${partido.horaInicio}"></span></span>
-                            </div>
-                            <p class="small mb-1">
-                                <span th:text="${partido.equipoA != null ? partido.equipoA.nombre : 'A'}">Equipo A</span> vs
-                                <span th:text="${partido.equipoB != null ? partido.equipoB.nombre : 'B'}">Equipo B</span>
+                            <!-- Formato y confirmados (con displayName) -->
+                            <p class="mb-3">
+                                <span class="badge bg-info me-2" th:text="${match.matchFormat.displayName}">11 vs 11</span>
+                                <span class="badge bg-primary" th:text="${match.jugadoresConfirmados}+' confirmados'">0 confirmados</span>
                             </p>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="badge" th:classappend="|bg-${partido.estado == 'ACTUAL' ? 'success' : (partido.estado == 'PENDIENTE' ? 'warning' : 'secondary')}|" th:text="${partido.estado}">ESTADO</span>
-                                <div>
 
-                                </div>
+
+                            <!-- Botones: más pequeños, en móvil se apilan -->
+                            <div class="d-flex flex-column flex-md-row gap-2 justify-content-center mt-2">
+                                <a th:href="@{/web/public/partido/{id}(id=${match.id})}"
+                                   class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto">
+                                    <i class="bi bi-info-circle"></i> Ver detalle
+                                </a>
+
+                                <th:block th:if="${match.estado.name() == 'ACTUAL'}">
+                                    <span class="badge bg-success align-self-center px-3 py-1">ACTUAL</span>
+                                    <button type="button"
+                                            class="fifa-btn fifa-btn-primary btn-sm px-3 py-1 w-100 w-md-auto"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#confirmarModal"
+                                            th:attr="data-match-id=${match.id}"
+                                            th:if="${!yaConfirmado}">
+                                        <i class="bi bi-check-circle"></i> Confirmar
+                                    </button>
+                                    <span th:if="${yaConfirmado}" class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto disabled">
+                                <i class="bi bi-check-circle-fill"></i> Ya confirmaste
+                            </span>
+                                </th:block>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <!-- Controles -->
+                <button class="carousel-control-prev" type="button" data-bs-target="#carruselPartidos" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Anterior</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#carruselPartidos" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Siguiente</span>
+                </button>
             </div>
         </div>
 
@@ -119,14 +129,11 @@
         <div th:if="${#lists.isEmpty(partidosDelMes)}" class="alert alert-info text-center my-5">
             No hay partidos programados en este mes.
         </div>
-    <!-- CONTENEDOR PRINCIPAL: mantengo la fila pero ahora la parte derecha depende de match -->
-
-    <div class="container my-6">
+        <!-- ========================= FILA PRINCIPAL: QR + BUSCADOR + DISPONIBILIDAD ========================= -->
         <div class="row g-4 align-items-start">
-
             <!-- LEFT: QR (columna) -->
             <div class="col-12 col-md-5 col-lg-4">
-                <div class="card h-100 qr-card shadow-sm">
+                <div class="card fifa-card home-card h-100">
                     <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-qr-code-scan"></i>
@@ -134,131 +141,113 @@
                         </div>
                         <small class="opacity-75"><i class="bi bi-info-circle me-1"></i>Escanea para pagar</small>
                     </div>
-
-                    <div class="card-body d-flex flex-column align-items-center text-center p-5">
+                    <div class="card-body d-flex flex-column align-items-center text-center p-4">
                         <!-- QR image -->
-                        <div class="position-relative mb-2" style="line-height:0;">
-                            <img
-                                    th:src="${qrWebPath != null} ? @{${qrWebPath}} : @{/images/qr.jpeg}"
-                                    alt="QR de pago"
-                                    id="player-qr-img"
-                                    class="rounded border shadow-sm mb-2"
-                                    style="width:200px; height:auto; cursor:pointer; transition:transform .25s;"
-                                    data-bs-toggle="tooltip"
-                                    data-bs-placement="top"
-                                    title="Escanea este QR para pagar"
-                                    onmouseover="this.style.transform='scale(1.35)';"
-                                    onmouseout="this.style.transform='scale(1)';" />
-
-                            <!-- status badge: no bloquea hover -->
-
+                        <div class="position-relative mb-2">
+                            <img th:src="${qrWebPath != null} ? @{${qrWebPath}} : @{/images/qr.jpeg}"
+                                 alt="QR de pago"
+                                 id="player-qr-img"
+                                 class="rounded border shadow-sm mb-2"
+                                 style="width:200px; height:auto; cursor:pointer; transition:transform .25s;"
+                                 data-bs-toggle="tooltip"
+                                 data-bs-placement="top"
+                                 title="Escanea este QR para pagar"
+                                 onmouseover="this.style.transform='scale(1.35)';"
+                                 onmouseout="this.style.transform='scale(1)';" />
+                            <!-- status badge -->
+                            <span class="position-absolute top-0 end-0 translate-middle badge rounded-pill"
+                                  style="pointer-events:none;"
+                                  th:classappend="${qrWebPath != null} ? ' bg-success' : ' bg-warning'"
+                                  th:text="${qrWebPath != null} ? 'Activo' : 'Por defecto'"></span>
                         </div>
 
                         <!-- Última actualización -->
-                        <div class="small text-muted mb-3 w-100">
-                            <i class="bi bi-clock-history me-1"></i>
-                            Última actualización:
+                        <div class="small text-white-50 mb-3 w-100">
+                            <i class="bi bi-clock-history me-1"></i> Última actualización:
                             <span th:if="${qrUpdatedAt != null}" th:text="${#temporals.format(qrUpdatedAt, 'dd/MM/yyyy HH:mm')}"></span>
                             <span th:unless="${qrUpdatedAt != null}">Nunca</span>
-                            <span
-                                    class="position-absolute top-0 end-0 translate-middle badge rounded-pill"
-                                    style="pointer-events:none;"
-                                    th:classappend="${qrWebPath != null} ? ' bg-success' : ' bg-warning'"
-                                    th:text="${qrWebPath != null} ? 'Activo' : 'Por defecto'"></span>
                         </div>
 
-                        <!-- Estado / botones de pago (si corresponde) -->
+                        <!-- Estado / botones de pago -->
                         <div th:if="${matchPayment != null and matchPayment.matchId != -1}" class="w-100">
-                            <!-- badges solo si el usuario marcó algo -->
                             <div th:if="${miPago != null and (miPago.pagoInmediato or miPago.pagaraDespues)}" class="mb-2 text-center">
-                                <span th:if="${miPago.pagoInmediato and miPago.confirmadoPorAdmin}"
-                                      class="badge bg-success me-1">
-                                    💳 confirmar la jugada y la posicion antes de pagar</span>
-                                <span th:if="${miPago.pagoInmediato and not miPago.confirmadoPorAdmin}"
-                                      class="badge bg-info text-dark me-1">
-                                    💳 Pago Confirmado (pendiente por verificacion de admin)</span>
-                                <span th:if="${miPago.pagaraDespues}" class="badge bg-warning text-dark">
-                                    ⏳ Pagare después estoy sin plata</span>
+                                <span th:if="${miPago.pagoInmediato and miPago.confirmadoPorAdmin}" class="badge bg-success me-1">💳 Pago confirmado</span>
+                                <span th:if="${miPago.pagoInmediato and not miPago.confirmadoPorAdmin}" class="badge bg-info text-dark me-1">⏳ Pago pendiente de verificación</span>
+                                <span th:if="${miPago.pagaraDespues}" class="badge bg-warning text-dark">⏳ Pagaré después</span>
                             </div>
 
-                            <!-- botones siempre visibles para acción rápida -->
                             <div class="d-grid gap-2">
                                 <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="true"/>
                                     <input type="hidden" name="pagaraDespues" value="false"/>
-                                    <button type="submit"
-                                            data-bs-toggle="tooltip"
-                                            data-bs-placement="top"
-                                            title="primero debes confirmar tu participacion y despues pagar via qr"
-                                            class="btn btn-primary btn-lg">💳 Ya Pague via transferencia</button>
+                                    <button type="submit" class="fifa-btn fifa-btn-primary w-100">
+                                        <i class="bi bi-cash-stack me-2"></i> Ya pagué (transferencia)
+                                    </button>
                                 </form>
-
                                 <form th:action="@{/web/payments/{matchId}/player/{userName}(matchId=${matchPayment.matchId}, userName=${#authentication.name})}"
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="false"/>
                                     <input type="hidden" name="pagaraDespues" value="true"/>
-                                    <button type="submit" class="btn btn-outline-warning btn-lg">⏳ Pagare después</button>
+                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100">
+                                        <i class="bi bi-clock me-2"></i> Pagaré después
+                                    </button>
                                 </form>
                             </div>
                         </div>
 
                         <!-- Subir comprobante -->
                         <div class="w-100 mt-3" th:if="${match != null}">
-
                             <form th:if="${match != null and match.id != null}"
                                   th:action="@{/web/payments/{matchId}/player/upload-proof(matchId=${match.id})}"
-                                  method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                                  method="post" enctype="multipart/form-data" class="d-flex flex-column gap-2">
                                 <input type="hidden" name="username" th:value="${userName}"/>
-                                <input type="file" name="file" accept="image/*" class="form-control form-control-sm" required />
-                                <button type="submit"
-                                        data-bs-toggle="tooltip"
-                                        data-bs-placement="top"
-                                        title="enviar imagen de pago "
-                                        class="btn btn-outline-secondary btn-sm">📸 Enviar</button>
+                                <input type="file" name="file" accept="image/*" class="form-control form-control-sm bg-dark text-white border-secondary" required />
+                                <button type="submit" class="fifa-btn fifa-btn-outline btn-sm">
+                                    <i class="bi bi-upload me-2"></i> Subir comprobante
+                                </button>
                             </form>
-                            <small class="text-muted d-block mt-1">Sube la foto del comprobante tras pagar con el QR.</small>
+                            <small class="text-white-50 d-block mt-1">Sube la foto del comprobante tras pagar con el QR.</small>
                         </div>
                     </div>
                 </div>
 
-                <!-- Sección de deudas pendientes -->
-                <div th:if="${not #lists.isEmpty(deudasPendientes)}" class="alert alert-warning mt-3">
-                    <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>Pagos pendientes</h5>
-                    <p>Tienes deudas en los siguientes encuentros finalizados donde marcaste "Pagaré después":</p>
-                    <ul>
-                        <li th:each="deuda : ${deudasPendientes}">
-                            <strong th:text="${deuda.encuentro.jornada}">Jornada</strong> -
-                            <span th:text="${#temporals.format(deuda.encuentro.fecha, 'dd/MM/yyyy')}">fecha</span>
-                            <a th:href="@{/web/payments/encuentro-actual}" class="btn btn-sm btn-outline-warning ms-2">Pagar ahora</a>
-                        </li>
-                    </ul>
+                <!-- Deudas pendientes -->
+                <div th:if="${not #lists.isEmpty(deudasPendientes)}" class="card fifa-card home-card mt-3">
+                    <div class="card-body">
+                        <h5 class="fw-bold text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>Pagos pendientes</h5>
+                        <p class="small text-white-50">Tienes deudas en los siguientes encuentros finalizados donde marcaste "Pagaré después":</p>
+                        <ul class="list-group bg-transparent">
+                            <li th:each="deuda : ${deudasPendientes}" class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center border-secondary">
+                                <span th:text="${deuda.encuentro.jornada} + ' - ' + ${#temporals.format(deuda.encuentro.fecha, 'dd/MM/yyyy')}"></span>
+                                <a th:href="@{/web/payments/encuentro-actual}" class="fifa-btn fifa-btn-warning btn-sm">Pagar ahora</a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
-
             </div>
 
-            <!-- RIGHT: Buscador + Disponibilidad (columna) -->
+            <!-- RIGHT: Buscador + Disponibilidad -->
             <div class="col-12 col-md-7 col-lg-8">
                 <div class="row g-3">
-
                     <!-- Buscador -->
                     <div class="col-12">
-                        <div class="card shadow-sm h-100">
-                            <div class="card-body d-flex flex-column">
+                        <div class="card fifa-card home-card h-100">
+                            <div class="card-body">
                                 <h5 class="card-title"><i class="bi bi-search me-2"></i> Buscar jugador</h5>
                                 <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2">
-                                    <input type="text" name="userName" class="form-control" placeholder="username, nombre o apellido..." aria-label="Buscar jugador" required />
-                                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+                                    <input type="text" name="userName" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="username, nombre o apellido..." required />
+                                    <button type="submit" class="fifa-btn fifa-btn-primary btn-sm"><i class="bi bi-search"></i></button>
                                 </form>
-                                <small class="text-muted mt-2">Busca por username, nombre o apellido.</small>
+                                <small class="text-white-50 mt-2 d-block">Busca por username, nombre o apellido.</small>
                             </div>
                         </div>
                     </div>
 
                     <!-- Disponibilidad por posiciones -->
                     <div class="col-12">
-                        <div class="card glass-card h-100">
-                            <div class="card-header text-white d-flex justify-content-between align-items-center"
+                        <div class="card fifa-card home-card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center"
                                  th:classappend="' bg-' + (${ocupacionNivel})">
                                 <h6 class="mb-0">📌 Disponibilidad</h6>
                                 <small class="text-white-50">Nivel: <strong th:text="${ocupacionNivel}">-</strong></small>
@@ -266,34 +255,40 @@
                             <div class="card-body">
                                 <div class="row gy-2">
                                     <div class="col-6 col-sm-4">
-                                        <div class="small text-muted">Total cupos</div>
+                                        <div class="small text-white-50">Total cupos</div>
                                         <div class="h5 fw-bold" th:text="${totalCupos}">0</div>
                                     </div>
                                     <div class="col-6 col-sm-4">
-                                        <div class="small text-muted">Ocupados</div>
+                                        <div class="small text-white-50">Ocupados</div>
                                         <div class="h5 text-primary fw-bold" th:text="${totalOcupados}">0</div>
                                     </div>
                                     <div class="col-12 col-sm-4">
-                                        <div class="small text-muted">Disponibles</div>
+                                        <div class="small text-white-50">Disponibles</div>
                                         <div class="h5 fw-bold" th:text="${totalCupos - totalOcupados}">0</div>
                                     </div>
                                 </div>
 
-                                <!-- lista compacta de posiciones (responsive) -->
                                 <div class="mt-3">
-                                    <ul class="list-group list-group-flush">
-                                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                                    <ul class="list-group list-group-flush bg-transparent">
+                                        <li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center border-secondary"
                                             th:each="pos : ${posicionesDisponibles}">
                                             <div>
-                                                <strong th:text="${pos.posicion}">POS</strong>
-                                                <div class="small text-muted">Total: <span th:text="${pos.total}">0</span></div>
+                                                <!-- Nombre de la posición resaltado -->
+                                                <strong class="text-warning fs-6" th:text="${pos.posicion}">POS</strong>
+                                                <div class="small text-white-50">Total:
+                                                    <span class="fw-bold text-warning" th:text="${pos.total}">0</span>
+                                                </div>
                                             </div>
                                             <div class="text-end">
-                                                <div class="small">Ocupados: <span th:text="${pos.ocupados}">0</span></div>
-                                                <div class="small">Disp: <span th:text="${pos.disponibles}">0</span></div>
+                                                <div class="small">Ocupados:
+                                                    <span class="fw-bold text-danger" th:text="${pos.ocupados}">0</span>
+                                                </div>
+                                                <div class="small">Disponibles:
+                                                    <span class="fw-bold text-success" th:text="${pos.disponibles}">0</span>
+                                                </div>
                                             </div>
                                         </li>
-                                        <li class="list-group-item text-center small text-muted" th:if="${#lists.isEmpty(posicionesDisponibles)}">
+                                        <li class="list-group-item bg-transparent text-white-50 text-center" th:if="${#lists.isEmpty(posicionesDisponibles)}">
                                             No hay posiciones disponibles por ahora.
                                         </li>
                                     </ul>
@@ -301,209 +296,52 @@
                             </div>
                         </div>
                     </div>
-
-                </div> <!-- end inner row -->
-            </div> <!-- end right col -->
-
-        </div> <!-- end main row -->
-    </div>
-    <!-- ====================== end refactorizado ====================== -->
-
-
-    <!-- CONFIRMAR PARTICIPACIÓN -->
-    <div class="row justify-content-center mt-4">
-        <div class="col-md-8">
-            <div class="card glass-card text-center p-4 border-success shadow-sm">
-                <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
-                <div class="d-grid gap-3">
-                    <!-- Botón que abre modal -->
-                    <button type="button" class="btn btn-success btn-lg fw-bold py-3 btn-glow" data-bs-toggle="modal"
-                            data-bs-target="#confirmarModal">
-                        <i class="bi bi-check-circle-fill me-2"></i> Confirmar Mi Participación
-                    </button>
-
-                    <!-- Modal -->
-                    <!-- Modal de Confirmación - VERSIÓN MEJORADA -->
-                    <div class="modal fade" id="confirmarModal" tabindex="-1" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                                <div class="modal-header bg-primary text-white">
-                                    <h5 class="modal-title">
-                                        <i class="bi bi-check-circle-fill me-2"></i>Confirmar Participación
-                                    </h5>
-                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                </div>
-
-                                <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}"
-                                      th:object="${participacion}" method="post" novalidate>
-                                    <div class="modal-body">
-                                        <p>Selecciona tu posición preferida para este encuentro:</p>
-
-                                        <div class="mb-4">
-                                            <label for="posicionSelect" class="form-label fw-semibold">Posición *</label>
-
-                                            <select id="posicionSelect" class="form-select" name="posicion" required>
-                                                <option value="" disabled selected>-- Elegí tu posición --</option>
-                                                <option th:each="pos : ${posicionesDisponibles}"
-                                                        th:value="${pos.posicion}"
-                                                        th:text="${pos.posicion} + ' (' + ${pos.disponibles} + ' disponibles)'">
-                                                </option>
-                                            </select>
-
-                                            <!-- Mensaje de error Thymeleaf -->
-                                            <div class="invalid-feedback" th:if="${#fields.hasErrors('posicion')}"
-                                                 th:errors="*{posicion}"></div>
-
-                                            <!-- Mensaje de error dinámico -->
-                                            <div class="invalid-feedback" id="posicionError">
-                                                Por favor seleccioná una posición válida
-                                            </div>
-                                        </div>
-
-                                        <!-- Información de disponibilidad -->
-                                        <div class="alert alert-info small mb-0">
-                                            <div class="d-flex">
-                                                <i class="bi bi-info-circle me-2"></i>
-                                                <div>
-                                                    <p class="mb-1"><strong>Importante:</strong></p>
-                                                    <ul class="mb-0 small">
-                                                        <li>Tu participación será confirmada inmediatamente</li>
-                                                        <li>Puedes cancelar hasta 24 horas antes del partido</li>
-                                                        <li>La posición se asigna por orden de confirmación</li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Mensaje dinámico para JavaScript -->
-                                        <div id="formMessage" class="mt-3"></div>
-                                    </div>
-
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                            Cancelar
-                                        </button>
-                                        <button type="submit" class="btn btn-success" id="btnConfirmar">
-                                            <i class="bi bi-check-circle me-1"></i> Confirmar Participación
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
+                </div>
+            </div>
+        <!-- ========================= SECCIÓN DE CONFIRMACIÓN ========================= -->
+        <div class="row justify-content-center mt-5">
+            <div class="col-md-8">
+                <div class="card fifa-card home-card text-center p-4 border-success">
+                    <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
+                    <div class="d-grid gap-3">
+                        <button type="button" class="fifa-btn fifa-btn-primary btn-lg fw-bold py-3"
+                                data-bs-toggle="modal" data-bs-target="#confirmarModal">
+                            <i class="bi bi-check-circle-fill me-2"></i> Confirmar Mi Participación
+                        </button>
+                        <button type="button" class="fifa-btn fifa-btn-danger btn-lg fw-bold py-3"
+                                data-bs-toggle="modal" data-bs-target="#cancelarModal">
+                            <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
+                        </button>
                     </div>
-
-                    <!-- Cancelar participación -->
-                    <button type="button" class="btn btn-danger btn-lg fw-bold py-3" data-bs-toggle="modal"
-                            data-bs-target="#cancelarModal">
-                        <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
-                    </button>
-
-                    <!-- Modal Cancelar -->
-                    <!-- Modal de Cancelación - VERSIÓN MEJORADA -->
-                    <div class="modal fade" id="cancelarModal" tabindex="-1" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                                <div class="modal-header bg-danger text-white">
-                                    <h5 class="modal-title">
-                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Cancelar Participación
-                                    </h5>
-                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                </div>
-
-                                <div class="modal-body">
-                                    <!-- Icono de advertencia -->
-                                    <div class="text-center mb-3">
-                                        <i class="bi bi-exclamation-triangle display-4 text-danger"></i>
-                                    </div>
-
-                                    <h6 class="text-center mb-3">¿Estás seguro de cancelar tu participación?</h6>
-
-                                    <div class="alert alert-warning">
-                                        <div class="d-flex">
-                                            <i class="bi bi-info-circle me-2"></i>
-                                            <div>
-                                                <p class="mb-1"><strong>Atención:</strong></p>
-                                                <ul class="mb-0 small">
-                                                    <li>Esta acción <strong>no se puede deshacer</strong></li>
-                                                    <li>El cupo quedará disponible para otro jugador</li>
-                                                    <li>Si cancelas con menos de 24 horas, deberás coordinar reemplazo</li>
-                                                    <li>Es importante mantener el compromiso con el equipo</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                        <i class="bi bi-arrow-left me-1"></i> Volver
-                                    </button>
-
-                                    <form th:action="@{/web/player/participacion/cancelar}" method="post"
-                                          id="formCancelarParticipacion">
-                                        <button type="submit" class="btn btn-danger" id="btnCancelarDefinitivo">
-                                            <i class="bi bi-x-circle me-1"></i> Sí, Cancelar Participación
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Posiciones detalle toggle -->
-                    <button class="btn btn-outline-warning btn-lg"
-                            type="button"
-                            onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')">
-                        <i class="bi bi-list-ul me-1"></i> Ver posiciones disponibles
-                    </button>
                 </div>
             </div>
         </div>
-    </div>
-    </div>
 
-    <!-- POSICIONES DETALLE -->
-    <div id="posicionesDetalle" class="mt-3 d-none container">
-        <ul class="list-group glass-card p-3" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
-            <li class="list-group-item d-flex justify-content-between align-items-center"
-                th:each="pos : ${posicionesDisponibles}">
-                <span th:text="${pos.posicion}">DELANTERO</span>
-                <span>
-                        <span class="badge bg-danger me-1">Ocupados: <span th:text="${pos.ocupados}">0</span></span>
-                        <span class="badge bg-success me-1">Disponibles: <span th:text="${pos.disponibles}">0</span></span>
-                        <span class="badge bg-info">Total: <span th:text="${pos.total}">0</span></span>
-                    </span>
-            </li>
-        </ul>
-    </div>
-
-    <!-- SECCIÓN FINAL -->
-    <div class="container my-5">
-        <div class="row justify-content-center">
+        <!-- ========================= SECCIÓN FINAL (ENLACES) ========================= -->
+        <div class="row justify-content-center mt-5">
             <div class="col-lg-10">
-                <div class="card glass-card">
+                <div class="card fifa-card home-card">
                     <div class="card-body text-center">
                         <h1 class="display-5 text-success fw-bold mb-3">¡Pasión en la cancha!</h1>
-                        <p class="lead mb-4">Explora tu perfil, estadísticas y encuentros históricos.</p>
+                        <p class="lead text-white-50 mb-4">Explora tu perfil, estadísticas y encuentros históricos.</p>
                         <div class="d-flex flex-wrap justify-content-center gap-3">
-                            <a th:href="@{/web/player/perfil}" class="btn btn-outline-primary btn-lg">
+                            <a th:href="@{/web/player/perfil}" class="fifa-btn fifa-btn-primary btn-lg">
                                 <i class="bi bi-person-circle me-1"></i> Mi Perfil
                             </a>
-                            <a th:href="@{/web/player/stats}" class="btn btn-outline-warning btn-lg">
+                            <a th:href="@{/web/player/stats}" class="fifa-btn fifa-btn-outline btn-lg">
                                 <i class="bi bi-graph-up-arrow me-1"></i> Mis Estadísticas
                             </a>
                             <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
-                               class="btn btn-outline-secondary btn-lg">
-                                <i class="bi bi-calendar3 me-1"></i> Historial de Partidos
+                               class="fifa-btn fifa-btn-outline btn-lg">
+                                <i class="bi bi-calendar3 me-1"></i> Historial
                             </a>
-                            <button class="btn btn-outline-info btn-lg"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#rulesModal">
-                                <i class="bi bi-journal-text me-1"></i> Reglas del Juego
+                            <button class="fifa-btn fifa-btn-outline btn-lg"
+                                    data-bs-toggle="modal" data-bs-target="#rulesModal">
+                                <i class="bi bi-journal-text me-1"></i> Reglas
                             </button>
-
                         </div>
                     </div>
-                    <div class="card-footer text-end bg-light small text-muted">
+                    <div class="card-footer text-end small text-white-50">
                         Estás logueado como jugador. ¡A romperla en la cancha! ⚽🔥
                     </div>
                 </div>
@@ -511,40 +349,98 @@
         </div>
     </div>
 
-    <!-- ===== Reglas===== -->
-    <div class="modal fade" id="rulesModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
-            <div class="modal-content">
+    <!-- ========================= MODALES (CON ESTILO FIFA) ========================= -->
 
-                <div class="modal-header">
-                    <h5 class="modal-title">Reglas Teams FC</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    <!-- Modal Confirmar Participación -->
+        <!-- Modal Confirmar Participación -->
+        <div class="modal fade" id="confirmarModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content fifa-modal">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title"><i class="bi bi-check-circle-fill me-2"></i>Confirmar Participación</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}" method="post">
+                        <div class="modal-body">
+                            <p class="text-white">Selecciona tu posición preferida para este encuentro:</p>
+                            <div class="mb-4">
+                                <label for="posicionSelect" class="form-label fw-semibold text-white">Posición *</label>
+                                <select id="posicionSelect" class="form-select bg-dark text-white border-secondary" name="posicion" required>
+                                    <option value="" disabled selected>-- Elegí tu posición --</option>
+                                    <option th:each="pos : ${posicionesDisponibles}"
+                                            th:value="${pos.posicion}"
+                                            th:text="${pos.posicion} + ' (' + ${pos.disponibles} + ' disponibles)'"></option>
+                                </select>
+                            </div>
+                            <div class="alert alert-info small">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Tu participación será confirmada inmediatamente. Puedes cancelar hasta 24 horas antes.
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="fifa-btn fifa-btn-primary" id="btnConfirmar">
+                                <i class="bi bi-check-circle me-1"></i> Confirmar
+                            </button>
+                        </div>
+                    </form>
                 </div>
+            </div>
+        </div>
 
-                <div class="modal-body p-0">
-
-                    <iframe src="/teams-fc/docs/reglas.html" style="width:100%; height:75vh; border:0;"></iframe>
-
+    <!-- Modal Cancelar Participación -->
+    <div class="modal fade" id="cancelarModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content fifa-modal">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Cancelar Participación</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-
+                <div class="modal-body text-center">
+                    <i class="bi bi-exclamation-triangle display-1 text-danger mb-3"></i>
+                    <h5 class="text-white">¿Estás seguro de cancelar tu participación?</h5>
+                    <p class="text-white-50">Esta acción no se puede deshacer y liberará tu cupo.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Volver</button>
+                    <form th:action="@{/web/player/participacion/cancelar}" method="post">
+                        <button type="submit" class="fifa-btn fifa-btn-danger">
+                            <i class="bi bi-x-circle me-1"></i> Sí, cancelar
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
 
+    <!-- Modal de Reglas -->
+    <div class="modal fade" id="rulesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content fifa-modal">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="bi bi-journal-text me-2"></i> Reglas Teams FC</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <iframe src="/teams-fc/docs/reglas.html" style="width:100%; height:75vh; border:0;"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
 
-
-
+    <!-- Campos ocultos para JavaScript -->
+    <input type="hidden" id="toastMessage" th:value="${alertMessage}" />
+    <input type="hidden" id="toastType" th:value="${alertType}" />
+    <input type="hidden" id="toastShow" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
+    <input type="hidden" id="openConfirmModalFlag" th:value="${openConfirmModal != null and openConfirmModal ? 'true' : 'false'}" />
+    <input type="hidden" id="openConfirmModal" th:value="${openConfirmModal != null and openConfirmModal ? 'true' : 'false'}" />
+    </div>
 </section>
 
 <!-- Scripts -->
 <div th:replace="~{fragments/toast :: toast}"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<!-- Tu script de toasts.js (ya está bien) -->
-<script th:src="@{/js/toasts.js}"></script>
-<script src="/js/participacion-modal.js"></script>
-<script src="/js/participacion-cancelar.js"></script>
-<script th:src="@{/js/homePlayer.js}"></script>
+
 
 
 </body>

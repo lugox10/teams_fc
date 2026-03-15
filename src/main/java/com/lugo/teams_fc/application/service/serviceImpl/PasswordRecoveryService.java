@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
+import com.lugo.teams_fc.application.service.EmailService;
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.model.PersonalData;
 
@@ -20,7 +21,7 @@ public class PasswordRecoveryService {
 
     private final PlayerRepository playerRepository;
     private final PasswordEncoder passwordEncoder;
-    private final EmailServiceImpl emailServiceImpl;
+    private final EmailService emailServiceImpl;
 
     @Transactional
     public boolean initiatePasswordRecovery(ForgotPasswordRequestDTO request) {

@@ -1,28 +1,39 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout('Inicio - Teams FC', ~{::section})}">
+
+<header>
+
+
+</header>
 <body>
 <section th:fragment="section" class="home-page-section">
+
     <div class="container py-5">
         <h2 class="section-title text-center mb-5">⚽ Ligas disponibles</h2>
 
-        <!-- Fila con buscador y tarjeta de crear liga (más pequeños) -->
-        <div class="row mb-4 align-items-center justify-content-center">
+        <!-- Fila con buscador (ahora con estilo de card) y tarjeta de crear liga -->
+        <div class="row mb-4 align-items-stretch justify-content-center g-3">
+            <!-- Buscador con estilo de card -->
             <div class="col-md-5 col-lg-4">
-                <div class="d-flex flex-column">
-                    <label for="searchInput" class="form-label text-white fw-bold small mb-1">Buscar ligas</label>
-                    <div class="d-flex gap-2">
-                        <input type="text" id="searchInput" class="form-control form-control-sm"
-                               placeholder="🔍 Buscar liga por nombre..." autocomplete="off">
-                        <button id="searchButton" class="fifa-btn fifa-btn-primary btn-sm">Buscar</button>
-                    </div>
-                    <div id="searchSpinner" class="text-center mt-2" style="display: none;">
-                        <div class="spinner-border spinner-border-sm text-light" role="status">
-                            <span class="visually-hidden">Buscando...</span>
+                <div class="card fifa-card home-card h-100">
+                    <div class="card-body d-flex flex-column">
+                        <label for="searchInput" class="form-label text-white fw-bold small mb-2">Buscar ligas</label>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="searchInput" class="form-control form-control-sm bg-dark text-white border-gold"
+                                   placeholder="🔍 Buscar liga por nombre..." autocomplete="off">
+                            <button id="searchButton" class="fifa-btn fifa-btn-primary btn-sm">Buscar</button>
+                        </div>
+                        <div id="searchSpinner" class="text-center mt-2" style="display: none;">
+                            <div class="spinner-border spinner-border-sm text-light" role="status">
+                                <span class="visually-hidden">Buscando...</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Tarjeta de crear liga (igual que antes) -->
             <div class="col-md-5 col-lg-4">
                 <div class="card fifa-card home-card create-card create-card-small h-100">
                     <div class="card-body text-center d-flex flex-column align-items-center justify-content-center py-3">
@@ -39,11 +50,12 @@
 
         <!-- Contenedor dinámico para las tarjetas de ligas -->
         <div id="leaguesContainer" class="row g-4">
-            <!-- Carga inicial con Thymeleaf (las tarjetas de ligas se inyectan aquí) -->
+            <!-- Carga inicial con Thymeleaf -->
             <th:block th:each="liga : ${ligas}">
                 <div class="col-md-4 league-card-item" th:attr="data-id=${liga.id}">
                     <div class="card fifa-card home-card h-100">
-                        <div class="home-card-img-wrapper">
+                        <!-- Imagen más grande: 200px -->
+                        <div class="home-card-img-wrapper" style="height: 200px;">
                             <img th:if="${liga.logoPath}" th:src="@{'/uploads/' + ${liga.logoPath}}" alt="Logo"
                                  class="home-card-img">
                             <img th:unless="${liga.logoPath}" th:src="@{/images/canchaLiga.jpg}"
@@ -52,15 +64,16 @@
                         <div class="card-body">
                             <h5 class="card-title" th:text="${liga.name}">Nombre Liga</h5>
                             <p class="card-text">
-                                <span class="badge fifa-badge" th:text="${liga.miembrosCount} + ' miembros'">0 miembros</span>
+                                <span class="badge fifa-badge" th:text="${liga.miembrosCount} + ' Jugadores '">0 miembros</span>
                                 <span th:if="${#strings.equals(liga.visibility, 'PRIVATE')}" class="badge bg-warning text-dark ms-2">Privada</span>
                                 <span th:if="${#strings.equals(liga.visibility, 'PUBLIC')}" class="badge bg-success ms-2">Pública</span>
                             </p>
-                            <div class="d-grid gap-2">
+                            <!-- Botones en fila, mismo tamaño -->
+                            <div class="d-flex gap-2 mt-2">
                                 <a th:href="@{'/web/leagues/public/' + ${liga.id}}"
-                                   class="fifa-btn fifa-btn-outline w-100">Ver liga</a>
+                                   class="fifa-btn fifa-btn-outline btn-sm flex-fill">Ver liga</a>
                                 <a th:href="@{'/web/login?ligaId=' + ${liga.id}}"
-                                   class="fifa-btn fifa-btn-outline w-100">
+                                   class="fifa-btn fifa-btn-outline btn-sm flex-fill">
                                     <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar sesión
                                 </a>
                             </div>
@@ -68,7 +81,7 @@
                     </div>
                 </div>
             </th:block>
-            <!-- Mensaje si no hay ligas en carga inicial -->
+            <!-- Mensaje si no hay ligas -->
             <div th:if="${#lists.isEmpty(ligas)}" class="col-12 text-center">
                 <p class="alert alert-info">No hay ligas disponibles en este momento.</p>
             </div>

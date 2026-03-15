@@ -78,9 +78,9 @@
                                     <span th:unless="${match.estado == 'FINALIZADO'}" class="text-muted">-</span>
                                 </td>
                                 <td>
-                                    <a th:href="@{/web/adminHome/admin/public/encuentro/detalle/{id}(id=${match.id})}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-eye"></i> Ver
+                                    <a th:href="@{/web/public/partido/{id}(id=${match.id})}"
+                                       class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto">
+                                        <i class="bi bi-info-circle"></i> Ver detalle
                                     </a>
                                 </td>
                             </tr>

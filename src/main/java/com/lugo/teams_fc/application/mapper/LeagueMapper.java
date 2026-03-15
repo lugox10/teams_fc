@@ -12,6 +12,8 @@ public interface LeagueMapper {
     @Mapping(source = "createdBy.userName", target = "createdByUsername")
     @Mapping(source = "visibility", target = "visibility")
     @Mapping(target = "plan", expression = "java(league.getCurrentPlan())")
+    @Mapping(target = "trial", ignore = true)               // ← Agregar
+    @Mapping(target = "trialEndDate", ignore = true)
     LeagueDTO toDto(League league);
 
     // Si necesitas convertir de request a entidad, puedes agregar:

@@ -45,7 +45,10 @@
                                     <label>Nombre *</label>
                                     <input type="text" th:field="*{name}"
                                            class="form-control"
-                                           th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'" required>
+                                           pattern="^[\\p{L}]{3,15}$"
+                                           minlength="3" maxlength="15"
+                                           title="Nombre: solo letras, sin espacios, entre 3 y 15 caracteres"
+                                           required>
                                     <div class="invalid-feedback"
                                          th:if="${#fields.hasErrors('name')}"
                                          th:errors="*{name}"></div>
@@ -55,7 +58,10 @@
                                     <label>Apellido *</label>
                                     <input type="text" th:field="*{lastName}"
                                            class="form-control"
-                                           th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'" required>
+                                           pattern="^[\\p{L}]{3,15}$"
+                                           minlength="3" maxlength="15"
+                                           title="Apellido: solo letras, sin espacios, entre 3 y 15 caracteres"
+                                           required>
                                     <div class="invalid-feedback"
                                          th:if="${#fields.hasErrors('lastName')}"
                                          th:errors="*{lastName}"></div>
@@ -69,8 +75,9 @@
                                     <label>Username *</label>
                                     <input type="text" th:field="*{userName}"
                                            class="form-control"
-                                           th:classappend="${fieldErrorUsername != null or #fields.hasErrors('userName')} ? 'is-invalid' : ''"
-                                           th:style="${fieldErrorUsername != null} ? 'border: 2px solid #dc3545' : ''"
+                                           pattern="^[a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ.@-]{3,20}$"
+                                           minlength="3" maxlength="20"
+                                           title="Usuario: solo letras, números, puntos, guiones bajos y medios, sin espacios, entre 3 y 20 caracteres"
                                            required>
 
                                     <!-- Error de validación Thymeleaf -->

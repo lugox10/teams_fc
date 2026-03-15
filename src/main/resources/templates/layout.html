@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(titulo, section)">
@@ -14,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
     <link th:href="@{/css/app.css}" rel="stylesheet">
     <!-- Base unificada -->
+    <link rel="stylesheet" th:href="@{/css/panel-admin.css}">
     <link rel="stylesheet" th:href="@{/css/home-fifa.css}">
     <link rel="stylesheet" th:href="@{/css/toast-fifa.css}">
     <link rel="stylesheet" th:href="@{/css/player-stats-elegant.css}"> <!-- Sobrescribe con estilo elegante -->
@@ -67,10 +69,10 @@
 <script th:src="@{/js/league-detail.js}" defer></script>
 <script th:src="@{/js/buscar-ligas.js}"></script>
 <script th:src="@{/js/home-animation.js}"></script>
-
 <!-- Cargar checkout.js primero -->
-<script src="https://checkout.epayco.co/checkout.js"></script>
 
+<script src="https://checkout.epayco.co/checkout.js"></script>
+<script src="/js/modal-estadisticas.js"></script>
 <!-- Luego cargar nuestro handler -->
 <script th:src="@{/js/checkout-handler.js}"></script>
 

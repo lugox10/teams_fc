@@ -9,7 +9,7 @@ import lombok.Data;
 public class LoginRequestDTO {
 
     @Schema(description = "Nombre de usuario del jugador", example = "jugador123")
-    @NotBlank(message = "El nombre de usuario es obligatorio")
+    @NotBlank(message = "Tu Alias de Usuario o Emal es obligatorio")
     private String username;
 
     @Schema(description = "Contraseña asociada al jugador", example = "claveSegura123")

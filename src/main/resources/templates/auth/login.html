@@ -1,134 +1,143 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout('Login - Teams FC', ~{::section})}">
+      th:replace="~{layout :: layout('Iniciar Sesión - Teams FC', ~{::section})}">
 <head>
     <title th:fragment="titulo">Inicio de Sesión</title>
+    <!-- Asegúrate de que el CSS con las clases FIFA esté incluido (hero.css) -->
 </head>
-
 <body>
-<section th:fragment="section">
-    <div class="container mt-5">
+<section th:fragment="section" class="league-detail-section">
+    <div class="container">
         <div class="row justify-content-center">
-            <div class="col-md-8 col-lg-6">
-                <div class="card shadow-lg border-0">
-                    <div class="card-header bg-dark text-white text-center">
-                        <h4><i class="bi bi-box-arrow-in-right me-2"></i>Teams FC</h4>
+            <div class="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
+                <!-- Tarjeta principal con estilo FIFA -->
+                <div class="card fifa-card border-0">
+                    <!-- Cabecera -->
+                    <div class="card-header text-center">
+                        <h4 class="mb-0 fw-bold">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
+                        </h4>
                     </div>
-                    <div class="card-body">
-                        <!-- Alertas de Spring Security -->
-                        <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show">
-                            <strong><i class="bi bi-exclamation-triangle"></i> Error:</strong>
-                            Usuario o contraseña incorrectos
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
 
-                        <div th:if="${param.logout}" class="alert alert-success alert-dismissible fade show">
-                            <strong><i class="bi bi-check-circle"></i> Sesión cerrada:</strong>
-                            Has salido exitosamente del sistema
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-
+                    <!-- Cuerpo -->
+                    <div class="card-body p-4">
+                        <!-- Logo de la liga (si existe) o logo por defecto -->
                         <div class="text-center mb-4">
-                            <img id="monkey-face"
-                                 th:src="@{/images/mono-mira.png}"
-                                 th:attr="
-                                  data-src-mira=@{/images/mono-mira.png},
-                                  data-src-tapa=@{/images/mono-tapa.png}"
-                                 class="img-fluid"
-                                 style="width: 240px;"
-                                 alt="Mono curioso">
+                            <div class="fifa-logo-wrapper">
+                                <img th:if="${liga != null and liga.logoPath != null}"
+                                     th:src="@{'/uploads/' + ${liga.logoPath}}"
+                                     class="home-card-img"
+                                     alt="Logo de la liga">
+                                <img th:if="${liga == null or liga.logoPath == null}"
+                                     th:src="@{/images/canchaLiga.jpg}"
+                                     class="home-card-img"
+                                     alt="Logo por defecto">
+                            </div>
+                            <p th:if="${liga != null}" class="mt-2 text-white" th:text="${liga.name}">Nombre de la liga</p>
                         </div>
 
+                        <!-- Alertas de Spring Security -->
+                        <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i>Usuario o contraseña incorrectos
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        <div th:if="${param.logout}" class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle me-2"></i>Has cerrado sesión exitosamente
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+
+                        <!-- Formulario de login -->
                         <form method="post" th:action="@{/login}" id="loginForm" novalidate>
-                            <div class="mb-3">
-                                <label for="username" class="form-label">
-                                    <i class="bi bi-person-fill me-1"></i>Usuario *
-                                </label>
-                                <input
-                                        type="text"
-                                        id="username"
-                                        name="username"
-                                        class="form-control"
-                                        placeholder="Usuario"
-                                        required
-                                        minlength="3"
-                                        maxlength="20"
-                                        pattern="^[a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ.@-]+$"
-                                        title="Usuario: 3-20 caracteres, puede incluir letras, números, _, ., @, -, y acentos"
-                                >
+                            <div class="mb-4">
+                                <label for="username" class="form-label text-white">Usuario o email</label>
+                                <input type="text"
+                                       id="username"
+                                       name="username"
+                                       class="form-control"
+                                       placeholder="Ingresa tu usuario o email"
+                                       required
+                                       minlength="3"
+                                       maxlength="50">
                                 <div class="invalid-feedback" id="usernameError">
-                                    Por favor ingresa un usuario válido (3-20 caracteres)
-                                </div>
-                                <div class="invalid-feedback">
-                                    Por favor ingresa un usuario válido (3-20 caracteres, solo letras, números y _)
+                                    Debe tener entre 3 y 50 caracteres
                                 </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label for="password" class="form-label">
-                                    <i class="bi bi-lock-fill me-1"></i>Contraseña *
-                                </label>
+                            <div class="mb-4">
+                                <label for="password" class="form-label text-white">Contraseña</label>
                                 <div class="position-relative">
                                     <input type="password"
                                            id="password"
                                            name="password"
                                            class="form-control pe-5"
                                            required
-                                           minlength="4"
-                                           maxlength="20"
                                            placeholder="Ingresa tu contraseña">
                                     <button type="button"
                                             class="btn btn-link position-absolute end-0 top-50 translate-middle-y me-2"
                                             id="togglePassword"
-                                            style="z-index: 5;">
+                                            style="z-index: 5; color: #ffd700;">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
-                                <div class="invalid-feedback">
+                                <div class="invalid-feedback" id="passwordError">
                                     La contraseña debe tener entre 4 y 20 caracteres
                                 </div>
-                                <div class="mt-2 text-end">
-                                    <a href="#" class="forgot-password text-decoration-none"
-                                       data-bs-toggle="modal" data-bs-target="#recoverModal">
-                                        <i class="bi bi-key"></i> ¿Olvidaste tu contraseña?
-                                    </a>
-                                </div>
                             </div>
 
+                            <!-- Enlace para olvidar contraseña -->
+                            <div class="text-end mb-4">
+                                <a href="#" class="fifa-muted-text text-decoration-none"
+                                   data-bs-toggle="modal" data-bs-target="#recoverModal">
+                                    <i class="bi bi-key"></i> ¿Olvidaste tu contraseña?
+                                </a>
+                            </div>
 
-                            <div class="d-grid">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar Sesión
+                            <!-- Botón de inicio de sesión -->
+                            <div class="d-grid mb-3">
+                                <button type="submit" class="fifa-btn fifa-btn-primary">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
                                 </button>
                             </div>
-                        </form>
-                    </div>
 
+                            <!-- Enlace para volver a la home pública (si hay liga) -->
+                            <div th:if="${liga != null}" class="d-grid mb-2">
+                                <a th:href="@{'/web/home?ligaId=' + ${liga.id}}" class="fifa-btn fifa-btn-outline">
+                                    <i class="bi bi-house-door me-2"></i>Ir al home público
+                                </a>
+                            </div>
+
+                            <!-- Enlace para volver a la página de ligas -->
+                            <div class="d-grid">
+                                <a th:href="@{/}" class="fifa-btn fifa-btn-outline">
+                                    <i class="bi bi-arrow-left me-2"></i>Volver a ligas
+                                </a>
+                            </div>
+                        </form>
+
+                        <!-- Mensaje informativo -->
+                        <div class="text-center mt-4 small fifa-muted-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Ingresa con tu usuario o correo electrónico
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Modal para recuperar contraseña - VERSIÓN OPTIMIZADA -->
+    <!-- Modal para recuperar contraseña (mantenemos el mismo estilo, pero podemos mejorarlo) -->
     <div class="modal fade" id="recoverModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
+            <div class="modal-content" style="background: rgba(0,0,0,0.8); border: 2px solid #ffd700; color: white;">
+                <div class="modal-header" style="border-bottom: 2px solid #ffd700;">
                     <h5 class="modal-title">
                         <i class="bi bi-key-fill me-2"></i>Recuperar Contraseña
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-
-                <!-- FORMULARIO OPTIMIZADO -->
-                <form th:action="@{/web/auth/forgot-password}"
-                      method="post"
-                      id="recoverForm"
-                      novalidate>
-
+                <form th:action="@{/web/auth/forgot-password}" method="post" id="recoverForm" novalidate>
                     <div class="modal-body">
                         <p>Ingresa tu email para recuperar tu contraseña:</p>
-
                         <div class="mb-3">
                             <label for="recoverEmail" class="form-label">Email *</label>
                             <input type="email"
@@ -141,8 +150,6 @@
                                 Por favor ingresa un email válido
                             </div>
                         </div>
-
-                        <!-- Mensaje de seguridad mejorado -->
                         <div class="alert alert-info small">
                             <div class="d-flex">
                                 <i class="bi bi-info-circle me-2"></i>
@@ -156,20 +163,10 @@
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Mensaje de éxito/error dinámico (opcional) -->
-                        <div id="recoverMessage" class="d-none"></div>
                     </div>
-
-                    <div class="modal-footer">
-                        <button type="button"
-                                class="btn btn-secondary"
-                                data-bs-dismiss="modal">
-                            Cancelar
-                        </button>
-                        <button type="submit"
-                                class="btn btn-primary"
-                                id="sendRecoveryBtn">
+                    <div class="modal-footer" style="border-top: 2px solid #ffd700;">
+                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="fifa-btn fifa-btn-primary" id="sendRecoveryBtn">
                             <i class="bi bi-send me-1"></i> Enviar Enlace
                         </button>
                     </div>
@@ -179,16 +176,15 @@
     </div>
 </section>
 
-<!-- Scripts específicos para login (FRAGMENTO CON src) -->
+<!-- Toasts (se mantienen) -->
 <div th:replace="~{fragments/toast :: toast}"></div>
 
+<!-- Scripts (se mantienen, pero eliminamos login-monkey-animado.js) -->
+<script th:src="@{/js/login-validations.js}"></script>
+<script th:src="@{/js/forgot-password.js}"></script>
 <input type="hidden" id="alertMessage" th:value="${alertMessage}" />
 <input type="hidden" id="alertType" th:value="${alertType}" />
 <input type="hidden" id="showToast" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
-
-    <script th:src="@{/js/login-monkey-animado.js}"></script>
-    <script th:src="@{/js/login-validations.js}"></script>
-    <script th:src="@{/js/forgot-password.js}"></script>
 
 </body>
 </html>

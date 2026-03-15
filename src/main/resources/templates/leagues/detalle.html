@@ -21,10 +21,14 @@
                         <!-- Logo con efecto FIFA -->
                         <div class="text-center mb-4">
                             <div class="fifa-logo-wrapper">
-                                <img th:if="${liga.logoPath}" th:src="@{'/uploads/' + ${liga.logoPath}}" alt="Logo"
+                                <img th:if="${liga.logoPath}"
+                                     th:src="@{'/uploads/' + ${liga.logoPath}}"
+                                     alt="Logo"
                                      class="home-card-img">
-                                <img th:unless="${liga.logoPath}" th:src="@{/images/canchaLiga.jpg}"
-                                     class="home-card-img" alt="Logo por defecto">
+                                <img th:unless="${liga.logoPath}"
+                                     th:src="@{/images/canchaLiga.jpg}"
+                                     class="home-card-img"
+                                     alt="Logo por defecto">
                             </div>
                         </div>
 
@@ -68,12 +72,6 @@
 
 
                             <!-- Iniciar sesión (solo no autenticados) -->
-                            <div th:unless="${#authorization.expression('isAuthenticated()')}">
-                                <a th:href="@{/web/login}"
-                                   class="fifa-btn fifa-btn-outline w-100">
-                                    <i class="bi bi-box-arrow-in-right"></i>Iniciar sesión
-                                </a>
-                            </div>
 
                             <!-- Home público -->
                             <a th:href="@{'/web/home?ligaId=' + ${liga.id}}" class="fifa-btn fifa-btn-outline">

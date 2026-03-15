@@ -527,19 +527,20 @@ public class AdminPanelController {
             return "redirect:/web/adminHome/admin/panel";
         }
 
+        // Obtener la liga activa y sus jugadores
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        List<PlayerDTO> jugadoresDeLaLiga = playerService.findByLeagueId(leagueId);
+
         MatchDTO dto = new MatchDTO();
         dto.setEstado(EstadoEncuentro.ACTUAL);
         dto.setGolesEquipoA(0);
         dto.setGolesEquipoB(0);
         dto.setEquipoA(new MatchDTO.EquiposDTO());
         dto.setEquipoB(new MatchDTO.EquiposDTO());
-
         dto.setNotificarATodos(true);
 
-        List<PlayerDTO> todosJugadores = playerService.findAll(); // Asegúrate de tener PlayerService inyectado
-        model.addAttribute("todosJugadores", todosJugadores);
-
         model.addAttribute("matchDTO", dto);
+        model.addAttribute("todosJugadores", jugadoresDeLaLiga); // Solo jugadores de la liga
         return "admin/form-crear-encuentro";
     }
 
@@ -548,12 +549,17 @@ public class AdminPanelController {
                                  BindingResult result,
                                  Model model,
                                  RedirectAttributes redirectAttrs) {
+
+        // Obtener el ID de la liga activa al inicio para usarlo en toda la lógica
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+
         // ---- Validaciones de campos básicos (sin cambios) ----
         if (result.hasErrors()) {
             model.addAttribute("alertMessage", "⚠️ Revisá los campos del formulario.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            // Cargar solo jugadores de la liga activa
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
 
@@ -561,21 +567,21 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ El Equipo A necesita un nombre.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
         if (dto.getEquipoB() == null || dto.getEquipoB().getNombre().isBlank()) {
             model.addAttribute("alertMessage", "⚠️ El Equipo B necesita un nombre.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
         if (dto.getEquipoA().getNombre().equalsIgnoreCase(dto.getEquipoB().getNombre())) {
             model.addAttribute("alertMessage", "⚠️ Equipo A y Equipo B no pueden llamarse igual.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
 
@@ -583,14 +589,14 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ La fecha es obligatoria y no puede ser en el pasado.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
         if (dto.getHoraInicio() == null) {
             model.addAttribute("alertMessage", "⚠️ La hora de inicio es obligatoria.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
 
@@ -606,7 +612,7 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ Ya hay un encuentro ACTUAL. Ciérralo o cancélalo primero.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
 
@@ -629,72 +635,81 @@ public class AdminPanelController {
                 model.addAttribute("alertMessage", "⚠️ Ese horario se solapa con otro encuentro.");
                 model.addAttribute("alertType", "danger");
                 model.addAttribute("showToast", true);
-                model.addAttribute("todosJugadores", playerService.findAll());
+                model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
                 return "admin/form-crear-encuentro";
             }
         } catch (Exception ex) {
             ex.printStackTrace();
         }
 
-        // ==================== NUEVO: SUBIDA DE FOTO CON LEAGUE ID Y CAPTURA GENERAL ====================
+        // Subida de foto (usando leagueId ya obtenido)
         MultipartFile file = dto.getFotoCancha();
         if (file != null && !file.isEmpty()) {
             try {
-                // Obtener leagueId de la liga activa
-                Long leagueId = activeLeagueService.getCurrentLeagueId();
-                // Usar el nuevo método que incluye leagueId en la ruta
                 String ruta = fileStorageService.guardarArchivo(file, leagueId, "canchas",
                         "cancha_" + dto.getJornada().replaceAll("\\s+", "_"));
                 dto.setRutaFotoCancha(ruta);
-            } catch (Exception e) { // Captura IOException, IllegalArgumentException, etc.
+            } catch (Exception e) {
                 e.printStackTrace();
                 model.addAttribute("alertMessage", "❌ Error subiendo la foto de la cancha: " + e.getMessage());
                 model.addAttribute("alertType", "danger");
                 model.addAttribute("showToast", true);
-                model.addAttribute("todosJugadores", playerService.findAll());
+                model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
                 return "admin/form-crear-encuentro";
             }
         }
-        // =====================================================================================
 
         // Validación de notificaciones
         if (!dto.isNotificarATodos() && (dto.getJugadoresSeleccionados() == null || dto.getJugadoresSeleccionados().isEmpty())) {
             model.addAttribute("alertMessage", "⚠️ Has elegido enviar a jugadores específicos, pero no seleccionaste ninguno.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
 
         try {
             Match creado = matchService.crearEncuentro(dto);
 
-            // Envío de notificaciones
-            if (dto.isNotificarATodos() || (dto.getJugadoresSeleccionados() != null && !dto.getJugadoresSeleccionados().isEmpty())) {
-                List<Long> seleccionados = dto.isNotificarATodos() ? List.of() : dto.getJugadoresSeleccionados();
-                notificacionService.enviarInvitacionNuevoEncuentro(creado, dto.isNotificarATodos(), seleccionados);
+            // ===== Preparar destinatarios para notificaciones =====
+            // Obtener todos los jugadores de la liga como entidades (necesitas un método que devuelva List<Player>)
+            List<Player> todosLosJugadoresLiga = playerService.findPlayersByLeagueId(leagueId); // Método a implementar
+
+            List<Player> destinatarios;
+            if (dto.isNotificarATodos()) {
+                destinatarios = todosLosJugadoresLiga;
+            } else {
+                List<Long> seleccionados = dto.getJugadoresSeleccionados();
+                destinatarios = todosLosJugadoresLiga.stream()
+                        .filter(p -> seleccionados.contains(p.getId()))
+                        .collect(Collectors.toList());
+            }
+
+            // Enviar notificaciones
+            if (!destinatarios.isEmpty()) {
+                notificacionService.enviarInvitacionNuevoEncuentro(creado, destinatarios);
             }
 
             redirectAttrs.addFlashAttribute("alertMessage", "✅ Encuentro creado con éxito (id: " + creado.getId() + ")");
             redirectAttrs.addFlashAttribute("alertType", "success");
             redirectAttrs.addFlashAttribute("showToast", true);
             return "redirect:/web/adminHome/admin/panel";
+
         } catch (ResponseStatusException ex) {
             model.addAttribute("alertMessage", "❌ " + ex.getReason());
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         } catch (Exception e) {
             e.printStackTrace();
             model.addAttribute("alertMessage", "❌ Error inesperado: " + e.getMessage());
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", playerService.findByLeagueId(leagueId));
             return "admin/form-crear-encuentro";
         }
     }
-
 
     @GetMapping("/editar-encuentro")
     public String mostrarFormularioEdicion(Model model, RedirectAttributes redirectAttributes) {
@@ -717,8 +732,12 @@ public class AdminPanelController {
 
         dto.setNotificarATodos(true);
 
+        // Obtener jugadores de la liga activa
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        List<PlayerDTO> jugadoresDeLaLiga = playerService.findByLeagueId(leagueId);
+        model.addAttribute("todosJugadores", jugadoresDeLaLiga);
+
         model.addAttribute("matchDTO", dto);
-        model.addAttribute("todosJugadores", playerService.findAll()); // Para el selector de notificaciones
         return "admin/form-editar-encuentro";
     }
 
@@ -727,6 +746,10 @@ public class AdminPanelController {
                                   BindingResult result,
                                   Model model,
                                   RedirectAttributes redirectAttributes) {
+
+        // Obtener la liga activa (necesaria para recargar jugadores en caso de error)
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        List<PlayerDTO> jugadoresDeLaLiga = playerService.findByLeagueId(leagueId); // Para el modelo
 
         // ==================== 1. VERIFICAR ENCUENTRO ACTIVO ====================
         Optional<Match> optional = matchService.verEncuentroSegunCrud();
@@ -743,7 +766,7 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ Revisá los campos del formulario.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga); // Solo jugadores de la liga
             return "admin/form-editar-encuentro";
         }
 
@@ -755,7 +778,7 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ El nombre del Equipo A es obligatorio.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
         if (matchDTO.getEquipoB() == null || matchDTO.getEquipoB().getNombre() == null
@@ -763,14 +786,14 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ El nombre del Equipo B es obligatorio.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
         if (matchDTO.getEquipoA().getNombre().equalsIgnoreCase(matchDTO.getEquipoB().getNombre())) {
             model.addAttribute("alertMessage", "⚠️ Equipo A y Equipo B no pueden ser el mismo nombre.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
 
@@ -779,14 +802,14 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ La fecha no puede ser en el pasado.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
         if (matchDTO.getHoraInicio() == null) {
             model.addAttribute("alertMessage", "⚠️ La hora de inicio es obligatoria.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
 
@@ -795,7 +818,7 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ Has elegido enviar a jugadores específicos, pero no seleccionaste ninguno.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
 
@@ -808,7 +831,6 @@ public class AdminPanelController {
         MultipartFile file = matchDTO.getFotoCancha();
         if (file != null && !file.isEmpty()) {
             try {
-                Long leagueId = activeLeagueService.getCurrentLeagueId();
                 String ruta = fileStorageService.guardarArchivo(file, leagueId, "canchas",
                         "cancha_" + matchDTO.getJornada().replaceAll("\\s+", "_"));
                 matchDTO.setRutaFotoCancha(ruta);
@@ -817,7 +839,7 @@ public class AdminPanelController {
                 model.addAttribute("alertMessage", "❌ No se pudo subir la imagen: " + e.getMessage());
                 model.addAttribute("alertType", "danger");
                 model.addAttribute("showToast", true);
-                model.addAttribute("todosJugadores", playerService.findAll());
+                model.addAttribute("todosJugadores", jugadoresDeLaLiga);
                 return "admin/form-editar-encuentro";
             }
         }
@@ -841,7 +863,7 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "⚠️ La nueva fecha/hora solapa con otro encuentro.");
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
 
@@ -858,9 +880,22 @@ public class AdminPanelController {
             Match actualizado = matchService.actualizarEncuentro(existing.getId(), matchDTO);
 
             // ==================== 8. ENVÍO DE NOTIFICACIONES ====================
+            // Preparar lista de destinatarios (solo si se seleccionó notificar)
             if (matchDTO.isNotificarATodos() || (matchDTO.getJugadoresSeleccionados() != null && !matchDTO.getJugadoresSeleccionados().isEmpty())) {
-                List<Long> seleccionados = matchDTO.isNotificarATodos() ? List.of() : matchDTO.getJugadoresSeleccionados();
-                notificacionService.enviarInvitacionNuevoEncuentro(actualizado, matchDTO.isNotificarATodos(), seleccionados);
+                // Obtener todos los jugadores de la liga como entidades
+                List<Player> todosLosJugadoresLiga = playerService.findPlayersByLeagueId(leagueId); // Necesitas este método
+                List<Player> destinatarios;
+                if (matchDTO.isNotificarATodos()) {
+                    destinatarios = todosLosJugadoresLiga;
+                } else {
+                    List<Long> seleccionados = matchDTO.getJugadoresSeleccionados();
+                    destinatarios = todosLosJugadoresLiga.stream()
+                            .filter(p -> seleccionados.contains(p.getId()))
+                            .collect(Collectors.toList());
+                }
+                if (!destinatarios.isEmpty()) {
+                    notificacionService.enviarInvitacionNuevoEncuentro(actualizado, destinatarios);
+                }
             }
 
             redirectAttributes.addFlashAttribute("alertMessage", "✅ Encuentro actualizado con éxito.");
@@ -872,18 +907,17 @@ public class AdminPanelController {
             model.addAttribute("alertMessage", "❌ " + rse.getReason());
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         } catch (Exception e) {
             e.printStackTrace();
             model.addAttribute("alertMessage", "❌ Ocurrió un error inesperado: " + e.getMessage());
             model.addAttribute("alertType", "danger");
             model.addAttribute("showToast", true);
-            model.addAttribute("todosJugadores", playerService.findAll());
+            model.addAttribute("todosJugadores", jugadoresDeLaLiga);
             return "admin/form-editar-encuentro";
         }
     }
-
     @PostMapping("/procesar-estadisticas")
     public String procesarEstadisticas(
             @ModelAttribute EncuentroCierreDTO cierreDTO,

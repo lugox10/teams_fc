@@ -3,6 +3,7 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 import com.lugo.teams_fc.application.dto.leagueDTO.*;
 import com.lugo.teams_fc.application.mapper.LeagueMapper;
 import com.lugo.teams_fc.application.mapper.UserLeagueMapper;
+import com.lugo.teams_fc.application.service.EmailService;
 import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.application.service.SubscriptionService;
@@ -43,10 +44,10 @@ public class LeagueServiceImpl implements LeagueService {
     private final SubscriptionService subscriptionService;
     private final PlanLimitsService planLimitsService;
     private final PasswordEncoder passwordEncoder;
-    private final EmailServiceImpl emailServiceImpl; // Asegurar que esté inyectado
+    private final EmailService emailService; // Solo la interfaz, no la implementación concreta
 
     // Límite temporal para la entidad League antes de actualizar con la suscripción
-    private static final int DEFAULT_MAX_PLAYERS = 40; // Corregido a 40 (plan FREE)
+    private static final int DEFAULT_MAX_PLAYERS = 40;
 
     // ----------------------------------------------------------------------
     // Creación de liga
@@ -70,7 +71,7 @@ public class LeagueServiceImpl implements LeagueService {
                 .name(request.getName())
                 .createdAt(LocalDateTime.now())
                 .createdBy(currentPlayer)
-                .maxPlayers(DEFAULT_MAX_PLAYERS) // valor temporal
+                .maxPlayers(DEFAULT_MAX_PLAYERS)
                 .visibility(LeagueVisibility.PUBLIC)
                 .build();
 
@@ -295,7 +296,6 @@ public class LeagueServiceImpl implements LeagueService {
         subscriptionService.updatePlan(leagueId, nuevoPlan, true);
     }
 
-
     // ----------------------------------------------------------------------
     // Métodos públicos de consulta de ligas
     // ----------------------------------------------------------------------
@@ -447,7 +447,7 @@ public class LeagueServiceImpl implements LeagueService {
 
         String passwordGenerada = generateRandomPassword();
         personalData.setPassword(passwordEncoder.encode(passwordGenerada));
-        personalData.setTermsAccepted(false); // Se aceptarán después
+        personalData.setTermsAccepted(false);
 
         player.setPersonalData(personalData);
         player.setRole(RoleType.USER);
@@ -459,7 +459,6 @@ public class LeagueServiceImpl implements LeagueService {
             log.info("Nuevo player creado con ID: {}", player.getId());
         } catch (DataIntegrityViolationException e) {
             log.error("Error de integridad al guardar player: {}", e.getMessage());
-            // Determinar qué restricción se violó
             if (e.getMessage().toLowerCase().contains("username")) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "El nombre de usuario '" + request.getUserName() + "' ya está registrado.");
@@ -490,13 +489,12 @@ public class LeagueServiceImpl implements LeagueService {
                     "Error al asignar rol de administrador.");
         }
 
-        // Enviar email con credenciales
+        // Enviar email con credenciales (usando la interfaz, no la implementación concreta)
         try {
-            emailServiceImpl.enviarCredenciales(request.getEmail(), request.getUserName(), passwordGenerada);
+            emailService.enviarCredenciales(request.getEmail(), request.getUserName(), passwordGenerada);
             log.info("Email enviado exitosamente a: {}", request.getEmail());
         } catch (Exception e) {
             log.error("No se pudo enviar el email a {}: {}", request.getEmail(), e.getMessage());
-            // No revertir transacción, solo loguear
         }
 
         log.info("Proceso completado exitosamente. Nuevo administrador: {}", request.getUserName());
@@ -518,6 +516,4 @@ public class LeagueServiceImpl implements LeagueService {
     private Subscription getActiveSubscriptionOrThrow(Long leagueId) {
         return subscriptionService.getActiveSubscription(leagueId);
     }
-
-
 }

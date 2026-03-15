@@ -34,7 +34,12 @@ public class HomePublicoController {
                 // Visitante con liga específica
                 encuentro = matchService.verEncuentroActualPorLiga(ligaId).orElse(null);
                 try {
-                    info = matchService.getMatchesInfoForLeague(ligaId); // obtiene TODOS los partidos
+                    info = matchService.getMatchesInfoForLeague(ligaId);
+                    if (info != null && info.getMatches() != null) {
+                        info.getMatches().stream().limit(3).forEach(m ->
+                                System.out.println("Partido " + m.getId() + " fotoUrl: " + m.getFotoUrl())
+                        );
+                    }// obtiene TODOS los partidos
                 } catch (Exception e) {
                     // ignorar
                 }

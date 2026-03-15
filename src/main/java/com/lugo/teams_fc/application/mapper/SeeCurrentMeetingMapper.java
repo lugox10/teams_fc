@@ -46,12 +46,22 @@ public class SeeCurrentMeetingMapper {
         dto.setDuracion(encuentro.getDuracion());
         dto.setTipoDeCancha(encuentro.getTipoDeCancha());
         dto.setObservaciones(encuentro.getObservaciones());
-        dto.setFotoCancha(encuentro.getFotoCancha() != null && !encuentro.getFotoCancha().isEmpty()
-                ? encuentro.getFotoCancha()
-                : "/images/default.jpg");
+        // Datos base del encuentro
+        dto.setId(encuentro.getId());
+        dto.setFecha(encuentro.getFecha());
+        dto.setJornada(encuentro.getJornada());
+        dto.setUbicacion(encuentro.getUbicacion());
+        dto.setHoraInicio(encuentro.getHoraInicio());
+        dto.setDuracion(encuentro.getDuracion());
+        dto.setTipoDeCancha(encuentro.getTipoDeCancha());
+        dto.setObservaciones(encuentro.getObservaciones());
 
-        if (confirmados == null) {
-            confirmados = Collections.emptyList();
+// Foto con prefijo /uploads/
+        String foto = encuentro.getFotoCancha();
+        if (foto != null && !foto.isBlank()) {
+            dto.setFotoCancha(foto.startsWith("/") ? foto : "/uploads/" + foto);
+        } else {
+            dto.setFotoCancha("/images/default.jpg");
         }
 
         List<TeamDTO> equipos = new ArrayList<>();

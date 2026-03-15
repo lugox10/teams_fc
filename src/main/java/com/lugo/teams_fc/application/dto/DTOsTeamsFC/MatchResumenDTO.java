@@ -57,7 +57,7 @@ public class MatchResumenDTO {
     private int duracion;
     private String tipoDeCancha;
     private String clima; // opcional
-    private MatchFormat formato; // 5v5, 7v7, etc.
+    private MatchFormat matchFormat; // 5v5, 7v7, etc.
 
 
 }
