@@ -5,7 +5,6 @@
 <head>
     <title>Mi Perfil</title>
     <link rel="stylesheet" th:href="@{/css/perfil.css}">
-
 </head>
 <body>
 <section th:fragment="section">
@@ -15,20 +14,15 @@
                 <!-- Columna izquierda - Foto y nombre -->
                 <div class="col-md-4 text-center">
                     <div class="mb-3">
-                        <!-- Foto dinámica -->
-                        <img th:if="${player.photo != null and !#strings.isEmpty(player.photo)}"
-                             th:src="@{${player.photo}}"
-                             class="rounded-circle shadow-sm border profile-img mb-3"
-                             alt="Foto de perfil">
-
-                        <!-- Foto por defecto -->
-                        <img th:if="${player.photo == null or #strings.isEmpty(player.photo)}"
-                             th:src="@{/images/cristiano.jpg}"
-                             class="rounded-circle shadow-sm border profile-img mb-3"
-                             alt="Foto por defecto">
+                        <!-- Contenedor que limita el tamaño de la imagen -->
+                        <div class="profile-img-wrapper mx-auto">
+                            <img th:src="@{${player.photo != null and !#strings.isEmpty(player.photo) ? player.photo : '/images/cristiano.jpg'}}"
+                                 class="rounded-circle shadow-sm border img-fluid profile-img"
+                                 alt="Foto de perfil">
+                        </div>
                     </div>
 
-                    <!-- Botón estilizado para subir foto -->
+                    <!-- Botón para subir foto -->
                     <form th:action="@{/web/player/actualizarFoto}" method="post" enctype="multipart/form-data">
                         <input type="file" id="file" name="file" accept="image/*" hidden required onchange="this.form.submit()">
                         <button type="button"
@@ -44,11 +38,13 @@
                     <!-- Nombre y usuario -->
                     <h5 class="fw-bold mb-1" th:text="${player.name + ' ' + player.lastName}">Nombre Apellido</h5>
                     <p class="text-muted" th:text="${player.userName}">@usuario</p>
+
                     <!-- Mensaje motivador -->
                     <div class="alert alert-info p-2 mt-3" role="alert">
                         <i class="bi bi-stars me-2"></i>
                         Aquí puedes <strong>editar tu perfil de crack</strong>
                     </div>
+
                     <!-- Botón de editar perfil -->
                     <a th:href="@{/web/player/perfil/editar}" class="btn btn-outline-primary btn-sm mt-2">
                         <i class="bi bi-pencil-fill me-1"></i> Editar perfil
@@ -56,7 +52,6 @@
                     <p class="text-muted small">
                         Recuerda que no puedes cambiar tu <strong>posición de juego</strong> ni tu <strong>username</strong> para conservar tu progreso.
                     </p>
-
                 </div>
 
                 <!-- Columna derecha - Datos personales y estadísticas -->
@@ -125,7 +120,6 @@
                             </form>
                         </div>
 
-
                         <div class="mb-2">
                             <span class="fw-semibold">Posición más frecuente:</span>
                             <div class="progress mt-1" style="height: 22px;">
@@ -141,14 +135,10 @@
                             <a th:href="@{/web/player/stats}" class="btn btn-sm btn-outline-secondary">
                                 Ver estadísticas completas
                             </a>
-
                             <a th:href="@{/web/player/home}" class="btn btn-outline-secondary">
                                 ← Volver
                             </a>
                         </div>
-
-
-
                     </div>
 
                     <!-- Fecha de registro -->
@@ -166,7 +156,6 @@
 
 <!-- Activar tooltips de Bootstrap -->
 <script th:src="@{/js/perfil.js}"></script>
-
 
 </body>
 </html>

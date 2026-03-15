@@ -188,6 +188,7 @@ public class MatchServiceImpl implements MatchService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Match> verEncuentroSegunCrud() {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
         return matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
@@ -919,6 +920,7 @@ public class MatchServiceImpl implements MatchService {
 
         Long leagueId = partido.getLeagueId();
 
+        // Validaciones sobre el partido que se intenta cambiar
         if (partido.getEstado() == EstadoEncuentro.ACTUAL) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El partido ya está en estado ACTUAL");
         }
@@ -929,19 +931,20 @@ public class MatchServiceImpl implements MatchService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede reactivar un partido CANCELADO");
         }
 
+        // Verificar si ya existe un partido ACTUAL en la misma liga
         Optional<Match> actualExistente = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
-        actualExistente.ifPresent(m -> {
-            m.setEstado(EstadoEncuentro.PENDIENTE);
-            matchRepo.save(m);
-        });
+        if (actualExistente.isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya existe un encuentro en estado ACTUAL. Debes finalizarlo o cancelarlo antes de cambiar otro a ACTUAL.");
+        }
 
+        // Si todo está bien, cambiar el estado
         partido.setEstado(EstadoEncuentro.ACTUAL);
         matchRepo.save(partido);
 
-        // ========== NUEVO: Notificar inicio a los jugadores confirmados ==========
+        // Notificaciones (se mantienen igual)
         List<Player> destinatarios = obtenerJugadoresConfirmados(partido.getId());
         notificacionService.enviarInicioEncuentro(partido, destinatarios);
-        // ========================================================================
     }
 
     // ==================== NUEVOS MÉTODOS AUXILIARES PARA NOTIFICACIONES ====================
@@ -1053,6 +1056,7 @@ public class MatchServiceImpl implements MatchService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public MatchDetalleDTO obtenerDetalleDelEncuentro(Long matchId, Long leagueId) {
         Match match = matchRepo.findById(matchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
@@ -1072,6 +1076,11 @@ public class MatchServiceImpl implements MatchService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No hay encuentro activo en esta liga"));
         return encuentroActual.getEquipos();
+    }
+
+    @Override
+    public Optional<Long> findLeagueIdByMatchId(Long matchId) {
+        return matchRepo.findById(matchId).map(Match::getLeagueId);
     }
 
 

@@ -1,32 +1,19 @@
-.profile-img {
-    width: 150px;
-    height: 150px;
-    object-fit: cover;
-    border: 3px solid #dee2e6;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    transition: transform 0.3s ease;
+.profile-img-wrapper {
+    max-width: 250px !important;
 }
-
-.profile-img:hover {
-    transform: scale(1.05);
-}
-
-.stats-badge {
-    font-size: 0.85rem;
-    font-weight: 500;
-    padding: 0.25em 0.5em;
-    background-color: #f8f9fa;
-    border-radius: 0.5rem;
-}
-
-@media (max-width: 576px) {
-    .profile-img {
-        width: 100px;
-        height: 100px;
+@media (max-width: 768px) {
+    .profile-img-wrapper {
+        max-width: 150px !important;
     }
 }
 
-.progress-bar.text-start {
-    text-align: left !important;
-    padding-left: 0.5rem;
+
+
+.profile-img {
+    max-width: 100%;       /* La imagen nunca supera el ancho del wrapper */
+    height: auto;
+    aspect-ratio: 1/1;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
 }

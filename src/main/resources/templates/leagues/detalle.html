@@ -68,12 +68,6 @@
 
 
                             <!-- Iniciar sesión (solo no autenticados) -->
-                            <div th:unless="${#authorization.expression('isAuthenticated()')}">
-                                <a th:href="@{/web/login}"
-                                   class="fifa-btn fifa-btn-outline w-100">
-                                    <i class="bi bi-box-arrow-in-right"></i>Iniciar sesión
-                                </a>
-                            </div>
 
                             <!-- Home público -->
                             <a th:href="@{'/web/home?ligaId=' + ${liga.id}}" class="fifa-btn fifa-btn-outline">

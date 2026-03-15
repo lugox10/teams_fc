@@ -21,7 +21,7 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Nombre de usuario *</label>
-                                    <input type="text" class="form-control" th:field="*{userName}" placeholder="Ej: admin123">
+                                    <input type="text" class="form-control" th:field="*{userName}" placeholder="Ej:Apodo o Alias deportivo">
                                     <div class="text-danger" th:if="${#fields.hasErrors('userName')}" th:errors="*{userName}"></div>
                                 </div>
                                 <div class="col-md-6 mb-3">
@@ -38,7 +38,7 @@
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Apellido *</label>
-                                    <input type="text" class="form-control" th:field="*{lastName}" placeholder="Pérez">
+                                    <input type="text" class="form-control" th:field="*{lastName}" placeholder="Mesa">
                                     <div class="text-danger" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
                                 </div>
                             </div>
@@ -49,8 +49,8 @@
                                     <div class="text-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label">Teléfono (opcional)</label>
-                                    <input type="text" class="form-control" th:field="*{telefono}" placeholder="3001234567">
+                                    <label class="form-label">Teléfono</label>
+                                    <input type="text" class="form-control" th:field="*{telefono}" placeholder="Celular:">
                                     <div class="text-danger" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></div>
                                 </div>
                             </div>
@@ -89,7 +89,7 @@
                                      th:errors="*{termsAccepted}"></div>
                             </div>
 
-                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Registrarse</button>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Crear liga de Campeones</button>
                             <a th:href="@{/}" class="btn btn-link">¿Ya tienes cuenta? Inicia sesión</a>
                         </form>
                     </div>

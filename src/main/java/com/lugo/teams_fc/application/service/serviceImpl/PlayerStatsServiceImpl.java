@@ -428,7 +428,7 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         } else {
             dto.setNivelForma(0);
             dto.setLabelForma("Bajo rendimiento");
-            dto.setDescripcionForma("solo va a contribuir con la asistencia, Nolo esperaba de ti...");
+            dto.setDescripcionForma("solo va a contribuir con la asistencia, No lo esperaba de ti...");
         }
     }
 

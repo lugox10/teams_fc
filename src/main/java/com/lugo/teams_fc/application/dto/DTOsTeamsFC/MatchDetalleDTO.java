@@ -27,7 +27,7 @@ public class MatchDetalleDTO {
     private String golesEquipoA;
     private String golesEquipoB;
     private LocalTime horaInicio;
-
+    private String fotoCancha;
 
     @Schema(description = "Estado actual del partido", example = "FINALIZADO")
     private String resumenResultado;

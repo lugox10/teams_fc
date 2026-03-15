@@ -10,6 +10,7 @@
 <section th:fragment="section">
     <div class="container">
         <h2 class="mb-4 text-center">➕ Crear Nuevo Encuentro</h2>
+        <h2>puedes crear varios partidos al cambiarle el estado a actual no podras crear mas hasta no finalizar el que esta en estado actual </h2>
 
         <div th:if="${errorGeneral}" class="alert alert-danger" th:text="${errorGeneral}"></div>
         <div th:if="${errorArchivo}" class="alert alert-warning" th:text="${errorArchivo}"></div>

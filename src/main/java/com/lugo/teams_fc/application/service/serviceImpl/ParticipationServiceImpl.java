@@ -41,7 +41,7 @@ public class ParticipationServiceImpl implements ParticipationService {
     );
 
     private static final Map<PlayingPosition, Integer> BASE_PER_TEAM_MAX = Map.of(
-            PlayingPosition.ARQUERO, 1,
+            PlayingPosition.ARQUERO, 2,
             PlayingPosition.DEFENSA, 2,
             PlayingPosition.VOLANTE, 2,
             PlayingPosition.MEDIOCAMPISTA, 2,
@@ -529,30 +529,47 @@ public class ParticipationServiceImpl implements ParticipationService {
         }
     }
 
-    /**
-     * Calcula los límites globales por posición según el número de jugadores por equipo.
-     */
-    private Map<PlayingPosition, Integer> calcularLimitesGlobales(int jugadoresPorEquipo) {
-        double factor = jugadoresPorEquipo / 11.0;
-        Map<PlayingPosition, Integer> limites = new HashMap<>();
-        for (Map.Entry<PlayingPosition, Integer> entry : BASE_GLOBAL_MAX.entrySet()) {
-            int valor = (int) Math.round(entry.getValue() * factor);
-            limites.put(entry.getKey(), Math.max(1, valor)); // mínimo 1
-        }
-        return limites;
-    }
 
     /**
      * Calcula los límites por equipo según el número de jugadores por equipo.
      */
     private Map<PlayingPosition, Integer> calcularLimitesPorEquipo(int jugadoresPorEquipo) {
-        double factor = jugadoresPorEquipo / 11.0;
+        // Fijos por equipo (1 de cada uno)
         Map<PlayingPosition, Integer> limites = new HashMap<>();
-        for (Map.Entry<PlayingPosition, Integer> entry : BASE_PER_TEAM_MAX.entrySet()) {
-            int valor = (int) Math.round(entry.getValue() * factor);
-            limites.put(entry.getKey(), Math.max(1, valor));
+        limites.put(PlayingPosition.ARQUERO, 1);
+        limites.put(PlayingPosition.DELANTERO, 1);
+        limites.put(PlayingPosition.THE_BEST_PLAYER, 1);
+
+        // Posiciones que pueden crecer (en este orden)
+        List<PlayingPosition> ordenCrecimiento = Arrays.asList(
+                PlayingPosition.DEFENSA,
+                PlayingPosition.VOLANTE,
+                PlayingPosition.MEDIOCAMPISTA
+        );
+
+        int restantes = jugadoresPorEquipo - 3; // ya asignamos 3 fijos
+        int idx = 0;
+        while (restantes > 0) {
+            PlayingPosition pos = ordenCrecimiento.get(idx % ordenCrecimiento.size());
+            limites.put(pos, limites.getOrDefault(pos, 0) + 1);
+            restantes--;
+            idx++;
+        }
+
+        // Asegurar que todas las posiciones tengan al menos 0 (no es necesario, pero por claridad)
+        for (PlayingPosition pos : PlayingPosition.values()) {
+            limites.putIfAbsent(pos, 0);
         }
         return limites;
+    }
+
+    private Map<PlayingPosition, Integer> calcularLimitesGlobales(int jugadoresPorEquipo) {
+        Map<PlayingPosition, Integer> porEquipo = calcularLimitesPorEquipo(jugadoresPorEquipo);
+        Map<PlayingPosition, Integer> globales = new HashMap<>();
+        for (Map.Entry<PlayingPosition, Integer> entry : porEquipo.entrySet()) {
+            globales.put(entry.getKey(), entry.getValue() * 2);
+        }
+        return globales;
     }
 
     private void validarCuposDisponibles(Match encuentro, Player jugador, PlayingPosition posicion) {
@@ -678,5 +695,35 @@ public class ParticipationServiceImpl implements ParticipationService {
             case DELANTERO -> "DELANTERO";
             case THE_BEST_PLAYER -> "THE BEST PLAYER (TBP)";
         };
+    }
+
+    @Override
+    public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaEncuentro(Long encuentroId) {
+        Match encuentro = matchRepo.findById(encuentroId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
+        int jugadoresPorEquipo = encuentro.getMatchFormat().getPlayersPerTeam();
+
+        Map<PlayingPosition, Integer> globalMax = calcularLimitesGlobales(jugadoresPorEquipo);
+
+        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId)
+                .stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .collect(Collectors.toList());
+
+        Map<PlayingPosition, Long> ocupadas = confirmados.stream()
+                .collect(Collectors.groupingBy(
+                        ParticipationPlayer::getPosicionDeJuego,
+                        Collectors.counting()
+                ));
+
+        List<PositionDisponibilidadDTO> resultado = new ArrayList<>();
+        for (Map.Entry<PlayingPosition, Integer> entry : globalMax.entrySet()) {
+            PlayingPosition pos = entry.getKey();
+            int total = entry.getValue();
+            int ocup = ocupadas.getOrDefault(pos, 0L).intValue();
+            int disponibles = Math.max(0, total - ocup);
+            resultado.add(new PositionDisponibilidadDTO(pos.name(), total, ocup, disponibles));
+        }
+        return resultado;
     }
 }

@@ -47,5 +47,7 @@ public interface ParticipationService {
     List<ParticipationPlayerDTO> findDeudasPendientes(String username);
 
     List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaLiga(Long leagueId);
+
+    List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaEncuentro(Long encuentroId);
 }
 

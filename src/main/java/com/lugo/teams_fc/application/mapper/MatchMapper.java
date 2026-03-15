@@ -115,6 +115,14 @@ public class MatchMapper {
         dto.setEstado(match.getEstado());
         dto.setHoraInicio(match.getHoraInicio());
         dto.setObservaciones(match.getObservaciones());
+        dto.setFotoCancha(match.getFotoCancha());
+        // Asignar fotoCancha con prefijo /uploads/
+        String foto = match.getFotoCancha();
+        if (foto != null && !foto.isBlank()) {
+            dto.setFotoCancha(foto.startsWith("/") ? foto : "/uploads/" + foto);
+        } else {
+            dto.setFotoCancha(null);
+        }
 
         dto.setEquipoA(match.getEquipoA() != null ? teamMapper.toDTO(match.getEquipoA()) : null);
         dto.setEquipoB(match.getEquipoB() != null ? teamMapper.toDTO(match.getEquipoB()) : null);

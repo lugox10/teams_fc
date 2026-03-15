@@ -1,4 +1,35 @@
 /* ===================== HERO ADMIN ===================== */
+
+.home-page-section-admin {
+    min-height: 100vh;
+    background-image: url('/teams-fc/images/cancha8.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 2rem 0;
+}
+
+.home-page-section-admin::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 1;
+}
+.home-page-section-admin .container {
+    position: relative;
+    z-index: 2;
+}
+
+
+
 .admin-hero {
   position: relative;
   width: 100%;

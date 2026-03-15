@@ -52,7 +52,7 @@
                         <div class="card-body">
                             <h5 class="card-title" th:text="${liga.name}">Nombre Liga</h5>
                             <p class="card-text">
-                                <span class="badge fifa-badge" th:text="${liga.miembrosCount} + ' miembros'">0 miembros</span>
+                                <span class="badge fifa-badge" th:text="${liga.miembrosCount} + ' Jugadores '">0 miembros</span>
                                 <span th:if="${#strings.equals(liga.visibility, 'PRIVATE')}" class="badge bg-warning text-dark ms-2">Privada</span>
                                 <span th:if="${#strings.equals(liga.visibility, 'PUBLIC')}" class="badge bg-success ms-2">Pública</span>
                             </p>
