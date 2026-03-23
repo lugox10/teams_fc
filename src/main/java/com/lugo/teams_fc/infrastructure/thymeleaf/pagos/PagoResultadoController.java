@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-@RequestMapping("/pago") // Nota: sin /web/ porque es público
+@RequestMapping("/pago")
 public class PagoResultadoController {
 
     @GetMapping("/resultado")
@@ -16,40 +16,55 @@ public class PagoResultadoController {
             @RequestParam(required = false) String ref_payco,
             @RequestParam(required = false) String banco,
             @RequestParam(required = false) String mensaje,
+            @RequestParam(required = false) String plan,      // nuevo: nombre del plan comprado
+            @RequestParam(required = false) Long leagueId,    // nuevo: id de la liga
             Model model) {
 
-        // cod_respuesta: 1 = Aprobada, 2 = Rechazada, 3 = Pendiente, 4 = Fallida
+        // Definir mensajes según el código de respuesta
         String estado;
         String mensajeUsuario;
         String alertaColor;
+        String titulo;
 
         switch (cod_respuesta) {
             case "1":
                 estado = "exitoso";
-                mensajeUsuario = "¡Pago exitoso! Tu plan ha sido activado. Ya puedes disfrutar de tus beneficios.";
+                titulo = "✅ ¡Pago exitoso!";
+                mensajeUsuario = "Tu plan ha sido activado. Ya puedes disfrutar de todos los beneficios.";
                 alertaColor = "success";
                 break;
             case "2":
                 estado = "rechazado";
+                titulo = "❌ Pago rechazado";
                 mensajeUsuario = "El pago fue rechazado. Por favor, intenta con otro método de pago.";
                 alertaColor = "danger";
                 break;
             case "3":
                 estado = "pendiente";
+                titulo = "⏳ Pago pendiente";
                 mensajeUsuario = "El pago está pendiente de confirmación. Te notificaremos cuando se complete.";
                 alertaColor = "warning";
                 break;
             default:
                 estado = "error";
+                titulo = "⚠️ Error inesperado";
                 mensajeUsuario = "Ocurrió un error inesperado. Por favor, contacta a soporte.";
                 alertaColor = "secondary";
                 break;
         }
 
-        model.addAttribute("estado", estado);
+        // Si se recibió el nombre del plan, lo mostramos
+        if (plan != null && !plan.isEmpty()) {
+            mensajeUsuario = mensajeUsuario.replace("Tu plan", "El plan " + plan);
+        }
+
+        model.addAttribute("titulo", titulo);
         model.addAttribute("mensaje", mensajeUsuario);
         model.addAttribute("alertaColor", alertaColor);
         model.addAttribute("refPayco", ref_payco);
-        return "pago/resultado"; // plantilla en /templates/pago/resultado.html
+        model.addAttribute("plan", plan);
+        model.addAttribute("leagueId", leagueId);
+
+        return "pago/resultado";
     }
 }

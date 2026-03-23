@@ -29,13 +29,12 @@
                         </a>
                     </li>
 
-                    <!-- 🔍 Botón Buscar -->
-                    <li class="nav-item">
+                    <!-- 🔍 Home de Ligas (solo para no autenticados) -->
+                    <li class="nav-item" sec:authorize="isAnonymous()">
                         <a class="nav-link" th:href="@{/}">
                             <i class="bi bi-search me-1"></i> Home de Ligas
                         </a>
                     </li>
-
 
                     <!-- Usuario jugador -->
                     <li class="nav-item dropdown" sec:authorize="hasRole('USER')">
@@ -43,25 +42,23 @@
                            data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1"></i>
                             <span th:text="${#authentication.name}">Jugador</span>
-                            <!-- Badge con la liga -->
                             <span th:if="${currentUserLeague != null}" class="badge bg-info ms-2" th:text="${currentUserLeague}"></span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarJugador">
                             <li><a class="dropdown-item" th:href="@{/web/player/perfil}">👤 Mi Perfil</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/player/home}">✅ Home, Pago, confirmar</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/player/stats}">📈 Estadísticas</a></li>
+                            <li><a class="dropdown-item" th:href="@{/web/public/ranking(ligaId=${currentUserLeagueId})}">🏆 Ranking</a></li>
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}">📅 Partidos Anteriores</a></li>
                         </ul>
                     </li>
 
-                    <!-- Admin -->
                     <!-- Admin -->
                     <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link dropdown-toggle" href="#" id="navbarAdmin" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-gear me-1"></i>
                             <span th:text="${#authentication.name}">Admin</span>
-                            <!-- Badge con la liga -->
                             <span th:if="${currentUserLeague != null}" class="badge bg-info ms-2" th:text="${currentUserLeague}"></span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarAdmin">
@@ -78,6 +75,7 @@
                                    th:href="@{/web/adminHome/admin/match-teams-edit}">⚙ Editar Equipos</a>
                                 <span th:if="${match == null}" class="text-muted">⚙ Editar Equipos</span>
                             </li>
+                            <li><a class="dropdown-item" th:href="@{/web/public/ranking(ligaId=${currentUserLeagueId})}">🏆 Ranking</a></li>
                         </ul>
                     </li>
 

@@ -27,6 +27,37 @@
     z-index: 2;
 }
 
+/* ===== SECCIÓN detalle===== */
+.detalle-encuentro-section py-5{
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+
+    /* MODIFICACIONES PARA CALIDAD Y COMPLETITUD: */
+    background-color: #000; /* Fondo negro para rellenar si la imagen no cubre todo con 'contain' */
+    background-size: contain; /* Obliga a la imagen a verse completa, ajustándose al contenedor */
+    background-position: center center; /* Centra la imagen exacta */
+    background-repeat: no-repeat; /* Evita que la imagen se duplique */
+
+    /* Regla opcional para maximizar nitidez en escalados (soporte variable en navegadores) */
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+}
+
+.detalle-encuentro-section {
+    /* Asegúrate de usar la nueva imagen de alta calidad aquí */
+    background-image: url('/teams-fc/images/teams.png');
+}
+
+.detalle-encuentro-section .container {
+    position: relative;
+    z-index: 2;
+}
+
+
+
 /* El resto de tu CSS (fifa-card, buttons, etc.) permanece igual */
 /* ===== TARJETA PRINCIPAL (TRANSPARENTE, SOLO BLUR) ===== */
 .fifa-card {
@@ -216,7 +247,7 @@
     font-style: italic;
     text-shadow: var(--text-shadow-soft);
 }
-//* =====================================================
+//* =====================================================F
     ESTILO UNIFICADO: TARJETAS MUY TRANSPARENTES CON NEÓN SUTIL
     ===================================================== */
 
@@ -340,7 +371,7 @@
  /* ===== REFUERZO DE LEGIBILIDAD PARA TEXTO SOBRE FONDOS OSCUROS ===== */
 
  /* Texto general en secciones con fondo de imagen */
-.hero-bg, .league-detail-section, [class*="fifa-"] {
+.hero-bg, .league-detail-section, .fifa-card, .home-card, .fifa-stat-card {
     color: #fff;
     text-shadow: var(--text-shadow-soft); /* 1px 1px 3px rgba(0,0,0,0.7) */
 }

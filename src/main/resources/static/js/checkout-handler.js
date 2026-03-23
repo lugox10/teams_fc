@@ -1,6 +1,7 @@
 /**
  * checkout-handler.js
  * Configura el handler de ePayco y asigna eventos a los botones de pago.
+ * Incluye parámetros en la URL de respuesta para mostrar el plan y la liga en la página de resultado.
  */
 document.addEventListener('DOMContentLoaded', function() {
     // Verificar que ePayco esté cargado
@@ -9,6 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
     }
 
+    // Configurar el handler de ePayco
     var handler = ePayco.checkout.configure({
         key: '2267baa87e1944e5fcfb1e18e1438b2e',
         test: true
@@ -22,11 +24,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
     botones.forEach(function(btn) {
         btn.addEventListener('click', function() {
+            // Obtener datos del botón
             var planName = this.dataset.planName;
             var planAmount = this.dataset.planAmount;
             var planDescription = this.dataset.planDescription;
             var leagueId = this.dataset.leagueId;
 
+            // Construir la URL de respuesta con los parámetros
+            var responseUrl = window.location.origin + "/teams-fc/pago/resultado" +
+                              "?plan=" + encodeURIComponent(planName) +
+                              "&leagueId=" + encodeURIComponent(leagueId);
+
+            // Datos para ePayco
             var data = {
                 name: planName,
                 description: planDescription,
@@ -39,13 +48,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 lang: "es",
                 external: "false",
                 confirmation: window.location.origin + "/teams-fc/webhook/epayco",
-                response: window.location.origin + "/teams-fc/pago/resultado",
-                extra1: leagueId,
+                response: responseUrl, // ← URL con parámetros plan y leagueId
+                extra1: leagueId, // ← Para el webhook
                 name_billing: "",
                 address_billing: "",
                 mobilephone_billing: ""
             };
 
+            // Abrir el checkout de ePayco
             handler.open(data);
         });
     });

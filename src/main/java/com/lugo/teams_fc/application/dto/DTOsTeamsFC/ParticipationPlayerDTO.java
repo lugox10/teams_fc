@@ -72,4 +72,7 @@ public class ParticipationPlayerDTO {
     @Schema(description = "Mensaje de error en la confirmación (si existe)")
     private String mensajeError;
 
+    @Schema(description = "URL de la foto de perfil del jugador")
+    private String photoUrl;
+
 }

@@ -80,4 +80,9 @@ public class JpaUserLeagueRepository implements UserLeagueRepository {
     public Page<UserLeague> findByLeagueIdWithPlayer(Long leagueId, Pageable pageable) {
         return springDataRepo.findByLeagueIdWithPlayer(leagueId, pageable);
     }
+
+    @Override
+    public boolean existsAdminByEmailAndLeagueId(Long leagueId, String email) {
+        return springDataRepo.existsAdminByEmailAndLeagueId(leagueId, email);
+    }
 }

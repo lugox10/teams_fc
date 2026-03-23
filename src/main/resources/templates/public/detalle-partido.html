@@ -4,16 +4,17 @@
       th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
     <title th:fragment="titulo">Detalle del Partido</title>
-    <link rel="stylesheet" th:href="@{/css/hero.css}" />
+
 </head>
 <body>
-<section th:fragment="section" class="hero-bg"
-        >
+<section th:fragment="section" class="detalle-encuentro-section">
+
     <div class="container my-5">
 
         <!-- ========== ENCABEZADO DEL PARTIDO ========== -->
         <div class="text-center mb-5">
-            <h2 class="fw-bold text-primary mb-4" th:text="'⚽ ' + ${detalle.jornada}">Jornada</h2>
+            <h2 class="fw-bold text-primary-black mb-4" th:text="'⚽ ' + ${detalle.jornada}">Jornada</h2>
+
 
             <div class="position-relative text-white">
                 <!-- Foto de la cancha (con fallback) -->
@@ -74,7 +75,8 @@
                 <h5 class="mb-0">📊 Distribución por Posición (Ocupados)</h5>
             </div>
             <div class="card-body">
-                <table class="table table-sm table-striped text-center">
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped text-center">
                     <thead>
                     <tr>
                         <th>Posición</th>
@@ -247,21 +249,24 @@
             </div>
 
             <!-- Detalle de posiciones (colapsable) -->
+            <!-- Detalle de posiciones (colapsable) -->
             <div id="posicionesDetalle" class="mt-3 d-none">
-                <ul class="list-group" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
-                    <li class="list-group-item d-flex justify-content-between align-items-center"
-                        th:each="pos : ${posicionesDisponibles}">
-                        <span th:text="${pos.posicion}">DELANTERO</span>
-                        <span>
-                            <span class="badge bg-danger me-1">Ocup: <span th:text="${pos.ocupados}">0</span></span>
-                            <span class="badge bg-success me-1">Disp: <span th:text="${pos.disponibles}">4</span></span>
-                            <span class="badge bg-info">Total: <span th:text="${pos.total}">4</span></span>
-                        </span>
-                    </li>
-                </ul>
-                <div class="mt-3 text-end">
-                    <p><strong>Total ocupados:</strong> <span th:text="${totalOcupados}">3</span></p>
-                    <p><strong>Total cupos:</strong> <span th:text="${totalCupos}">18</span></p>
+                <div class="px-2 px-sm-3"> <!-- ← nuevo contenedor con padding lateral -->
+                    <ul class="list-group" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
+                        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center"
+                            th:each="pos : ${posicionesDisponibles}">
+                            <span th:text="${pos.posicion}">DELANTERO</span>
+                            <span class="mt-1 mt-sm-0">
+                    <span class="badge bg-danger me-1">Ocup: <span th:text="${pos.ocupados}">0</span></span>
+                    <span class="badge bg-success me-1">Disp: <span th:text="${pos.disponibles}">4</span></span>
+                    <span class="badge bg-info">Total: <span th:text="${pos.total}">4</span></span>
+                </span>
+                        </li>
+                    </ul>
+                    <div class="mt-3 text-end">
+                        <p><strong>Total ocupados:</strong> <span th:text="${totalOcupados}">3</span></p>
+                        <p><strong>Total cupos:</strong> <span th:text="${totalCupos}">18</span></p>
+                    </div>
                 </div>
             </div>
 

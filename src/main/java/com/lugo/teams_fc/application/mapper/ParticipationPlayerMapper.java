@@ -30,6 +30,13 @@ public final class ParticipationPlayerMapper {
         dto.setPagaraDespues(Boolean.TRUE.equals(p.isPagaraDespues()));
         dto.setConfirmadoPorAdmin(Boolean.TRUE.equals(p.isConfirmadoPorAdmin()));
 
+        // === Foto del jugador (NUEVO) ===
+        if (p.getJugador() != null && p.getJugador().getPhoto() != null && !p.getJugador().getPhoto().isBlank()) {
+            dto.setPhotoUrl("/uploads/" + p.getJugador().getPhoto());
+        } else {
+            dto.setPhotoUrl(null);
+        }
+
         // === Jugador ===
         if (p.getJugador() != null) {
             dto.setJugadorId(p.getJugador().getId());
@@ -71,6 +78,4 @@ public final class ParticipationPlayerMapper {
 
         return dto;
     }
-
-
 }

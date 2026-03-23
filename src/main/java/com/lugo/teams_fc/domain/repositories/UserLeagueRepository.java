@@ -22,4 +22,5 @@ public interface UserLeagueRepository {
 
     List<UserLeague> findByLeagueIdWithPlayer(Long leagueId);
     Page<UserLeague> findByLeagueIdWithPlayer(Long leagueId, Pageable pageable);
+    boolean existsAdminByEmailAndLeagueId(Long leagueId, String email);
 }

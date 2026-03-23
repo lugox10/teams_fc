@@ -3,12 +3,15 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.pagos;
 import com.lugo.teams_fc.application.service.PlanLimitsService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.LeagueRepository;
+import com.lugo.teams_fc.domain.repositories.ProcessedPaymentRepository;
 import com.lugo.teams_fc.domain.repositories.SubscriptionRepository;
+import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,26 +29,33 @@ public class EpaycoWebhookController {
 
     private final SubscriptionRepository subscriptionRepository;
     private final LeagueRepository leagueRepository;
-    private final PlanLimitsService planLimitsService;  // ✅ Inyectamos el servicio
+    private final PlanLimitsService planLimitsService;
+    private final ProcessedPaymentRepository processedPaymentRepository;
+    private final UserLeagueRepository userLeagueRepository;
 
     @Value("${epayco.private.key}")
     private String epaycoPrivateKey;
 
     public EpaycoWebhookController(SubscriptionRepository subscriptionRepository,
                                    LeagueRepository leagueRepository,
-                                   PlanLimitsService planLimitsService) {  // ✅ Añadido al constructor
+                                   PlanLimitsService planLimitsService,
+                                   ProcessedPaymentRepository processedPaymentRepository,
+                                   UserLeagueRepository userLeagueRepository) {
         this.subscriptionRepository = subscriptionRepository;
         this.leagueRepository = leagueRepository;
         this.planLimitsService = planLimitsService;
+        this.processedPaymentRepository = processedPaymentRepository;
+        this.userLeagueRepository = userLeagueRepository;
     }
 
     @PostMapping("/epayco")
     @ResponseBody
+    @Transactional
     public ResponseEntity<String> recibirNotificacion(@RequestBody Map<String, Object> payload) {
         log.info("Webhook recibido: {}", payload);
 
         try {
-            // 1. Validar firma
+            // 1. Validar firma (MD5)
             if (!validarFirma(payload)) {
                 log.warn("Firma inválida");
                 return ResponseEntity.status(401).body("Firma inválida");
@@ -58,12 +68,18 @@ public class EpaycoWebhookController {
                 return ResponseEntity.ok("Ignorado");
             }
 
-            // 3. Obtener datos
+            // 3. Obtener datos básicos
+            String refPayco = payload.get("ref_payco").toString();
             String email = payload.get("email").toString();
             String producto = payload.get("producto").toString();
-            String refPayco = payload.get("ref_payco").toString();
 
-            // 4. Obtener el leagueId desde extra1
+            // 4. IDEMPOTENCIA: evitar procesar el mismo pago dos veces
+            if (processedPaymentRepository.findByTransactionId(refPayco).isPresent()) {
+                log.info("Pago {} ya procesado anteriormente. Ignorado.", refPayco);
+                return ResponseEntity.ok("Duplicado ignorado");
+            }
+
+            // 5. Obtener leagueId desde extra1
             String extra1 = payload.get("extra1") != null ? payload.get("extra1").toString() : null;
             if (extra1 == null) {
                 log.error("No se recibió extra1 con el leagueId");
@@ -71,17 +87,24 @@ public class EpaycoWebhookController {
             }
             Long leagueId = Long.parseLong(extra1);
 
-            // 5. Buscar la liga
+            // 6. Verificar que la liga existe
             League league = leagueRepository.findById(leagueId)
                     .orElseThrow(() -> new RuntimeException("Liga no encontrada: " + leagueId));
 
-            // 6. Identificar el plan comprado
+            // 7. VALIDACIÓN DE SEGURIDAD: el email del pagador debe ser administrador de la liga
+            boolean isAdmin = userLeagueRepository.existsAdminByEmailAndLeagueId(leagueId, email);
+            if (!isAdmin) {
+                log.warn("Intento de pago para liga {} con email {} que no es administrador", leagueId, email);
+                return ResponseEntity.status(403).body("Email no autorizado");
+            }
+
+            // 8. Identificar el plan comprado
             SubscriptionPlan plan = identificarPlan(producto);
 
-            // 7. Obtener límites del plan desde el servicio centralizado
+            // 9. Obtener límites del plan desde el servicio centralizado
             PlanLimits limits = planLimitsService.getLimitsForPlan(plan);
 
-            // 8. Obtener o crear la suscripción de la liga
+            // 10. Obtener o crear la suscripción de la liga
             Subscription subscription = league.getSubscription();
             if (subscription == null) {
                 subscription = Subscription.builder()
@@ -97,31 +120,41 @@ public class EpaycoWebhookController {
                 subscription.setUpdatedAt(LocalDateTime.now());
             }
 
-            // 9. Configurar según el tipo de plan usando los límites reales
+            // 11. Configurar según el tipo de plan usando los límites reales
             if (plan == SubscriptionPlan.UNLIMITED_YEAR) {
                 subscription.setMatchesAvailable(-1);
                 subscription.setMaxPlayers(-1);
                 subscription.setEndDate(LocalDateTime.now().plusYears(1));
             } else {
-                // Para planes por partido: sumar los partidos incluidos según el plan
-                int matchesComprados = limits.getMatchesIncluded(); // ✅ Usamos el valor real del plan
+                int matchesComprados = limits.getMatchesIncluded();
                 int currentMatches = subscription.getMatchesAvailable() != null ? subscription.getMatchesAvailable() : 0;
 
-                // Si el plan acumula (accumulatesOnUpgrade), sumamos; si no, reemplazamos
                 if (limits.isAccumulatesOnUpgrade()) {
                     subscription.setMatchesAvailable(currentMatches + matchesComprados);
                 } else {
                     subscription.setMatchesAvailable(matchesComprados);
                 }
 
-                // Establecer el máximo de jugadores según el plan (no se acumula, se reemplaza)
                 subscription.setMaxPlayers(limits.getMaxPlayers());
+                subscription.setEndDate(null);
             }
 
             subscriptionRepository.save(subscription);
-            log.info("Suscripción actualizada para liga {} con plan {} (ref: {})", leagueId, plan, refPayco);
 
+            // 12. Actualizar maxPlayers en la liga
+            league.setMaxPlayers(limits.getMaxPlayers());
+            leagueRepository.save(league);
+
+            // 13. Registrar pago procesado (idempotencia)
+            processedPaymentRepository.save(ProcessedPayment.builder()
+                    .transactionId(refPayco)
+                    .leagueId(leagueId)
+                    .processedAt(LocalDateTime.now())
+                    .build());
+
+            log.info("Suscripción actualizada para liga {} con plan {} (ref: {})", leagueId, plan, refPayco);
             return ResponseEntity.ok("OK");
+
         } catch (Exception e) {
             log.error("Error procesando webhook", e);
             return ResponseEntity.status(500).body("Error interno: " + e.getMessage());

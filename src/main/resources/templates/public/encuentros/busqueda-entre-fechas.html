@@ -1,164 +1,105 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout(~{::title}, ~{::content})}">
-
 <head>
     <title>Buscar Encuentros</title>
 </head>
-
 <body>
 <section th:fragment="content">
     <div class="container my-5">
-        <h1 class="text-center text-primary mb-4">📅 Buscar Encuentros Entre Fechas</h1>
-
-        <!-- Si querés que el formulario apunte a la ruta exacta -->
-        <form method="get"
-              th:action="@{/web/public/encuentros/entre-fechas}"
-              class="row g-3 justify-content-center mb-5">
-
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Desde:</label>
-                <input type="date" name="desde" class="form-control"
-                       th:value="${desde}" required>
+        <div class="card shadow-lg">
+            <div class="card-header bg-dark text-white text-center">
+                <h4>📅 Buscar Encuentros Entre Fechas</h4>
             </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Hasta:</label>
-                <input type="date" name="hasta" class="form-control"
-                       th:value="${hasta}" required>
-            </div>
-            <div class="col-md-2 d-flex align-items-end">
-                <button type="submit" class="btn btn-success w-100">Buscar</button>
-            </div>
-        </form>
+            <div class="card-body p-4">
+                <form method="get"
+                      th:action="@{/web/public/encuentros/entre-fechas}"
+                      class="row g-3 justify-content-center mb-5">
 
-        <div th:if="${encuentros != null}">
-            <h4 class="mb-4 text-dark">Resultados encontrados:</h4>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Desde:</label>
+                        <input type="date" name="desde" class="form-control"
+                               th:value="${desde}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Hasta:</label>
+                        <input type="date" name="hasta" class="form-control"
+                               th:value="${hasta}" required>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-success w-100">Buscar</button>
+                    </div>
+                </form>
 
-            <div th:if="${#lists.isEmpty(encuentros)}" class="alert alert-warning text-center">
-                No se encontraron encuentros en el rango de fechas seleccionado.
-            </div>
+                <div th:if="${encuentros != null}">
+                    <h4 class="mb-4 text-dark">Resultados encontrados:</h4>
 
-            <!-- Cada card con dos columnas: izquierda info, derecha resumen rapido -->
-            <div th:each="encuentro : ${encuentros}" class="card shadow-sm mb-4 border-info">
-                <div class="card-body">
-                    <div class="row">
-                        <!-- izquierda: info general -->
-                        <div class="col-md-8">
-                            <h5 class="card-title">⚽ Jornada: <span th:text="${encuentro.jornada}">Jornada</span></h5>
-                            <p><strong>Fecha:</strong> <span th:text="${encuentro.fecha}">Fecha</span></p>
-                            <p><strong>Confirmados:</strong> <span th:text="${encuentro.jugadoresConfirmados}">0</span></p>
-                            <p><strong>Estado:</strong> <span class="badge bg-dark" th:text="${encuentro.estado}">CERRADO</span></p>
+                    <div th:if="${#lists.isEmpty(encuentros)}" class="alert alert-warning text-center">
+                        No se encontraron encuentros en el rango de fechas seleccionado.
+                    </div>
 
-                            <!-- Resultado: EquipoA nombre + goles - goles + EquipoB nombre -->
-                            <p>
-                                <strong>Resultado:</strong>
+                    <div th:each="encuentro : ${encuentros}" class="card shadow-sm mb-4 border-info">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5 class="card-title">⚽ Jornada: <span th:text="${encuentro.jornada}">Jornada</span></h5>
+                                    <p><strong>Fecha:</strong> <span th:text="${encuentro.fecha}">Fecha</span></p>
+                                    <p><strong>Confirmados:</strong> <span th:text="${encuentro.jugadoresConfirmados}">0</span></p>
+                                    <p><strong>Estado:</strong> <span class="badge bg-dark" th:text="${encuentro.estado}">CERRADO</span></p>
 
-                                <!-- Equipo A -->
-                                <span th:text="${encuentro.equipoA != null ? encuentro.equipoA.nombre : 'Equipo A'}">
-        Equipo A
-    </span>
+                                    <p>
+                                        <strong>Resultado:</strong>
+                                        <span th:text="${encuentro.equipoA != null ? encuentro.equipoA.nombre : 'Equipo A'}">Equipo A</span>
+                                        <span class="badge bg-success ms-1"
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoA != null and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">Ganó</span>
+                                        <span class="badge bg-secondary ms-1"
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoA != null and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">Empató</span>
+                                        &nbsp;<strong th:text="${encuentro.golesEquipoA}">0</strong>
+                                        &nbsp;-&nbsp;
+                                        <strong th:text="${encuentro.golesEquipoB}">0</strong>&nbsp;
+                                        <span th:text="${encuentro.equipoB != null ? encuentro.equipoB.nombre : 'Equipo B'}">Equipo B</span>
+                                        <span class="badge bg-success ms-1"
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoB != null and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">Ganó</span>
+                                        <span class="badge bg-secondary ms-1"
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoB != null and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">Empató</span>
+                                    </p>
+                                </div>
 
-                                <!-- Badge Equipo A -->
-                                <span class="badge bg-success ms-1"
-                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
-                  and encuentro.equipoA != null
-                  and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">
-        Ganó
-    </span>
-
-                                <span class="badge bg-secondary ms-1"
-                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
-                  and encuentro.equipoA != null
-                  and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">
-        Empató
-    </span>
-
-                                <!-- Marcador -->
-                                &nbsp;<strong th:text="${encuentro.golesEquipoA}">0</strong>
-                                &nbsp;-&nbsp;
-                                <strong th:text="${encuentro.golesEquipoB}">0</strong>&nbsp;
-
-                                <!-- Equipo B -->
-                                <span th:text="${encuentro.equipoB != null ? encuentro.equipoB.nombre : 'Equipo B'}">
-        Equipo B
-    </span>
-
-                                <!-- Badge Equipo B -->
-                                <span class="badge bg-success ms-1"
-                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
-                  and encuentro.equipoB != null
-                  and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">
-        Ganó
-    </span>
-
-                                <span class="badge bg-secondary ms-1"
-                                      th:if="${encuentro.estado.name() == 'FINALIZADO'
-                  and encuentro.equipoB != null
-                  and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">
-        Empató
-    </span>
-                            </p>
-
-
-
-
-
-
-                            <!-- <a th:href="@{'/web/adminHome/admin/public/encuentro/detalle/'
-                            + ${encuentro.id}}" class="btn btn-outline-info">Ver Detalles</a> -->
+                                <div class="col-md-4 border-start ps-4">
+                                    <h6 class="mb-2">🏆 Resumen rápido</h6>
+                                    <p class="mb-1">
+                                        <small>⚽ Goles totales:</small>
+                                        <strong th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.totalGoles : 0}">0</strong>
+                                    </p>
+                                    <p class="mb-1">
+                                        <small>🅰️ Asistencias totales:</small>
+                                        <strong th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.totalAsistencias : 0}">0</strong>
+                                    </p>
+                                    <p class="mb-1">
+                                        <small>🏅 Goleador:</small>
+                                        <span th:text="${encuentro.estadisticas != null and encuentro.estadisticas.goleadorNombre != null
+                                        ? encuentro.estadisticas.goleadorNombre : 'Sin goles'}">Sin goles</span>
+                                        (<span th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.goleadorGoles : 0}">0</span>)
+                                    </p>
+                                    <p class="mb-0">
+                                        <small>🎯 Asistidor:</small>
+                                        <span th:text="${encuentro.estadisticas != null and encuentro.estadisticas.asistidorNombre != null
+                                        ? encuentro.estadisticas.asistidorNombre : 'Sin asistencias'}">Sin asistencias</span>
+                                        (<span th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.asistidorAsistencias : 0}">0</span>)
+                                    </p>
+                                </div>
+                            </div>
                         </div>
+                    </div>
+                </div>
 
-                        <!-- derecha: resumen rápido -->
-                        <div class="col-md-4 border-start ps-4">
-                            <h6 class="mb-2">🏆 Resumen rápido</h6>
-
-                            <p class="mb-1">
-                                <small>⚽ Goles totales:</small>
-                                <strong th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.totalGoles : 0}">0</strong>
-                            </p>
-
-                            <p class="mb-1">
-                                <small>🅰️ Asistencias totales:</small>
-                                <strong th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.totalAsistencias : 0}">0</strong>
-                            </p>
-
-                            <p class="mb-1">
-                                <small>🏅 Goleador:</small>
-                                <span th:text="${encuentro.estadisticas != null && encuentro.estadisticas.goleadorNombre != null
-        ? encuentro.estadisticas.goleadorNombre
-        : 'Sin goles'}">
-        Sin goles
-    </span>
-                                <span>
-        (<span th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.goleadorGoles : 0}">0</span>)
-    </span>
-                            </p>
-
-
-                            <p class="mb-0">
-                                <small>🎯 Asistidor:</small>
-                                <span th:text="${encuentro.estadisticas != null && encuentro.estadisticas.asistidorNombre != null
-        ? encuentro.estadisticas.asistidorNombre
-        : 'Sin asistencias'}">
-        Sin asistencias
-    </span>
-                                <span>
-        (<span th:text="${encuentro.estadisticas != null ? encuentro.estadisticas.asistidorAsistencias : 0}">0</span>)
-    </span>
-                            </p>
-
-                        </div>
-                    </div> <!-- row -->
+                <div class="text-center mt-4">
+                    <a class="btn btn-secondary" href="javascript:history.back()">
+                        <i class="bi bi-arrow-left-circle me-1"></i> Atrás
+                    </a>
                 </div>
             </div>
-
         </div>
-
-        <li class="nav-item">
-            <a class="nav-link" href="javascript:history.back()">
-                <i class="bi bi-arrow-left-circle me-1"></i> Atrás
-            </a>
-        </li>
     </div>
 </section>
 </body>

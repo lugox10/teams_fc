@@ -1,0 +1,101 @@
+/* Estilos mínimos para que funcione */
+.tactical-board {
+    display: flex;
+    gap: 1rem;
+    background: #1e2a3a;
+    border-radius: 1rem;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+.team-side {
+    flex: 1;
+    background: rgba(0,0,0,0.4);
+    border-radius: 1rem;
+    overflow: hidden;
+}
+.team-header {
+    background: #0f172a;
+    padding: 0.75rem;
+    text-align: center;
+    border-bottom: 1px solid #475569;
+}
+.team-header h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.25rem;
+}
+.players-container {
+    padding: 0.75rem;
+    min-height: 300px;
+    max-height: 500px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.player-card {
+    background: #2d3a46;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: grab;
+    border-left: 4px solid #facc15;
+}
+.player-card.dragging {
+    opacity: 0.5;
+}
+.player-info {
+    flex: 1;
+}
+.player-name {
+    font-weight: bold;
+    color: white;
+}
+.player-pos {
+    font-size: 0.8rem;
+    color: #cbd5e1;
+}
+.btn-group {
+    display: flex;
+    gap: 0.5rem;
+}
+.btn-neon {
+    background: #3b82f6;
+    border: none;
+    color: white;
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+.btn-neon:hover {
+    background: #2563eb;
+}
+.btn-remove {
+    background: #ef4444;
+}
+.btn-remove:hover {
+    background: #dc2626;
+}
+.player-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    background: #0f172a;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin-top: 0.5rem;
+}
+.player-pool .player-card {
+    width: calc(33% - 0.5rem);
+    min-width: 200px;
+}
+@media (max-width: 768px) {
+    .tactical-board {
+        flex-direction: column;
+    }
+    .player-pool .player-card {
+        width: 100%;
+    }
+}

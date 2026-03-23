@@ -16,10 +16,10 @@ public class PlanLimitsServiceImpl implements PlanLimitsService {
     static {
         LIMITS.put(SubscriptionPlan.FREE, new PlanLimits(40, 5, false, false));
         LIMITS.put(SubscriptionPlan.BASIC, new PlanLimits(40, 4, true, false));
-        LIMITS.put(SubscriptionPlan.BASIC_PLUS, new PlanLimits(80, 8, true, false));
-        LIMITS.put(SubscriptionPlan.PRO, new PlanLimits(120, 12, true, false));
-        LIMITS.put(SubscriptionPlan.ELITE, new PlanLimits(180, 16, true, true)); // PREM permite ligas privadas
-        LIMITS.put(SubscriptionPlan.PREMIUM, new PlanLimits(500, 25, true, true));
+        LIMITS.put(SubscriptionPlan.BASIC_PLUS, new PlanLimits(60, 8, true, false));
+        LIMITS.put(SubscriptionPlan.PRO, new PlanLimits(80, 12, true, false));
+        LIMITS.put(SubscriptionPlan.ELITE, new PlanLimits(100, 16, true, true)); // PREM permite ligas privadas
+        LIMITS.put(SubscriptionPlan.PREMIUM, new PlanLimits(200, 25, true, true));
         LIMITS.put(SubscriptionPlan.UNLIMITED_YEAR, new PlanLimits(-1, -1, true, true)); // -1 = ilimitado
     }
 

@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.infrastructure.controller;
+package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.TeamsAdminDTO;

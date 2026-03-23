@@ -62,25 +62,38 @@ public class LeagueController {
         LeagueDTO liga = leagueService.getCurrentUserLeague();
         model.addAttribute("liga", liga);
 
-        // Límites
+        // Límites (solo los planes que vamos a mostrar)
         Map<String, PlanLimits> limites = new HashMap<>();
         for (SubscriptionPlan plan : SubscriptionPlan.values()) {
+            // Omitimos UNLIMITED_YEAR porque no lo mostramos
+            if (plan == SubscriptionPlan.UNLIMITED_YEAR) continue;
             limites.put(plan.name(), planLimitsService.getLimitsForPlan(plan));
         }
         model.addAttribute("limites", limites);
 
-        // Precios
-        Map<String, Integer> precios = new HashMap<>();
-        precios.put("FREE", 0);
-        precios.put("BASIC", 59000);
-        precios.put("BASIC_PLUS", 119000);
-        precios.put("PRO", 159000);
-        precios.put("ELITE", 199000);
-        precios.put("PREMIUM", 249000);
-        precios.put("UNLIMITED_YEAR", 799000);
-        model.addAttribute("precios", precios);
+        // Precios en USD (base) y COP (calculado)
+        double usdToCopRate = 3700.0; // tasa actual
+        Map<String, Double> usdPrices = new HashMap<>();
+        Map<String, Integer> copPrices = new HashMap<>();
 
-        // Datos para el botón
+        usdPrices.put("FREE", 0.0);
+        usdPrices.put("BASIC", 9.9);
+        usdPrices.put("BASIC_PLUS", 18.9);
+        usdPrices.put("PRO", 27.9);
+        usdPrices.put("ELITE", 35.0);
+        usdPrices.put("PREMIUM", 50.0);
+        // UNLIMITED_YEAR no se incluye
+
+        for (Map.Entry<String, Double> entry : usdPrices.entrySet()) {
+            int cop = (int) Math.round(entry.getValue() * usdToCopRate);
+            copPrices.put(entry.getKey(), cop);
+        }
+
+        model.addAttribute("usdPrices", usdPrices);
+        model.addAttribute("copPrices", copPrices);
+        model.addAttribute("usdRate", usdToCopRate);
+
+        // Datos para el botón de pago (ePayco)
         model.addAttribute("baseUrl", baseUrl);
         model.addAttribute("epaycoPublicKey", epaycoPublicKey.trim());
 

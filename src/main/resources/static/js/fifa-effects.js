@@ -1,13 +1,18 @@
-// FIFA Card Effects
+// FIFA Card Effects - Versión móvil amigable
 class FifaCardEffects {
     constructor() {
-        this.initCardEffects();
-        this.initProgressBars();
-        this.initHoverEffects();
+        // Detectar si es móvil (pantalla < 768px o dispositivo táctil)
+        this.isMobile = window.matchMedia('(max-width: 768px)').matches || 'ontouchstart' in window;
+
+        if (!this.isMobile) {
+            this.initCardEffects();
+            this.initHoverEffects();
+        }
+        this.initProgressBars(); // Las barras de progreso son seguras
     }
 
     initCardEffects() {
-        // Add ripple effect to cards
+        // Efecto ripple (solo para desktop)
         document.querySelectorAll('.fifa-card').forEach(card => {
             card.addEventListener('click', (e) => {
                 const ripple = document.createElement('span');
@@ -39,13 +44,11 @@ class FifaCardEffects {
     }
 
     initProgressBars() {
-        // Animate progress bars on scroll
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     const progressBar = entry.target;
                     const width = progressBar.getAttribute('data-width') || '100%';
-
                     setTimeout(() => {
                         progressBar.style.width = width;
                     }, 300);
@@ -62,7 +65,7 @@ class FifaCardEffects {
     }
 
     initHoverEffects() {
-        // Parallax effect on hover
+        // Parallax effect solo en desktop
         document.querySelectorAll('.fifa-card').forEach(card => {
             card.addEventListener('mousemove', (e) => {
                 const rect = card.getBoundingClientRect();
@@ -93,12 +96,12 @@ class FifaCardEffects {
     }
 }
 
-// Initialize when DOM is loaded
+// Inicializar cuando DOM esté listo
 document.addEventListener('DOMContentLoaded', () => {
     new FifaCardEffects();
 });
 
-// Add CSS for ripple animation
+// Agregar CSS para ripple
 const style = document.createElement('style');
 style.textContent = `
     @keyframes ripple {
@@ -109,3 +112,31 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// ranking.js
+// ranking.js
+document.addEventListener('DOMContentLoaded', function() {
+    const cards = document.querySelectorAll('.summary-card');
+    const tables = {
+        '#tablaPuntaje': document.getElementById('tablaPuntaje'),
+        '#tablaGoleadores': document.getElementById('tablaGoleadores'),
+        '#tablaAsistidores': document.getElementById('tablaAsistidores')
+    };
+
+    cards.forEach(card => {
+        card.addEventListener('click', function(e) {
+            const targetId = this.getAttribute('data-target');
+            // Ocultar todas las tablas
+            Object.values(tables).forEach(table => {
+                if (table) table.classList.add('d-none');
+            });
+            // Quitar active de todas las cards
+            cards.forEach(c => c.classList.remove('active'));
+            // Mostrar la tabla correspondiente
+            const targetTable = tables[targetId];
+            if (targetTable) targetTable.classList.remove('d-none');
+            // Marcar esta card como activa
+            this.classList.add('active');
+        });
+    });
+});

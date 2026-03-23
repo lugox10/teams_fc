@@ -1,0 +1,728 @@
+/* =================================================
+   ESTILOS GLOBALES UNIFICADOS (VERSIÓN CORREGIDA)
+   Sin sombras de texto.
+   Formularios claros en páginas normales.
+   Estilo FIFA oscuro solo donde aplique.
+   ================================================= */
+
+/* 1) Base general: elimina TODAS las sombras de texto */
+* {
+    text-shadow: none !important;
+}
+
+/* 2) Tipografía base (color oscuro por defecto) */
+body {
+    color: #212529;
+    background-color: #f8f9fa;
+}
+
+/* 3) Secciones con fondo oscuro: todo el texto blanco */
+.hero-bg,
+.league-detail-section,
+.home-page-section,
+.home-page-section-home,
+.home-page-section-player,
+.home-page-section-admin,
+.stats-page-section,
+.fifa-card,
+.home-card,
+.fifa-stat-card,
+.create-card,
+.card.fifa-card,
+.card.home-card,
+.card.fifa-stat-card {
+    color: #fff !important;
+}
+
+/* 4) Títulos dentro de zonas oscuras: blanco (y sin sombra, ya eliminada globalmente) */
+.hero-bg h1, .hero-bg h2, .hero-bg h3, .hero-bg h4, .hero-bg h5, .hero-bg h6,
+.hero-bg .card-header, .hero-bg .section-title,
+.league-detail-section h1, .league-detail-section h2, .league-detail-section h3,
+.league-detail-section h4, .league-detail-section h5, .league-detail-section h6,
+.league-detail-section .card-header, .league-detail-section .section-title,
+.home-page-section h1, .home-page-section h2, .home-page-section h3,
+.home-page-section h4, .home-page-section h5, .home-page-section h6,
+.home-page-section .card-header, .home-page-section .section-title,
+.home-page-section-home h1, .home-page-section-home h2, .home-page-section-home h3,
+.home-page-section-home h4, .home-page-section-home h5, .home-page-section-home h6,
+.home-page-section-home .card-header, .home-page-section-home .section-title,
+.home-page-section-player h1, .home-page-section-player h2, .home-page-section-player h3,
+.home-page-section-player h4, .home-page-section-player h5, .home-page-section-player h6,
+.home-page-section-player .card-header, .home-page-section-player .section-title,
+.home-page-section-admin h1, .home-page-section-admin h2, .home-page-section-admin h3,
+.home-page-section-admin h4, .home-page-section-admin h5, .home-page-section-admin h6,
+.home-page-section-admin .card-header, .home-page-section-admin .section-title,
+.stats-page-section h1, .stats-page-section h2, .stats-page-section h3,
+.stats-page-section h4, .stats-page-section h5, .stats-page-section h6,
+.stats-page-section .card-header, .stats-page-section .section-title,
+.fifa-card h1, .fifa-card h2, .fifa-card h3, .fifa-card h4, .fifa-card h5, .fifa-card h6,
+.fifa-card .card-header, .fifa-card .section-title,
+.home-card h1, .home-card h2, .home-card h3, .home-card h4, .home-card h5, .home-card h6,
+.home-card .card-header, .home-card .section-title,
+.fifa-stat-card h1, .fifa-stat-card h2, .fifa-stat-card h3, .fifa-stat-card h4,
+.fifa-stat-card h5, .fifa-stat-card h6, .fifa-stat-card .card-header,
+.fifa-stat-card .section-title,
+.create-card h1, .create-card h2, .create-card h3, .create-card h4,
+.create-card h5, .create-card h6, .create-card .card-header,
+.create-card .section-title {
+    color: #fff !important;
+}
+
+/* 5) Badges con colores específicos (texto blanco) */
+.badge.bg-success,
+.badge.bg-warning,
+.badge.bg-danger,
+.badge.bg-primary,
+.badge.bg-info {
+    color: #fff !important;
+}
+
+/* =================================================
+   FORMULARIOS CLAROS (registro, editar liga, etc.)
+   ================================================= */
+
+/* Tarjeta común de formulario */
+.card:not(.fifa-card):not(.home-card):not(.fifa-stat-card):not(.create-card) {
+    background: #fff !important;
+    color: #212529 !important;
+    border: 1px solid #dee2e6;
+}
+
+/* Encabezado y pie de esas tarjetas (si usan .card-header/.card-footer) */
+.card:not(.fifa-card) .card-header,
+.card:not(.fifa-card) .card-footer {
+    background: #212529 !important;
+    color: #fff !important;
+}
+
+/* Etiquetas visibles */
+.card:not(.fifa-card) label {
+    color: #212529 !important;
+    font-weight: 600;
+}
+
+/* Textos auxiliares */
+.card:not(.fifa-card) small,
+.card:not(.fifa-card) .form-text {
+    color: #6c757d !important;
+}
+
+/* Inputs, selects, textareas en formularios claros */
+.card:not(.fifa-card) input,
+.card:not(.fifa-card) select,
+.card:not(.fifa-card) textarea {
+    background: #f8f9fa !important;
+    color: #212529 !important;
+    border: 2px solid #ced4da !important;
+    box-shadow: none !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* Placeholder visible */
+.card:not(.fifa-card) input::placeholder,
+.card:not(.fifa-card) textarea::placeholder {
+    color: #6c757d !important;
+}
+
+/* Focus con neón solo al enfocar */
+.card:not(.fifa-card) input:focus,
+.card:not(.fifa-card) select:focus,
+.card:not(.fifa-card) textarea:focus {
+    background: #ffffff !important;
+    color: #212529 !important;
+    border-color: #00ffff !important;
+    box-shadow: 0 0 6px #00ffff, 0 0 12px #00ffff !important;
+    outline: none !important;
+}
+
+/* Campo inválido */
+.card:not(.fifa-card) .is-invalid {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 6px rgba(220,53,69,0.35) !important;
+}
+
+/* Mensaje de error */
+.invalid-feedback {
+    color: #dc3545 !important;
+    font-weight: 600;
+}
+
+/* Botón principal en formulario claro */
+.card:not(.fifa-card) .btn-primary {
+    background: #0d6efd;
+    border-color: #0d6efd;
+    color: #fff;
+}
+.card:not(.fifa-card) .btn-primary:hover {
+    background: #0b5ed7;
+    border-color: #0a58ca;
+}
+
+/* Enlace en el footer */
+.card:not(.fifa-card) a {
+    color: #0d6efd;
+    font-weight: 600;
+    text-decoration: none;
+}
+.card:not(.fifa-card) a:hover {
+    text-decoration: underline;
+}
+
+/* =================================================
+   CHECKBOX EN FORMULARIOS CLAROS (visible y funcional)
+   ================================================= */
+
+.card:not(.fifa-card) .form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-left: 0 !important;
+}
+
+.card:not(.fifa-card) .form-check-input {
+    width: 1.2rem !important;
+    height: 1.2rem !important;
+    margin-top: 0 !important;
+    margin-left: 0 !important;
+    background-color: #fff !important;
+    border: 2px solid #212529 !important;
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    -moz-appearance: checkbox !important;
+    transform: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.card:not(.fifa-card) .form-check-input:checked {
+    background-color: #00ffff !important;
+    border-color: #00ffff !important;
+    box-shadow: 0 0 6px #00ffff, 0 0 12px #00ffff !important;
+}
+
+.card:not(.fifa-card) .form-check-label {
+    color: #212529 !important;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.card:not(.fifa-card) .form-check-label a {
+    color: #0d6efd;
+    font-weight: 600;
+    text-decoration: none;
+}
+.card:not(.fifa-card) .form-check-label a:hover {
+    text-decoration: underline;
+}
+
+/* =================================================
+   ZONAS OSCURAS FIFA: inputs con neón sutil
+   ================================================= */
+
+.fifa-card input,
+.fifa-card textarea,
+.fifa-card select,
+.home-card input,
+.home-card textarea,
+.home-card select {
+    background: rgba(0, 0, 0, 0.5) !important;
+    color: #fff !important;
+    border: 2px solid #00ffff !important;
+    box-shadow: none !important;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.fifa-card input:focus,
+.fifa-card textarea:focus,
+.fifa-card select:focus,
+.home-card input:focus,
+.home-card textarea:focus,
+.home-card select:focus {
+    background: rgba(0, 0, 0, 0.65) !important;
+    color: #fff !important;
+    border-color: #00ffff !important;
+    box-shadow: 0 0 8px #00ffff, 0 0 15px #00ffff !important;
+    outline: none !important;
+}
+
+.fifa-card input::placeholder,
+.home-card input::placeholder,
+.fifa-card textarea::placeholder,
+.home-card textarea::placeholder {
+    color: rgba(255,255,255,0.7) !important;
+}
+
+/* =================================================
+   MODALES: sin congelamiento
+   ================================================= */
+
+.modal-content,
+.modal-content.fifa-card,
+.modal-content.fifa-modal {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none !important;
+    transition: none !important;
+}
+
+.modal {
+    z-index: 1055 !important;
+}
+
+.modal-backdrop {
+    z-index: 1050 !important;
+}
+
+/* =================================================
+   MÓVIL
+   ================================================= */
+
+@media (max-width: 768px) {
+    .fifa-card {
+        transform: none !important;
+        transition: none !important;
+        will-change: auto !important;
+    }
+
+    .fifa-card:hover {
+        transform: none !important;
+        box-shadow: 0 0 8px #ffd700, 0 0 15px #ffd700 !important;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table {
+        min-width: 700px;
+    }
+}
+
+/* =================================================
+   BOTONES EN FORMULARIOS CLAROS
+   ================================================= */
+
+/* Botón primario (guardar, crear, etc.) */
+.card:not(.fifa-card) .btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #fff;
+    border-radius: 0.5rem;
+    padding: 0.5rem 1.5rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+.card:not(.fifa-card) .btn-primary:hover {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(13, 110, 253, 0.2);
+}
+
+/* Botón secundario (cancelar, etc.) - estilo blanco con borde rojo */
+.card:not(.fifa-card) .btn-secondary {
+    background-color: #fff !important;
+    border-color: #dc3545 !important;
+    color: #dc3545 !important;
+    border-radius: 0.5rem;
+    padding: 0.5rem 1.5rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+.card:not(.fifa-card) .btn-secondary:hover {
+    background-color: #dc3545 !important;
+    border-color: #dc3545 !important;
+    color: #fff !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(220, 53, 69, 0.2);
+}
+
+/* Si algún botón usa .btn-outline-secondary (por ejemplo, en modales) */
+.card:not(.fifa-card) .btn-outline-secondary {
+    border-color: #dc3545;
+    color: #dc3545;
+    background: transparent;
+}
+.card:not(.fifa-card) .btn-outline-secondary:hover {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+/* =================================================
+   ESTILOS MEJORADOS PARA EL NAVBAR Y DROPDOWNS
+   ================================================= */
+
+/* Navbar base */
+.navbar {
+    background: linear-gradient(135deg, #0a1922 0%, #0f2a36 100%) !important;
+    border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(4px);
+}
+
+/* Enlaces del navbar */
+.navbar .nav-link {
+    color: #ffffff !important;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+}
+.navbar .nav-link:hover,
+.navbar .nav-link:focus {
+    background: rgba(255, 215, 0, 0.15);
+    color: #ffd700 !important;
+    transform: translateY(-1px);
+}
+
+/* Botón toggler (hamburguesa) */
+.navbar-toggler {
+    border-color: rgba(255, 215, 0, 0.5);
+}
+.navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255, 215, 0, 1)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* Dropdown menú */
+.dropdown-menu {
+    background: rgba(10, 25, 34, 0.95) !important;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 215, 0, 0.5);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 10px rgba(255, 215, 0, 0.2);
+    padding: 0.5rem 0;
+    margin-top: 0.5rem;
+}
+
+/* Items del dropdown */
+.dropdown-item {
+    color: #ffffff !important;
+    padding: 0.6rem 1.5rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+}
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background: rgba(255, 215, 0, 0.2) !important;
+    color: #ffd700 !important;
+    border-left-color: #ffd700;
+    transform: translateX(4px);
+}
+
+/* Divisor dentro del dropdown */
+.dropdown-divider {
+    border-top: 1px solid rgba(255, 215, 0, 0.3);
+    margin: 0.5rem 0;
+}
+
+/* Botón de salir (logout) */
+.btn-outline-light {
+    border: 1px solid rgba(255, 215, 0, 0.7);
+    color: #ffffff !important;
+    background: transparent;
+    transition: all 0.3s ease;
+}
+.btn-outline-light:hover {
+    background: rgba(255, 215, 0, 0.2);
+    border-color: #ffd700;
+    color: #ffd700 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+}
+
+/* Ajuste para móviles: dropdown más compacto */
+@media (max-width: 992px) {
+    .dropdown-menu {
+        background: rgba(10, 25, 34, 0.98) !important;
+        border: none;
+        box-shadow: none;
+    }
+    .dropdown-item:hover {
+        transform: translateX(0);
+    }
+}
+
+/* Asegurar que navbar y dropdowns estén por encima del contenido */
+.navbar {
+    position: relative;
+    z-index: 1030;
+}
+.navbar-collapse {
+    overflow: visible !important;
+}
+.dropdown-menu {
+    z-index: 1060 !important;
+}
+
+/* ranking.css - estilos específicos para la página de ranking */
+
+/* ranking.css - estilos específicos para la página de ranking */
+
+/* Fondo y overlay ya están en stats-page-section (global-text-fix.css) */
+/* =================================================
+   ranking.css - Personalizaciones sobre estilos FIFA
+   ================================================= */
+/* =================================================
+   ranking.css - Estilo FIFA potenciado
+   ================================================= */
+
+/* ===== Tarjetas (heredan .fifa-card) ===== */
+.card-puntaje {
+    border-color: #ffd700 !important;
+}
+.card-puntaje.active,
+.card-puntaje:hover {
+    border-color: #ffd700 !important;
+    box-shadow: 0 0 25px #ffd700, 0 0 35px rgba(255, 215, 0, 0.8) !important;
+    background: rgba(255, 215, 0, 0.25) !important;
+}
+
+.card-goleadores {
+    border-color: #0d6efd !important;
+}
+.card-goleadores.active,
+.card-goleadores:hover {
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 25px #0d6efd, 0 0 35px rgba(13, 110, 253, 0.8) !important;
+    background: rgba(13, 110, 253, 0.25) !important;
+}
+
+.card-asistidores {
+    border-color: #dc3545 !important;
+}
+.card-asistidores.active,
+.card-asistidores:hover {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 25px #dc3545, 0 0 35px rgba(220, 53, 69, 0.8) !important;
+    background: rgba(220, 53, 69, 0.25) !important;
+}
+
+/* Icono que gira al expandir */
+.transition-icon {
+    transition: transform 0.3s ease;
+}
+.card-puntaje.active .transition-icon,
+.card-goleadores.active .transition-icon,
+.card-asistidores.active .transition-icon {
+    transform: rotate(180deg);
+}
+
+/* ===== Contenedor de la tabla (carta) ===== */
+.ranking-table-section {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(8px);
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    overflow: hidden;
+    transition: box-shadow 0.3s ease;
+    margin-bottom: 2rem;
+}
+.ranking-table-section:hover {
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+}
+
+/* ===== Encabezado de la tabla (título) ===== */
+.table-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 2px solid;
+    background: rgba(0, 0, 0, 0.5);
+}
+.header-puntaje {
+    border-bottom-color: #ffd700;
+}
+.header-puntaje h4 {
+    color: #ffd700;
+}
+.header-goleadores {
+    border-bottom-color: #0d6efd;
+}
+.header-goleadores h4 {
+    color: #0d6efd;
+}
+.header-asistidores {
+    border-bottom-color: #dc3545;
+}
+.header-asistidores h4 {
+    color: #dc3545;
+}
+
+/* ===== Estilos de la tabla (fondo transparente) ===== */
+.ranking-table-section .table {
+    background: transparent !important;
+    color: #fff;
+    margin-bottom: 0;
+}
+
+/* Cabeceras de columnas (thead) con colores temáticos */
+.ranking-table-section .gold-header th {
+    background-color: rgba(255, 215, 0, 0.25);
+    border-bottom: 2px solid #ffd700;
+    color: #ffd700;
+}
+.ranking-table-section .blue-header th {
+    background-color: rgba(13, 110, 253, 0.25);
+    border-bottom: 2px solid #0d6efd;
+    color: #0d6efd;
+}
+.ranking-table-section .red-header th {
+    background-color: rgba(220, 53, 69, 0.25);
+    border-bottom: 2px solid #dc3545;
+    color: #dc3545;
+}
+
+/* Filas de la tabla */
+.ranking-table-section .table tbody tr {
+    transition: all 0.2s ease;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ranking-table-section .table tbody tr:hover {
+    background: rgba(255, 215, 0, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+}
+.ranking-table-section .table td,
+.ranking-table-section .table th {
+    border-top: none;
+    vertical-align: middle;
+}
+
+/* Tabla activa (cuando la tarjeta está expandida) */
+.ranking-table-section:not(.d-none) {
+    border-color: currentColor;
+    box-shadow: 0 0 20px currentColor;
+}
+
+/* Ajuste móvil */
+@media (max-width: 768px) {
+    .table-responsive {
+        overflow-x: auto;
+    }
+    .ranking-table-section {
+        margin: 0 0.5rem 1.5rem;
+    }
+}
+
+
+/* =================================================
+   planes.css - Estilo FIFA para la página de planes
+   ================================================= */
+
+/* Contenedor principal ya tiene fondo con stats-page-section */
+
+/* Tarjeta base (hereda .fifa-card) */
+.plan-card {
+    transition: all 0.3s ease;
+    cursor: default;
+}
+
+.plan-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+}
+
+/* Plan actual (resaltado) */
+.plan-card.current-plan {
+    border-color: #ffd700 !important;
+    box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
+    background: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Iconos de los planes */
+.plan-card i {
+    color: #ffd700;
+    filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.5));
+}
+
+/* Precio en USD (destacado) */
+.plan-price-usd {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #ffd700;
+    line-height: 1.2;
+    text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+}
+
+/* Lista de características */
+.plan-card .list-unstyled li {
+    margin-bottom: 0.6rem;
+    font-size: 0.9rem;
+}
+
+.plan-card .bi-check-circle-fill {
+    color: #ffd700;
+    font-size: 1rem;
+}
+
+/* Botones dentro de la tarjeta */
+.plan-card .fifa-btn {
+    width: 100%;
+    padding: 0.6rem 1rem;
+}
+
+/* Para el botón deshabilitado */
+.plan-card .fifa-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Ajuste para móviles */
+@media (max-width: 768px) {
+    .plan-price-usd {
+        font-size: 1.6rem;
+    }
+    .plan-card .list-unstyled li {
+        font-size: 0.8rem;
+    }
+}
+
+/* =================================================
+   ESTILOS CLAROS PARA MODAL DE GESTIÓN DE ADMINISTRADORES
+   ================================================= */
+.modal-claro input,
+.modal-claro select,
+.modal-claro textarea {
+    background: #f8f9fa !important;
+    color: #212529 !important;
+    border: 2px solid #ced4da !important;
+    box-shadow: none !important;
+}
+.modal-claro input:focus,
+.modal-claro select:focus,
+.modal-claro textarea:focus {
+    background: #ffffff !important;
+    border-color: #00ffff !important;
+    box-shadow: 0 0 6px #00ffff, 0 0 12px #00ffff !important;
+    outline: none !important;
+}
+.modal-claro label,
+.modal-claro .form-label {
+    color: #212529 !important;
+}
+.modal-claro .alert {
+    background-color: #f8f9fa !important;
+    color: #212529 !important;
+    border-color: #dee2e6 !important;
+}
+.modal-claro .btn-primary {
+    background: #0d6efd !important;
+    border-color: #0d6efd !important;
+    color: #fff !important;
+}
+.modal-claro .btn-primary:hover {
+    background: #0b5ed7 !important;
+}
+.modal-claro .btn-secondary {
+    background: #fff !important;
+    border-color: #dc3545 !important;
+    color: #dc3545 !important;
+}
+.modal-claro .btn-secondary:hover {
+    background: #dc3545 !important;
+    color: #fff !important;
+}

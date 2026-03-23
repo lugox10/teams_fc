@@ -6,115 +6,116 @@
     <link rel="stylesheet" th:href="@{/css/planes.css}">
 </head>
 <body>
-<section th:fragment="section">
-    <div class="container my-4">
-        <div class="text-center mb-4">
-            <h1 class="display-5 fw-bold">Elige el plan para tu liga</h1>
-            <!-- Depuración (opcional) -->
-            <p th:text="'Plan actual: ' + ${liga.plan}"></p>
-            <p th:text="'Tipo de plan: ' + ${#strings.toString(liga.plan.getClass().simpleName)}"></p>
+<section th:fragment="section" class="stats-page-section py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h1 class="display-5 fw-bold text-white">Elige el plan para tu liga</h1>
+            <p class="text-white-50">Potencia tu liga con nuestras suscripciones</p>
+            <p class="text-white-50 small" th:text="'Plan actual: ' + ${liga.plan}"></p>
         </div>
 
-        <div class="row g-3 justify-content-center">
-            <!-- Iteramos sobre todos los planes -->
-            <div class="col-md-3 col-sm-6" th:each="plan : ${T(com.lugo.teams_fc.domain.model.SubscriptionPlan).values()}">
-                <div class="card plan-card text-center h-100"
-                     th:classappend="${liga.plan != null and liga.plan == plan ? 'selected border-primary' : ''}">
-                    <div class="card-body">
+        <div class="row g-4 justify-content-center">
+            <!-- Filtramos el plan UNLIMITED_YEAR -->
+            <div class="col-md-6 col-lg-4 col-xl-3"
+                 th:each="plan : ${T(com.lugo.teams_fc.domain.model.SubscriptionPlan).values()}"
+                 th:if="${plan != T(com.lugo.teams_fc.domain.model.SubscriptionPlan).UNLIMITED_YEAR}">
+                <div class="fifa-card plan-card h-100"
+                     th:classappend="${liga.plan != null and liga.plan == plan ? 'current-plan' : ''}">
+                    <div class="card-body text-center p-4">
                         <!-- Icono según plan -->
-                        <i class="bi" th:classappend="${plan == 'FREE' ? 'bi-gem text-secondary' :
-                                                           (plan == 'BASIC' ? 'bi-star-fill text-primary' :
-                                                           (plan == 'BASIC_PLUS' ? 'bi-star-half text-primary' :
-                                                           (plan == 'PRO' ? 'bi-trophy-fill text-success' :
-                                                           (plan == 'ELITE' ? 'bi-shield-fill text-info' :
-                                                           (plan == 'PREMIUM' ? 'bi-crown-fill text-warning' :
-                                                           'bi-infinity text-dark')))))}"
-                           style="font-size: 2rem;"></i>
-                        <h5 class="card-title mt-2" th:text="${plan}">BASIC</h5>
+                        <i class="bi display-1"
+                           th:classappend="${plan == 'FREE' ? 'bi-gem' :
+                                           (plan == 'BASIC' ? 'bi-star-fill' :
+                                           (plan == 'BASIC_PLUS' ? 'bi-star-half' :
+                                           (plan == 'PRO' ? 'bi-trophy-fill' :
+                                           (plan == 'ELITE' ? 'bi-shield-fill' :
+                                           (plan == 'PREMIUM' ? 'bi-crown-fill' :
+                                           '')))))}"></i>
 
-                        <!-- Precio -->
-                        <div class="plan-price" th:text="'$' + ${precios[plan.name()]}">$59000</div>
-                        <div class="plan-period mb-2" th:text="${plan == 'UNLIMITED_YEAR' ? 'por año' : 'Por plan'}">
-                            Por plan
+                        <!-- Nombre del plan -->
+                        <h3 class="mt-3" th:text="${plan}">BASIC</h3>
+
+                        <!-- Precios -->
+                        <div class="mt-3">
+                            <!-- USD destacado (GRATIS para FREE) -->
+                            <span th:if="${plan == 'FREE'}" class="plan-price-usd">GRATIS</span>
+                            <span th:if="${plan != 'FREE'}"
+                                  class="plan-price-usd"
+                                  th:text="'USD ' + ${#numbers.formatDecimal(usdPrices[plan.name()], 0, 'COMMA', 2, 'POINT')}">
+                                USD 9.90
+                            </span>
+                            <!-- COP como referencia (solo para planes pagos) -->
+                            <small th:if="${plan != 'FREE'}" class="text-white-50 d-block">
+                                ≈ COP <span th:text="'$' + ${#numbers.formatInteger(copPrices[plan.name()], 0, 'COMMA')}"></span>
+                            </small>
                         </div>
 
-                        <!-- Depuración: muestra el precio obtenido -->
-                        <p th:text="'Precio desde mapa: ' + ${precios[plan.name()]}" style="font-size:0.8rem; color:gray;"></p>
-
                         <!-- Características según límites -->
-                        <ul class="list-unstyled mt-2 small">
+                        <ul class="list-unstyled mt-4 text-start">
                             <li th:if="${limites[plan.name()].maxPlayers == -1}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>Jugadores ilimitados
+                                <i class="bi bi-check-circle-fill text-gold me-2"></i> Jugadores ilimitados
                             </li>
                             <li th:if="${limites[plan.name()].maxPlayers != -1}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>
+                                <i class="bi bi-check-circle-fill text-gold me-2"></i>
                                 Hasta <span th:text="${limites[plan.name()].maxPlayers}"></span> jugadores
                             </li>
                             <li th:if="${limites[plan.name()].matchesIncluded == -1}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>Partidos ilimitados
+                                <i class="bi bi-check-circle-fill text-gold me-2"></i> Partidos ilimitados
                             </li>
                             <li th:if="${limites[plan.name()].matchesIncluded != -1}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>
+                                <i class="bi bi-check-circle-fill text-gold me-2"></i>
                                 <span th:text="${limites[plan.name()].matchesIncluded}"></span> partidos incluidos
                             </li>
                             <li th:if="${plan != 'FREE'}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>Estadísticas avanzadas
-                            </li>
-                            <li th:if="${plan == 'FREE'}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>Estadísticas básicas
+                                <i class="bi bi-check-circle-fill text-gold me-2"></i> Estadísticas avanzadas
                             </li>
                             <li th:if="${limites[plan.name()].privateLeaguesAllowed}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>Ligas privadas
+                                <i class="bi bi-check-circle-fill text-gold me-2"></i> Ligas privadas
                             </li>
-                            <li th:if="${plan == 'PREMIUM' or plan == 'ELITE' or plan == 'UNLIMITED_YEAR'}">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>Soporte prioritario
+                            <li th:if="${plan == 'PREMIUM' or plan == 'ELITE'}">
+                                <i class="bi bi-check-circle-fill text-gold me-2"></i> Soporte prioritario
                             </li>
                         </ul>
 
-                        <!-- Botón para plan actual -->
-                        <div th:if="${liga.plan != null and liga.plan == plan}">
-                            <button class="btn w-100 btn-outline-secondary" disabled>Plan actual</button>
-                        </div>
-
-                        <!-- Cambio a FREE (sin pago) -->
-                        <div th:if="${(liga.plan == null or liga.plan != plan) and plan == 'FREE'}">
-                            <form th:action="@{/web/league/plan/update}" method="post">
-                                <input type="hidden" name="nuevoPlan" th:value="${plan}">
-                                <button type="submit" class="btn w-100 btn-outline-primary">Cambiar a FREE</button>
-                            </form>
-                        </div>
-
-                        <!-- BOTÓN DE PAGO DINÁMICO (solo para planes pagos) -->
-                        <!-- BOTÓN DE PAGO CON FRAGMENTO (solo para planes pagos) -->
-                        <!-- BOTÓN DE PAGO CON FRAGMENTO (solo para planes pagos) -->
-                        <!-- BOTÓN DE PAGO CON CHECKOUT PROGRAMÁTICO -->
-                        <div th:if="${(liga.plan == null or liga.plan != plan) and plan.name() != 'FREE'}">
-                            <button type="button"
-                                    class="btn btn-primary w-100 btn-pago-programatico"
-                                    th:data-plan-name="${plan.name()}"
-                                    th:data-plan-amount="${precios[plan.name()]}"
-                                    th:data-plan-description="'Plan ' + ${plan}"
-                                    th:data-league-id="${liga.id}">
-                                Pagar con ePayco
-                            </button>
+                        <!-- Botón de acción -->
+                        <div class="mt-4">
+                            <div th:if="${liga.plan != null and liga.plan == plan}">
+                                <button class="fifa-btn btn-outline-secondary w-100" disabled>Plan actual</button>
+                            </div>
+                            <div th:if="${(liga.plan == null or liga.plan != plan) and plan == 'FREE'}">
+                                <form th:action="@{/web/league/plan/update}" method="post">
+                                    <input type="hidden" name="nuevoPlan" th:value="${plan}">
+                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100">Cambiar a FREE</button>
+                                </form>
+                            </div>
+                            <div th:if="${(liga.plan == null or liga.plan != plan) and plan.name() != 'FREE'}">
+                                <button type="button"
+                                        class="fifa-btn fifa-btn-primary w-100 btn-pago-programatico"
+                                        th:data-plan-name="${plan.name()}"
+                                        th:data-plan-amount="${copPrices[plan.name()]}"
+                                        th:data-plan-description="'Plan ' + ${plan}"
+                                        th:data-league-id="${liga.id}">
+                                    Pagar con ePayco
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="text-center mt-4">
-            <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary">
+        <div class="text-center mt-5">
+            <a th:href="@{/web/league/mi-liga}" class="fifa-btn fifa-btn-outline">
                 <i class="bi bi-arrow-left"></i> Volver a la liga
             </a>
         </div>
     </div>
 </section>
+
 <!-- Toast para alertas -->
+<div th:replace="~{fragments/toast :: toast}"></div>
+
 <script src="https://checkout.epayco.co/checkout.js"></script>
-
-<!-- Loader de ePayco (DEBE IR AL FINAL) -->
-
-
+<script th:src="@{/js/checkout-handler.js}"></script>
 </body>
 </html>

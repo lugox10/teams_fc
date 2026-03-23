@@ -93,6 +93,35 @@
     z-index: 2;
 }
 
+
+/* ---------- FONDO DE PÁGINA (detalle ncuentro ) ---------- */
+.detalle-encuentro-section {
+    min-height: 100vh;
+    background-image: url('/teams-fc/images/teams.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 2rem 0;
+}
+.detalle-encuentro-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    /* z-index ELIMINADO – esta era la causa del congelamiento */
+}
+.detalle-encuentro-section .container {
+    position: relative;
+
+}
+
 /* ---------- TÍTULO ---------- */
 .home-page-section .section-title {
     font-size: 2.5rem;
