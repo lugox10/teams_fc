@@ -3,8 +3,6 @@
       th:replace="~{layout :: layout('Inicio del Jugador', ~{::section})}">
 <head>
     <title th:fragment="titulo">Player Crack</title>
-
-
 </head>
 <body>
 <section th:fragment="section" class="home-page-section-player">
@@ -72,12 +70,11 @@
                                 </div>
                             </div>
 
-                            <!-- Línea de equipos (destacada) -->
                             <!-- Línea de equipos (destacada) con colores neón -->
                             <p class="fw-bold mb-1 fs-6">
-                                <span  th:text="${match.equipoA.nombre}">Equipo A</span>
+                                <span th:text="${match.equipoA.nombre}">Equipo A</span>
                                 <span style="color: #00ffff; text-shadow: 0 0 5px #00ffff;"> vs </span>
-                                <span  th:text="${match.equipoB.nombre}">Equipo B</span>
+                                <span th:text="${match.equipoB.nombre}">Equipo B</span>
                             </p>
 
                             <!-- Formato y confirmados (con displayName) -->
@@ -85,7 +82,6 @@
                                 <span class="badge bg-info me-2" th:text="${match.matchFormat.displayName}">11 vs 11</span>
                                 <span class="badge bg-primary" th:text="${match.jugadoresConfirmados}+' confirmados'">0 confirmados</span>
                             </p>
-
 
                             <!-- Botones: más pequeños, en móvil se apilan -->
                             <div class="d-flex flex-column flex-md-row gap-2 justify-content-center mt-2">
@@ -105,8 +101,8 @@
                                         <i class="bi bi-check-circle"></i> Confirmar
                                     </button>
                                     <span th:if="${yaConfirmado}" class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto disabled">
-                                <i class="bi bi-check-circle-fill"></i> Ya confirmaste
-                            </span>
+                                        <i class="bi bi-check-circle-fill"></i> Ya confirmaste
+                                    </span>
                                 </th:block>
                             </div>
                         </div>
@@ -129,6 +125,7 @@
         <div th:if="${#lists.isEmpty(partidosDelMes)}" class="alert alert-info text-center my-5">
             No hay partidos programados en este mes.
         </div>
+
         <!-- ========================= FILA PRINCIPAL: QR + BUSCADOR + DISPONIBILIDAD ========================= -->
         <div class="row g-4 align-items-start">
             <!-- LEFT: QR (columna) -->
@@ -181,7 +178,9 @@
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="true"/>
                                     <input type="hidden" name="pagaraDespues" value="false"/>
-                                    <button type="submit" class="fifa-btn fifa-btn-primary w-100">
+                                    <button type="submit" class="fifa-btn fifa-btn-primary w-100"
+                                            data-bs-toggle="tooltip" data-bs-placement="top"
+                                            title="Indica que ya realizaste el pago (por transferencia). El administrador verificará el comprobante.">
                                         <i class="bi bi-cash-stack me-2"></i> Ya pagué (transferencia)
                                     </button>
                                 </form>
@@ -189,7 +188,9 @@
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="false"/>
                                     <input type="hidden" name="pagaraDespues" value="true"/>
-                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100">
+                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100"
+                                            data-bs-toggle="tooltip" data-bs-placement="top"
+                                            title="Marcar que pagarás después del partido. Quedará como pendiente.">
                                         <i class="bi bi-clock me-2"></i> Pagaré después
                                     </button>
                                 </form>
@@ -203,7 +204,9 @@
                                   method="post" enctype="multipart/form-data" class="d-flex flex-column gap-2">
                                 <input type="hidden" name="username" th:value="${userName}"/>
                                 <input type="file" name="file" accept="image/*" class="form-control form-control-sm bg-dark text-white border-secondary" required />
-                                <button type="submit" class="fifa-btn fifa-btn-outline btn-sm">
+                                <button type="submit" class="fifa-btn fifa-btn-outline btn-sm"
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="Sube la imagen del comprobante de pago para que el administrador lo verifique.">
                                     <i class="bi bi-upload me-2"></i> Subir comprobante
                                 </button>
                             </form>
@@ -273,7 +276,6 @@
                                         <li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center border-secondary"
                                             th:each="pos : ${posicionesDisponibles}">
                                             <div>
-                                                <!-- Nombre de la posición resaltado -->
                                                 <strong class="text-warning fs-6" th:text="${pos.posicion}">POS</strong>
                                                 <div class="small text-white-50">Total:
                                                     <span class="fw-bold text-warning" th:text="${pos.total}">0</span>
@@ -298,18 +300,25 @@
                     </div>
                 </div>
             </div>
+        </div>
+
         <!-- ========================= SECCIÓN DE CONFIRMACIÓN ========================= -->
         <div class="row justify-content-center mt-5">
             <div class="col-md-8">
                 <div class="card fifa-card home-card text-center p-4 border-success">
                     <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
                     <div class="d-grid gap-3">
+                        <!-- CORREGIDO: se eliminó el segundo data-bs-toggle -->
                         <button type="button" class="fifa-btn fifa-btn-primary btn-lg fw-bold py-3"
-                                data-bs-toggle="modal" data-bs-target="#confirmarModal">
+                                data-bs-toggle="modal" data-bs-target="#confirmarModal"
+                                data-bs-placement="top"
+                                title="Confirma tu asistencia al partido actual">
                             <i class="bi bi-check-circle-fill me-2"></i> Confirmar Mi Participación
                         </button>
                         <button type="button" class="fifa-btn fifa-btn-danger btn-lg fw-bold py-3"
-                                data-bs-toggle="modal" data-bs-target="#cancelarModal">
+                                data-bs-toggle="modal" data-bs-target="#cancelarModal"
+                                data-bs-placement="top"
+                                title="Cancela tu participación (solo si aún no han pasado 2 horas antes del partido)">
                             <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
                         </button>
                     </div>
@@ -352,41 +361,40 @@
     <!-- ========================= MODALES (CON ESTILO FIFA) ========================= -->
 
     <!-- Modal Confirmar Participación -->
-        <!-- Modal Confirmar Participación -->
-        <div class="modal fade" id="confirmarModal" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content fifa-modal">
-                    <div class="modal-header bg-primary text-white">
-                        <h5 class="modal-title"><i class="bi bi-check-circle-fill me-2"></i>Confirmar Participación</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                    </div>
-                    <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}" method="post">
-                        <div class="modal-body">
-                            <p class="text-white">Selecciona tu posición preferida para este encuentro:</p>
-                            <div class="mb-4">
-                                <label for="posicionSelect" class="form-label fw-semibold text-white">Posición *</label>
-                                <select id="posicionSelect" class="form-select bg-dark text-white border-secondary" name="posicion" required>
-                                    <option value="" disabled selected>-- Elegí tu posición --</option>
-                                    <option th:each="pos : ${posicionesDisponibles}"
-                                            th:value="${pos.posicion}"
-                                            th:text="${pos.posicion} + ' (' + ${pos.disponibles} + ' disponibles)'"></option>
-                                </select>
-                            </div>
-                            <div class="alert alert-info small">
-                                <i class="bi bi-info-circle me-2"></i>
-                                Tu participación será confirmada inmediatamente. Puedes cancelar hasta 24 horas antes.
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="submit" class="fifa-btn fifa-btn-primary" id="btnConfirmar">
-                                <i class="bi bi-check-circle me-1"></i> Confirmar
-                            </button>
-                        </div>
-                    </form>
+    <div class="modal fade" id="confirmarModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content fifa-modal">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-check-circle-fill me-2"></i>Confirmar Participación</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
+                <form id="confirmarForm" th:action="@{/web/player/participacion/confirmar}" method="post">
+                    <div class="modal-body">
+                        <p class="text-white">Selecciona tu posición preferida para este encuentro:</p>
+                        <div class="mb-4">
+                            <label for="posicionSelect" class="form-label fw-semibold text-white">Posición *</label>
+                            <select id="posicionSelect" class="form-select bg-dark text-white border-secondary" name="posicion" required>
+                                <option value="" disabled selected>-- Elegí tu posición --</option>
+                                <option th:each="pos : ${posicionesDisponibles}"
+                                        th:value="${pos.posicion}"
+                                        th:text="${pos.posicion} + ' (' + ${pos.disponibles} + ' disponibles)'"></option>
+                            </select>
+                        </div>
+                        <div class="alert alert-info small">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Tu participación será confirmada inmediatamente. Puedes cancelar hasta 24 horas antes.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="fifa-btn fifa-btn-primary" id="btnConfirmar">
+                            <i class="bi bi-check-circle me-1"></i> Confirmar
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
+    </div>
 
     <!-- Modal Cancelar Participación -->
     <div class="modal fade" id="cancelarModal" tabindex="-1" aria-hidden="true">
@@ -434,14 +442,26 @@
     <input type="hidden" id="toastShow" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
     <input type="hidden" id="openConfirmModalFlag" th:value="${openConfirmModal != null and openConfirmModal ? 'true' : 'false'}" />
     <input type="hidden" id="openConfirmModal" th:value="${openConfirmModal != null and openConfirmModal ? 'true' : 'false'}" />
+
+    <!-- Guía de ayuda (se mostrará en el modal global) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>🏠 Inicio del Jugador</h6>
+        <p>Bienvenido a tu centro personal. Desde aquí puedes ver los próximos partidos, confirmar tu asistencia, realizar pagos y explorar tu historial.</p>
+        <ul>
+            <li><strong>Carrusel de partidos:</strong> Muestra los encuentros programados. Si hay un partido <strong>ACTUAL</strong>, podrás confirmar o cancelar tu asistencia.</li>
+            <li><strong>QR de pago:</strong> Escanéalo para pagar por transferencia. Sube el comprobante usando el botón correspondiente.</li>
+            <li><strong>Estado de pago:</strong> Indica si ya pagaste o si lo harás después. El administrador verificará tu comprobante.</li>
+            <li><strong>Disponibilidad:</strong> Muestra los cupos ocupados y libres por posición. Úsalo para elegir tu posición al confirmar.</li>
+            <li><strong>Confirmar / Cancelar participación:</strong> Accede a los modales para gestionar tu asistencia al partido actual.</li>
+            <li><strong>Enlaces rápidos:</strong> Accede a tu perfil, estadísticas, historial de encuentros y reglas del juego.</li>
+        </ul>
+        <p class="small text-muted">¿Problemas? Contacta al administrador de la liga.</p>
     </div>
+
 </section>
 
 <!-- Scripts -->
 <div th:replace="~{fragments/toast :: toast}"></div>
-
-
-
 
 </body>
 </html>

@@ -24,25 +24,37 @@
                                 <img th:if="${liga.logoPath}"
                                      th:src="@{'/uploads/' + ${liga.logoPath}}"
                                      alt="Logo"
-                                     class="home-card-img">
+                                     class="home-card-img"
+                                     data-bs-toggle="tooltip"
+                                     data-bs-placement="top"
+                                     title="Logo de la liga">
                                 <img th:unless="${liga.logoPath}"
                                      th:src="@{/images/canchaLiga.jpg}"
                                      class="home-card-img"
-                                     alt="Logo por defecto">
+                                     alt="Logo por defecto"
+                                     data-bs-toggle="tooltip"
+                                     data-bs-placement="top"
+                                     title="Logo por defecto de la liga">
                             </div>
                         </div>
 
                         <!-- Información en dos columnas (como stats de FIFA) -->
                         <div class="row g-3 mb-4">
                             <div class="col-6">
-                                <div class="fifa-stat-card text-center">
+                                <div class="fifa-stat-card text-center"
+                                     data-bs-toggle="tooltip"
+                                     data-bs-placement="top"
+                                     title="Fecha de creación de la liga">
                                     <i class="bi bi-calendar3"></i>
                                     <span class="stat-label">Creada</span>
                                     <span class="stat-value" th:text="${#temporals.format(liga.createdAt, 'dd/MM/yyyy')}"></span>
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="fifa-stat-card text-center">
+                                <div class="fifa-stat-card text-center"
+                                     data-bs-toggle="tooltip"
+                                     data-bs-placement="top"
+                                     title="Miembros actuales / capacidad máxima según el plan">
                                     <i class="bi bi-people-fill"></i>
                                     <span class="stat-label">Miembros</span>
                                     <span class="stat-value" th:text="${miembros.size()} + ' / ' + ${liga.maxPlayers}"></span>
@@ -52,10 +64,16 @@
 
                         <!-- Badge del plan (FIFA style) -->
                         <div class="text-center mb-4">
-                            <span th:if="${liga.plan == 'FREE'}" class="fifa-badge badge-free">
+                            <span th:if="${liga.plan == 'FREE'}" class="fifa-badge badge-free"
+                                  data-bs-toggle="tooltip"
+                                  data-bs-placement="top"
+                                  title="Plan gratuito con límite de [[${liga.maxPlayers}]] jugadores">
                                 <i class="bi bi-check-circle"></i>Plan Gratuito
                             </span>
-                            <span th:if="${liga.plan == 'PREMIUM'}" class="fifa-badge badge-premium">
+                            <span th:if="${liga.plan == 'PREMIUM'}" class="fifa-badge badge-premium"
+                                  data-bs-toggle="tooltip"
+                                  data-bs-placement="top"
+                                  title="Plan premium con mayores beneficios y más jugadores">
                                 <i class="bi bi-star-fill"></i>Plan Premium
                             </span>
                         </div>
@@ -66,21 +84,30 @@
                         <div class="d-grid gap-3">
                             <!-- Botón principal de registro -->
                             <a th:href="@{'/web/auth/registro?ligaId=' + ${liga.id}}"
-                               class="fifa-btn fifa-btn-primary">
+                               class="fifa-btn fifa-btn-primary"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Regístrate como miembro de esta liga para participar en partidos y torneos">
                                 <i class="bi bi-person-plus-fill"></i>Registrarme en esta liga
                             </a>
-
 
                             <!-- Iniciar sesión (solo no autenticados) -->
 
                             <!-- Home público -->
-                            <a th:href="@{'/web/home?ligaId=' + ${liga.id}}" class="fifa-btn fifa-btn-outline">
+                            <a th:href="@{'/web/home?ligaId=' + ${liga.id}}"
+                               class="fifa-btn fifa-btn-outline"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Accede al home público de la liga, donde podrás ver partidos, estadísticas y más">
                                 <i class="bi bi-house-door"></i>Ir al home público
                             </a>
 
                             <!-- Volver a ligas -->
                             <a th:href="@{/}"
-                               class="fifa-btn fifa-btn-outline">
+                               class="fifa-btn fifa-btn-outline"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Regresa a la lista de todas las ligas disponibles">
                                 <i class="bi bi-arrow-left"></i>Volver a ligas
                             </a>
                         </div>
@@ -94,6 +121,22 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>🏆 Detalle de Liga</h6>
+        <p>Aquí puedes ver toda la información relevante de la liga.</p>
+        <ul>
+            <li><strong>Logo:</strong> Imagen representativa de la liga.</li>
+            <li><strong>Fecha de creación:</strong> Cuándo se fundó la liga.</li>
+            <li><strong>Miembros:</strong> Número actual de jugadores registrados y la capacidad máxima según el plan de la liga.</li>
+            <li><strong>Plan:</strong> Muestra si es gratuito (FREE) o premium (PREMIUM).</li>
+            <li><strong>Registrarme:</strong> Haz clic aquí para unirte como miembro de la liga.</li>
+            <li><strong>Home público:</strong> Accede a la página principal de la liga con noticias, partidos y estadísticas.</li>
+            <li><strong>Volver a ligas:</strong> Regresa al listado de ligas disponibles.</li>
+        </ul>
+        <p class="small text-muted">¿Tienes dudas? Comunícate con el administrador de la liga.</p>
     </div>
 </section>
 </body>

@@ -10,7 +10,9 @@
         <div class="card shadow-lg">
             <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                 <h4 class="mb-0"><i class="bi bi-person-badge me-2"></i>Gestionar Administradores - <span th:text="${liga.name}">Liga</span></h4>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearAdminModal">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearAdminModal"
+                        data-bs-toggle="tooltip" data-bs-placement="top"
+                        title="Crea un nuevo administrador. Si el usuario no existe, se le enviará una invitación por correo.">
                     <i class="bi bi-plus-circle"></i> Nuevo Administrador
                 </button>
             </div>
@@ -34,7 +36,10 @@
                             <td>
                                 <span class="badge"
                                       th:classappend="${miembro.role == 'ADMIN' ? 'bg-danger' : 'bg-info'}"
-                                      th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}">
+                                      th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}"
+                                      data-bs-toggle="tooltip"
+                                      data-bs-placement="top"
+                                      title="${miembro.role == 'ADMIN' ? 'Este usuario tiene permisos de administrador' : 'Este usuario es miembro normal'}">
                                     Miembro
                                 </span>
                             </td>
@@ -42,11 +47,17 @@
                                 <!-- Formulario único con selector de rol -->
                                 <form th:action="@{/web/league/admin/update-role}" method="post" class="d-flex align-items-center gap-2">
                                     <input type="hidden" name="playerId" th:value="${miembro.playerId}">
-                                    <select name="role" class="form-select form-select-sm w-auto">
+                                    <select name="role" class="form-select form-select-sm w-auto"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            title="Cambia el rol del jugador entre Miembro o Administrador.">
                                         <option value="MEMBER" th:selected="${miembro.role == 'MEMBER'}">Miembro</option>
                                         <option value="ADMIN" th:selected="${miembro.role == 'ADMIN'}">Administrador</option>
                                     </select>
-                                    <button type="submit" class="btn btn-sm btn-primary">
+                                    <button type="submit" class="btn btn-sm btn-primary"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            title="Guarda los cambios de rol para este jugador.">
                                         <i class="bi bi-save"></i> Actualizar
                                     </button>
                                 </form>
@@ -56,7 +67,10 @@
                     </table>
                 </div>
                 <div class="text-center mt-3">
-                    <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary">
+                    <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary"
+                       data-bs-toggle="tooltip"
+                       data-bs-placement="top"
+                       title="Regresa al detalle de la liga.">
                         <i class="bi bi-arrow-left"></i> Volver a la liga
                     </a>
                 </div>
@@ -74,7 +88,10 @@
                 </div>
                 <form th:action="@{/web/league/admin/crear}" th:object="${crearAdminRequest}" method="post">
                     <div class="modal-body">
-                        <div class="alert alert-info">
+                        <div class="alert alert-info"
+                             data-bs-toggle="tooltip"
+                             data-bs-placement="top"
+                             title="Si el usuario ya existe, se agregará como administrador. Si no, se creará con una contraseña temporal que se enviará a su correo.">
                             <i class="bi bi-info-circle"></i>
                             Si el usuario ya existe, se agregará como administrador. Si no, se creará con una contraseña temporal que se enviará a su correo.
                         </div>
@@ -104,7 +121,12 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary">Crear Administrador</button>
+                        <button type="submit" class="btn btn-primary"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Crear el nuevo administrador. Si el usuario no existe, se le enviará un correo con su contraseña temporal.">
+                            Crear Administrador
+                        </button>
                     </div>
                 </form>
             </div>
@@ -134,6 +156,20 @@
             }
         });
     </script>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>👥 Gestión de Administradores</h6>
+        <p>Desde esta pantalla puedes administrar los roles de los miembros de la liga.</p>
+        <ul>
+            <li><strong>Nuevo Administrador:</strong> Abre un formulario para crear un nuevo administrador. Si el usuario ya existe en el sistema, simplemente se le otorga el rol de administrador en esta liga. Si no existe, se crea un nuevo usuario y se le envía una contraseña temporal por correo.</li>
+            <li><strong>Tabla de miembros:</strong> Muestra todos los miembros de la liga con su usuario, nombre completo, email y rol actual.</li>
+            <li><strong>Selector de rol:</strong> Permite cambiar el rol de un miembro entre "Miembro" y "Administrador".</li>
+            <li><strong>Botón Actualizar:</strong> Guarda los cambios de rol para el miembro seleccionado.</li>
+            <li><strong>Volver a la liga:</strong> Regresa a la página de detalle de la liga.</li>
+        </ul>
+        <p class="small text-muted">Solo el creador de la liga puede promocionar o revocar administradores.</p>
+    </div>
 </section>
 </body>
 </html>

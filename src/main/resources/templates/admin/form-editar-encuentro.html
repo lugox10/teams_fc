@@ -121,7 +121,9 @@
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="matchFormat" class="form-label">Formato del partido *</label>
-                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select" required>
+                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select" required
+                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                    title="Define cuántos jugadores forman cada equipo. Los cupos de confirmación se ajustan automáticamente según el formato.">
                                 <option value="" disabled selected>-- Selecciona formato --</option>
                                 <option th:each="format : ${T(com.lugo.teams_fc.domain.model.MatchFormat).values()}"
                                         th:value="${format.name()}"
@@ -152,7 +154,9 @@
                         </div>
                         <div class="col-md-6">
                             <label for="estado" class="form-label">Estado del encuentro</label>
-                            <select id="estado" th:field="*{estado}" class="form-select">
+                            <select id="estado" th:field="*{estado}" class="form-select"
+                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                    title="ACTUAL: los jugadores pueden confirmar. FINALIZADO: se cierra el partido. CANCELADO: se anula.">
                                 <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).ACTUAL}">ACTUAL</option>
                                 <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).FINALIZADO}">FINALIZADO</option>
                                 <option th:value="${T(com.lugo.teams_fc.domain.model.EstadoEncuentro).CANCELADO}">CANCELADO</option>
@@ -165,14 +169,18 @@
                         <legend class="w-auto fs-6 fw-bold">📧 Invitar cracks al encuentro por correo</legend>
 
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="true" id="notificarTodos">
+                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="true" id="notificarTodos"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Envía la invitación a todos los jugadores registrados en la liga.">
                             <label class="form-check-label fw-bold" for="notificarTodos">
                                 A todos los jugadores registrados
                             </label>
                         </div>
 
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="false" id="notificarSeleccion">
+                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="false" id="notificarSeleccion"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Selecciona manualmente los jugadores que recibirán la invitación.">
                             <label class="form-check-label fw-bold" for="notificarSeleccion">
                                 Seleccionar jugadores específicos
                             </label>
@@ -197,7 +205,9 @@
                     </fieldset>
 
                     <div class="text-center">
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-primary"
+                                data-bs-toggle="tooltip" data-bs-placement="top"
+                                title="Guarda los cambios realizados en el encuentro. Los cambios se reflejarán inmediatamente.">
                             <i class="bi bi-save"></i> Guardar Cambios
                         </button>
                         <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
@@ -206,6 +216,25 @@
             </div>
         </div>
     </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal de ayuda) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>✏️ Editar Encuentro</h6>
+        <p>Modifica los detalles del partido. Puedes ajustar la información antes de que se juegue o actualizar resultados y estado una vez finalizado.</p>
+        <ul>
+            <li><strong>Jornada, fecha y hora:</strong> Datos básicos del partido.</li>
+            <li><strong>Ubicación, tipo de cancha y duración:</strong> Detalles del lugar y el tiempo de juego.</li>
+            <li><strong>Clima:</strong> Opcional, para registrar condiciones meteorológicas.</li>
+            <li><strong>Foto de la cancha:</strong> Sube o cambia la imagen que se mostrará a los jugadores.</li>
+            <li><strong>Equipos:</strong> Puedes modificar los nombres y observaciones de cada equipo.</li>
+            <li><strong>Formato:</strong> Define la cantidad de jugadores por equipo (ej. 5vs5). Esto afecta los cupos de confirmación.</li>
+            <li><strong>Observaciones generales:</strong> Notas adicionales para los jugadores.</li>
+            <li><strong>Goles y estado:</strong> Si el partido ya se jugó, ingresa los goles y cambia el estado a FINALIZADO. Si se cancela, selecciona CANCELADO.</li>
+            <li><strong>Notificaciones:</strong> Puedes reenviar invitaciones por correo a todos o a jugadores específicos.</li>
+        </ul>
+        <p class="small text-muted">Recuerda que cambiar el estado a FINALIZADO impide nuevas modificaciones en los equipos y confirmaciones.</p>
+    </div>
+
 </section>
 
 <div th:replace="~{fragments/toast :: toast}"></div>

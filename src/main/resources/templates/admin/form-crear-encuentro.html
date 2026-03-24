@@ -120,7 +120,10 @@
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="matchFormat" class="form-label">Formato del partido *</label>
-                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select" required>
+                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select" required
+                                    data-bs-toggle="tooltip"
+                                    data-bs-placement="top"
+                                    title="Define cuántos jugadores formarán cada equipo (ej. F5V5 = 5 vs 5). El límite de confirmaciones se ajusta automáticamente.">
                                 <option value="" disabled selected>-- Selecciona formato --</option>
                                 <option th:each="format : ${T(com.lugo.teams_fc.domain.model.MatchFormat).values()}"
                                         th:value="${format.name()}"
@@ -144,14 +147,20 @@
                         <legend class="w-auto fs-6 fw-bold">📧 Invitar cracks al encuentro por correo</legend>
 
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="true" id="notificarTodos">
+                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="true" id="notificarTodos"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Envía la invitación a todos los jugadores registrados en la liga.">
                             <label class="form-check-label fw-bold" for="notificarTodos">
                                 A todos los jugadores registrados
                             </label>
                         </div>
 
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="false" id="notificarSeleccion">
+                            <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="false" id="notificarSeleccion"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Selecciona manualmente los jugadores que recibirán la invitación.">
                             <label class="form-check-label fw-bold" for="notificarSeleccion">
                                 Seleccionar jugadores específicos
                             </label>
@@ -176,7 +185,10 @@
                     </fieldset>
 
                     <div class="text-center">
-                        <button type="submit" class="btn btn-success">
+                        <button type="submit" class="btn btn-success"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Crea el encuentro con los datos ingresados. Se guardará en estado PENDIENTE hasta que lo marques como actual.">
                             <i class="bi bi-check-circle"></i> Crear Encuentro
                         </button>
                         <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
@@ -185,6 +197,23 @@
             </div>
         </div>
     </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal de ayuda) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>➕ Crear Nuevo Encuentro</h6>
+        <p>Completa el formulario para programar un nuevo partido en tu liga. Una vez creado, el encuentro estará en estado <strong>PENDIENTE</strong>. Deberás marcarlo como <strong>ACTUAL</strong> desde el panel de administración para que los jugadores puedan confirmar su asistencia.</p>
+        <ul>
+            <li><strong>Jornada:</strong> Identificador del partido (ej. "Jornada 4").</li>
+            <li><strong>Fecha y hora:</strong> Cuándo se jugará.</li>
+            <li><strong>Ubicación / Tipo de cancha / Duración:</strong> Detalles del lugar y duración del partido.</li>
+            <li><strong>Foto de la cancha:</strong> Opcional. Si subes una, se mostrará en la página pública del partido.</li>
+            <li><strong>Equipos:</strong> Puedes darles nombres y observaciones (por ejemplo, colores de camiseta).</li>
+            <li><strong>Formato:</strong> Define cuántos jugadores juegan por equipo (5vs5, 7vs7, etc.). Los cupos se ajustan automáticamente.</li>
+            <li><strong>Notificaciones:</strong> Puedes invitar por correo a todos los jugadores de la liga o solo a algunos.</li>
+        </ul>
+        <p class="small text-muted">Después de crear, podrás editar los equipos y gestionar las confirmaciones desde el panel principal.</p>
+    </div>
+
 </section>
 
 <div th:replace="~{fragments/toast :: toast}"></div>

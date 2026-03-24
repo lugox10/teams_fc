@@ -15,11 +15,14 @@
             <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                 <h2 class="mb-0">
                     <i class="bi bi-trophy-fill me-2"></i>
-                    <span th:text="${liga.name}">Nombre Liga</span>
+                    <span th:text="${liga.name}" data-bs-toggle="tooltip" data-bs-placement="top" title="Nombre de tu liga">Nombre Liga</span>
                 </h2>
                 <span class="badge"
                       th:classappend="${liga.visibility == 'PUBLIC' ? 'bg-success' : 'bg-secondary'}"
-                      th:text="${liga.visibility == 'PUBLIC' ? 'Pública' : 'Privada'}">
+                      th:text="${liga.visibility == 'PUBLIC' ? 'Pública' : 'Privada'}"
+                      data-bs-toggle="tooltip"
+                      data-bs-placement="top"
+                      title="${liga.visibility == 'PUBLIC' ? 'Liga pública: cualquier usuario puede unirse' : 'Liga privada: solo por invitación'}">
                     Pública
                 </span>
             </div>
@@ -30,25 +33,34 @@
                              th:src="@{${liga.logoPath.startsWith('/') ? liga.logoPath : '/uploads/' + liga.logoPath}}"
                              class="img-fluid rounded-circle shadow"
                              style="width: 150px; height: 150px; object-fit: cover;"
-                             alt="Logo de la liga">
+                             alt="Logo de la liga"
+                             data-bs-toggle="tooltip"
+                             data-bs-placement="top"
+                             title="Logo de la liga">
                         <img th:unless="${liga.logoPath != null}"
                              th:src="@{/images/default-liga.png}"
                              class="img-fluid rounded-circle shadow"
                              style="width: 150px; height: 150px; object-fit: cover;"
-                             alt="Logo por defecto">
+                             alt="Logo por defecto"
+                             data-bs-toggle="tooltip"
+                             data-bs-placement="top"
+                             title="Logo por defecto de la liga">
                     </div>
                     <div class="col-md-8">
-                        <p><strong>Plan:</strong> <span class="badge bg-info" th:text="${liga.plan}">FREE</span></p>
-                        <p><strong>Capacidad máxima:</strong> <span th:text="${liga.maxPlayers}">60</span> jugadores</p>
-                        <p><strong>Miembros actuales:</strong> <span th:text="${miembros.size()}">0</span></p>
+                        <p><strong>Plan:</strong> <span class="badge bg-info" th:text="${liga.plan}" data-bs-toggle="tooltip" data-bs-placement="top" title="Plan de suscripción actual de la liga">FREE</span></p>
+                        <p><strong>Capacidad máxima:</strong> <span th:text="${liga.maxPlayers}" data-bs-toggle="tooltip" data-bs-placement="top" title="Número máximo de jugadores permitidos según el plan">60</span> jugadores</p>
+                        <p><strong>Miembros actuales:</strong> <span th:text="${miembros.size()}" data-bs-toggle="tooltip" data-bs-placement="top" title="Cantidad actual de jugadores registrados en la liga">0</span></p>
                         <p th:if="${liga.trialEndDate != null}">
                             <strong>Período de prueba hasta:</strong>
-                            <span th:text="${#temporals.format(liga.trialEndDate, 'dd/MM/yyyy')}">31/12/2026</span>
+                            <span th:text="${#temporals.format(liga.trialEndDate, 'dd/MM/yyyy')}" data-bs-toggle="tooltip" data-bs-placement="top" title="Fecha de finalización del período de prueba (si aplica)">31/12/2026</span>
                         </p>
 
                         <!-- Botón al panel de administración (solo para admins) -->
                         <div class="mt-3" th:if="${esAdmin}">
-                            <a th:href="@{/web/league/admin/panel}" class="btn btn-danger">
+                            <a th:href="@{/web/league/admin/panel}" class="btn btn-danger"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Accede al panel de administración para gestionar la liga, sus partidos y miembros">
                                 <i class="bi bi-shield-lock-fill"></i> Panel de Administración
                             </a>
                         </div>
@@ -65,32 +77,36 @@
             <div class="card-body">
                 <div class="row text-center mb-3">
                     <div class="col-md-3">
-                        <div class="border rounded p-2">
+                        <div class="border rounded p-2" data-bs-toggle="tooltip" data-bs-placement="top" title="Número de partidos ya jugados en el mes actual">
                             <small>Usados</small>
                             <h3 th:text="${info.quota.usedMatches}">0</h3>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="border rounded p-2">
+                        <div class="border rounded p-2" data-bs-toggle="tooltip" data-bs-placement="top" title="Límite de partidos permitidos por mes según el plan">
                             <small>Límite</small>
                             <h3 th:text="${info.quota.maxMatchesPerMonth == 2147483647 ? '∞' : info.quota.maxMatchesPerMonth}">5</h3>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="border rounded p-2">
+                        <div class="border rounded p-2" data-bs-toggle="tooltip" data-bs-placement="top" title="Partidos que aún puedes programar este mes">
                             <small>Restantes</small>
                             <h3 th:text="${info.quota.remainingMatches == 2147483647 ? '∞' : info.quota.remainingMatches}">5</h3>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="border rounded p-2">
-                            <a th:href="@{/web/league/matches/info}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+                            <a th:href="@{/web/league/matches/info}" class="btn btn-sm btn-outline-primary"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Ver todos los partidos, incluyendo los pasados y futuros">Ver todos</a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- Miembros de la liga (comentado, pero dejamos tooltip invisible por si se reactiva) -->
         <!--
         <div class="card shadow-lg">
             <div class="card-header bg-secondary text-white">
@@ -100,23 +116,23 @@
                 <div class="table-responsive">
                     <table class="table table-hover">
                         <thead>
-                        <tr>
+                         <tr>
                             <th>Usuario</th>
                             <th>Nombre</th>
                             <th>Rol</th>
                             <th>Fecha de ingreso</th>
-                        </tr>
+                         </tr>
                         </thead>
                         <tbody>
                         <tr th:each="miembro : ${miembros}">
                             <td th:text="${miembro.userName}">usuario123</td>
                             <td th:text="${miembro.nombreCompleto}">Juan Pérez</td>
                             <td>
-                                    <span class="badge"
-                                          th:classappend="${miembro.role == 'ADMIN' ? 'bg-danger' : 'bg-info'}"
-                                          th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}">
-                                        Miembro
-                                    </span>
+                                <span class="badge"
+                                      th:classappend="${miembro.role == 'ADMIN' ? 'bg-danger' : 'bg-info'}"
+                                      th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}">
+                                    Miembro
+                                </span>
                             </td>
                             <td th:text="${#temporals.format(miembro.joinedAt, 'dd/MM/yyyy')}">01/03/2026</td>
                         </tr>
@@ -125,8 +141,21 @@
                 </div>
             </div>
         </div>Miembros de la liga -->
+    </div>
 
-
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>🏠 Mi Liga</h6>
+        <p>Esta es la página principal de tu liga, donde puedes ver la información general y el estado de la misma.</p>
+        <ul>
+            <li><strong>Nombre y visibilidad:</strong> Muestra el nombre de la liga y si es pública o privada. Las ligas públicas pueden ser vistas por cualquiera; las privadas son solo por invitación.</li>
+            <li><strong>Plan y capacidad:</strong> Indica el plan de suscripción actual (FREE, PREMIUM, etc.) y el número máximo de jugadores permitido.</li>
+            <li><strong>Miembros actuales:</strong> Cantidad de jugadores registrados actualmente en la liga.</li>
+            <li><strong>Período de prueba:</strong> Si aplica, muestra hasta cuándo la liga está en período de prueba.</li>
+            <li><strong>Panel de Administración:</strong> Solo visible para administradores. Permite gestionar la liga, partidos y miembros.</li>
+            <li><strong>Partidos del mes:</strong> Muestra cuántos partidos ya has usado, el límite mensual según tu plan y los restantes. El botón "Ver todos" te lleva al historial completo de partidos.</li>
+        </ul>
+        <p class="small text-muted">¿Necesitas ayuda adicional? Contacta al soporte.</p>
     </div>
 </section>
 </body>

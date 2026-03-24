@@ -49,5 +49,15 @@ public interface ParticipationService {
     List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaLiga(Long leagueId);
 
     List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaEncuentro(Long encuentroId);
+
+
+    boolean hayEncuentroActivo(Long leagueId);
+    List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual(Long leagueId);
+    ParticipationPlayerDTO adminConfirmarParticipacion(String userName, String posicion, Long leagueId);
+    void adminCancelarParticipacion(String userName, Long leagueId);
+    ParticipationStatusDTO obtenerEstadoDetalladoParticipacion(String userName, Long leagueId);
+    Optional<ParticipationPlayerDTO> obtenerParticipacionActualDTO(String userName, Long leagueId);
+
+
 }
 

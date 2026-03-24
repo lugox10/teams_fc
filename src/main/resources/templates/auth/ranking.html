@@ -23,13 +23,16 @@
             </div>
         </div>
 
-        <!-- Tarjetas resumen usando la clase fifa-card -->
+        <!-- Tarjetas resumen (interactivas) con tooltip explicativo -->
         <div class="row g-4 mb-5">
             <div class="col-md-4">
                 <div class="fifa-card summary-card card-puntaje"
                      role="button"
                      tabindex="0"
-                     data-target="#tablaPuntaje">
+                     data-target="#tablaPuntaje"
+                     data-bs-toggle="tooltip"
+                     data-bs-placement="top"
+                     title="Ranking ponderado: Goles×2 + Asistencias×2 + Participaciones×1. Haz clic para mostrar/ocultar">
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">Top por Puntaje</h5>
@@ -38,7 +41,6 @@
                         <p class="small mt-2 mb-1 text-white-50">
                             Lista por puntaje calculado: Goles *2 + Asistencias *2 + Participaciones *1
                         </p>
-
                     </div>
                 </div>
             </div>
@@ -46,7 +48,10 @@
                 <div class="fifa-card summary-card card-goleadores"
                      role="button"
                      tabindex="0"
-                     data-target="#tablaGoleadores">
+                     data-target="#tablaGoleadores"
+                     data-bs-toggle="tooltip"
+                     data-bs-placement="top"
+                     title="Máximos anotadores (goles totales). Haz clic para mostrar/ocultar">
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">Top Goleadores</h5>
@@ -61,7 +66,10 @@
                 <div class="fifa-card summary-card card-asistidores"
                      role="button"
                      tabindex="0"
-                     data-target="#tablaAsistidores">
+                     data-target="#tablaAsistidores"
+                     data-bs-toggle="tooltip"
+                     data-bs-placement="top"
+                     title="Máximos asistentes. Haz clic para mostrar/ocultar">
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">Top Asistidores</h5>
@@ -85,14 +93,14 @@
             <div th:if="${!#lists.isEmpty(rank)}" class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="gold-header">
-                    <tr>
-                        <th style="width:70px">#</th>
-                        <th>Jugador</th>
-                        <th class="text-center">⚽🏅 Goles</th>
-                        <th class="text-center">🎯 Asistencias</th>
-                        <th class="text-center">📅 Participaciones</th>
-                        <th>💥 Posición</th>
-                        <th class="text-center">🏆 Puntaje</th>
+                    全
+                    <th style="width:70px">#</th>
+                    <th>Jugador</th>
+                    <th class="text-center">⚽🏅 Goles</th>
+                    <th class="text-center">🎯 Asistencias</th>
+                    <th class="text-center">📅 Participaciones</th>
+                    <th>💥 Posición</th>
+                    <th class="text-center">🏆 Puntaje</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -100,7 +108,11 @@
                         <td>
                             <div th:classappend="${rankingHelper != null ? rankingHelper.getColorClassForIndex(iter.index) : ''}" class="text-center">
                                 <div><strong th:text="${iter.index + 1}">1</strong></div>
-                                <div th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"></div>
+                                <!-- Medalla con tooltip para los primeros 3 lugares -->
+                                <div th:if="${iter.index < 3}" th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"
+                                     data-bs-toggle="tooltip"
+                                     data-bs-placement="top"
+                                     th:title="${iter.index == 0 ? 'Medalla de Oro' : (iter.index == 1 ? 'Medalla de Plata' : 'Medalla de Bronce')}"></div>
                             </div>
                         </td>
                         <td>
@@ -109,12 +121,12 @@
                                      th:src="@{/uploads/{file}(file=${p.photo})}"
                                      class="rounded-circle me-2"
                                      style="width:48px;height:48px;object-fit:cover;"
-                                     th:alt="${p.userName}" />
+                                     th:alt="${p.userName}">
                                 <img th:unless="${p.photo != null && !#strings.isEmpty(p.photo)}"
                                      th:src="@{/images/messi2.jpg}"
                                      class="rounded-circle me-2"
                                      style="width:48px;height:48px;object-fit:cover;"
-                                     th:alt="${p.userName}" />
+                                     th:alt="${p.userName}">
                                 <div>
                                     <div class="fw-bold" th:text="${p.userName}">usuario</div>
                                     <div class="text-white-50 small" th:text="${p.posicionFrecuente != null ? p.posicionFrecuente.name() : 'N/A'}">Posición</div>
@@ -143,12 +155,12 @@
             <div th:if="${!#lists.isEmpty(goleadores)}" class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
                     <thead class="blue-header">
-                    <tr>
-                        <th>#</th>
-                        <th>Jugador</th>
-                        <th class="text-center">⚽🏅 Goles</th>
-                        <th class="text-center">🎯 Asistencias</th>
-                        <th class="text-center">📅 Participaciones</th>
+                    全
+                    <th>#</th>
+                    <th>Jugador</th>
+                    <th class="text-center">⚽🏅 Goles</th>
+                    <th class="text-center">🎯 Asistencias</th>
+                    <th class="text-center">📅 Participaciones</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -156,7 +168,10 @@
                         <td>
                             <div th:classappend="${rankingHelper != null ? rankingHelper.getColorClassForIndex(iter.index) : ''}">
                                 <span th:text="${iter.index + 1}">1</span>
-                                <span th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"></span>
+                                <span th:if="${iter.index < 3}" th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"
+                                      data-bs-toggle="tooltip"
+                                      data-bs-placement="top"
+                                      th:title="${iter.index == 0 ? 'Medalla de Oro' : (iter.index == 1 ? 'Medalla de Plata' : 'Medalla de Bronce')}"></span>
                             </div>
                         </td>
                         <td class="d-flex align-items-center">
@@ -164,12 +179,12 @@
                                  th:src="@{/uploads/{file}(file=${p.photo})}"
                                  class="rounded-circle me-2"
                                  style="width:40px;height:40px;object-fit:cover;"
-                                 th:alt="${p.userName}" />
+                                 th:alt="${p.userName}">
                             <img th:unless="${p.photo != null && !#strings.isEmpty(p.photo)}"
                                  th:src="@{/images/cristiano.jpg}"
                                  class="rounded-circle me-2"
                                  style="width:40px;height:40px;object-fit:cover;"
-                                 th:alt="${p.userName}" />
+                                 th:alt="${p.userName}">
                             <div>
                                 <div th:text="${p.userName}">usuario</div>
                                 <div class="text-white-50 small" th:text="${p.posicionFrecuente != null ? p.posicionFrecuente.name() : 'N/A'}">Pos</div>
@@ -195,12 +210,12 @@
             <div th:if="${!#lists.isEmpty(asistidores)}" class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
                     <thead class="red-header">
-                    <tr>
-                        <th>#</th>
-                        <th>Jugador</th>
-                        <th class="text-center">🎯🏅 Asistencias</th>
-                        <th class="text-center">⚽ Goles</th>
-                        <th class="text-center">📅 Participaciones</th>
+                    全
+                    <th>#</th>
+                    <th>Jugador</th>
+                    <th class="text-center">🎯🏅 Asistencias</th>
+                    <th class="text-center">⚽ Goles</th>
+                    <th class="text-center">📅 Participaciones</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -208,7 +223,10 @@
                         <td>
                             <div th:classappend="${rankingHelper != null ? rankingHelper.getColorClassForIndex(iter.index) : ''}">
                                 <span th:text="${iter.index + 1}">1</span>
-                                <span th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"></span>
+                                <span th:if="${iter.index < 3}" th:utext="${rankingHelper != null ? rankingHelper.getMedalEmoji(iter.index) : ''}"
+                                      data-bs-toggle="tooltip"
+                                      data-bs-placement="top"
+                                      th:title="${iter.index == 0 ? 'Medalla de Oro' : (iter.index == 1 ? 'Medalla de Plata' : 'Medalla de Bronce')}"></span>
                             </div>
                         </td>
                         <td class="d-flex align-items-center">
@@ -216,12 +234,12 @@
                                  th:src="@{/uploads/{file}(file=${p.photo})}"
                                  class="rounded-circle me-2"
                                  style="width:40px;height:40px;object-fit:cover;"
-                                 th:alt="${p.userName}" />
+                                 th:alt="${p.userName}">
                             <img th:unless="${p.photo != null && !#strings.isEmpty(p.photo)}"
                                  th:src="@{/images/jamez.jpg}"
                                  class="rounded-circle me-2"
                                  style="width:40px;height:40px;object-fit:cover;"
-                                 th:alt="${p.userName}" />
+                                 th:alt="${p.userName}">
                             <div>
                                 <div th:text="${p.userName}">usuario</div>
                                 <div class="text-white-50 small" th:text="${p.posicionFrecuente != null ? p.posicionFrecuente.name() : 'N/A'}">Pos</div>
@@ -239,6 +257,21 @@
         <div class="small text-white-50">
             Nota: Las fotos se cargan. Si no existen, se usa imagen por defecto.
         </div>
+    </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>🏆 Ranking de Cracks</h6>
+        <p>Consulta las estadísticas más destacadas de los jugadores de la liga. Los rankings se calculan automáticamente con los partidos confirmados.</p>
+        <ul>
+            <li><strong>Top por Puntaje:</strong> Ranking ponderado: Goles (2 pts) + Asistencias (2 pts) + Participaciones (1 pt).</li>
+            <li><strong>Top Goleadores:</strong> Jugadores con mayor cantidad de goles totales.</li>
+            <li><strong>Top Asistidores:</strong> Jugadores con mayor cantidad de asistencias totales.</li>
+            <li><strong>Tablas dinámicas:</strong> Haz clic en cualquier tarjeta para mostrar u ocultar la tabla correspondiente.</li>
+            <li><strong>Fotos de perfil:</strong> Si el jugador no ha subido foto, se muestra una imagen por defecto.</li>
+            <li><strong>Medallas:</strong> Las primeras tres posiciones tienen medallas de oro, plata y bronce.</li>
+        </ul>
+        <p class="small text-muted">¿No ves a alguien? Asegúrate de que haya partidos confirmados y que los jugadores hayan participado.</p>
     </div>
 </div>
 

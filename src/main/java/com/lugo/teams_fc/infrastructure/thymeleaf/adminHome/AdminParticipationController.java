@@ -24,45 +24,49 @@ public class AdminParticipationController {
     @PostMapping("/confirmar")
     public String confirmar(@RequestParam("userName") String userName,
                             @RequestParam("posicion") String posicion,
+                            @RequestParam("leagueId") Long leagueId,
                             RedirectAttributes redirectAttributes) {
 
-        // ✅ SOLO AGREGAR ESTAS 3 LÍNEAS AL INICIO
-        if (!participationService.hayEncuentroActivo()) {
-            return "redirect:/web/adminHome/admin/crear-encuentro?sinEncuentro";
+        if (!participationService.hayEncuentroActivo(leagueId)) {
+            redirectAttributes.addFlashAttribute("alertMessage", "No hay encuentro activo en esta liga.");
+            redirectAttributes.addFlashAttribute("alertType", "warning");
+            return "redirect:/web/stats/" + userName;
         }
 
         try {
-            participationService.adminConfirmarParticipacion(userName, posicion);
+            participationService.adminConfirmarParticipacion(userName, posicion, leagueId);
             redirectAttributes.addFlashAttribute("alertMessage", "✅ Jugador confirmado con éxito en la posición " + posicion);
             redirectAttributes.addFlashAttribute("alertType", "success");
-            redirectAttributes.addFlashAttribute("showToast", true);
-            log.info("Admin: confirmado {} en posición {}", userName, posicion);
         } catch (Exception e) {
-            log.error("Error confirmando participación de {}: {}", userName, e.getMessage(), e);
             redirectAttributes.addFlashAttribute("alertMessage",
                     e.getMessage() != null ? "❌ " + e.getMessage() : "❌ Error al confirmar participación.");
             redirectAttributes.addFlashAttribute("alertType", "danger");
-            redirectAttributes.addFlashAttribute("showToast", true);
         }
+        redirectAttributes.addFlashAttribute("showToast", true);
         return "redirect:/web/stats/" + userName;
     }
 
     @PostMapping("/cancelar")
     public String cancelar(@RequestParam("userName") String userName,
+                           @RequestParam("leagueId") Long leagueId,
                            RedirectAttributes redirectAttributes) {
+
+        if (!participationService.hayEncuentroActivo(leagueId)) {
+            redirectAttributes.addFlashAttribute("alertMessage", "No hay encuentro activo en esta liga.");
+            redirectAttributes.addFlashAttribute("alertType", "warning");
+            return "redirect:/web/stats/" + userName;
+        }
+
         try {
-            participationService.adminCancelarParticipacion(userName);
+            participationService.adminCancelarParticipacion(userName, leagueId);
             redirectAttributes.addFlashAttribute("alertMessage", "✅ Participación cancelada con éxito.");
             redirectAttributes.addFlashAttribute("alertType", "success");
-            redirectAttributes.addFlashAttribute("showToast", true);
-            log.info("Admin: cancelada participación de {}", userName);
         } catch (Exception e) {
-            log.error("Error cancelando participación de {}: {}", userName, e.getMessage(), e);
             redirectAttributes.addFlashAttribute("alertMessage",
                     e.getMessage() != null ? "❌ " + e.getMessage() : "❌ Error al cancelar participación.");
             redirectAttributes.addFlashAttribute("alertType", "danger");
-            redirectAttributes.addFlashAttribute("showToast", true);
         }
+        redirectAttributes.addFlashAttribute("showToast", true);
         return "redirect:/web/stats/" + userName;
     }
 }

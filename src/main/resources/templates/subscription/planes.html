@@ -11,7 +11,9 @@
         <div class="text-center mb-5">
             <h1 class="display-5 fw-bold text-white">Elige el plan para tu liga</h1>
             <p class="text-white-50">Potencia tu liga con nuestras suscripciones</p>
-            <p class="text-white-50 small" th:text="'Plan actual: ' + ${liga.plan}"></p>
+            <p class="text-white-50 small" th:text="'Plan actual: ' + ${liga.plan}"
+               data-bs-toggle="tooltip" data-bs-placement="top"
+               title="Plan que tiene actualmente tu liga."></p>
         </div>
 
         <div class="row g-4 justify-content-center">
@@ -80,12 +82,18 @@
                         <!-- Botón de acción -->
                         <div class="mt-4">
                             <div th:if="${liga.plan != null and liga.plan == plan}">
-                                <button class="fifa-btn btn-outline-secondary w-100" disabled>Plan actual</button>
+                                <button class="fifa-btn btn-outline-secondary w-100" disabled
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="Este es tu plan actual.">Plan actual</button>
                             </div>
                             <div th:if="${(liga.plan == null or liga.plan != plan) and plan == 'FREE'}">
                                 <form th:action="@{/web/league/plan/update}" method="post">
                                     <input type="hidden" name="nuevoPlan" th:value="${plan}">
-                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100">Cambiar a FREE</button>
+                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100"
+                                            data-bs-toggle="tooltip" data-bs-placement="top"
+                                            title="Cambiar al plan gratuito (sin costo).">
+                                        Cambiar a FREE
+                                    </button>
                                 </form>
                             </div>
                             <div th:if="${(liga.plan == null or liga.plan != plan) and plan.name() != 'FREE'}">
@@ -94,7 +102,10 @@
                                         th:data-plan-name="${plan.name()}"
                                         th:data-plan-amount="${copPrices[plan.name()]}"
                                         th:data-plan-description="'Plan ' + ${plan}"
-                                        th:data-league-id="${liga.id}">
+                                        th:data-league-id="${liga.id}"
+                                        data-bs-toggle="tooltip"
+                                        data-bs-placement="top"
+                                        th:title="'Pagar ' + ${plan} + ' (COP ' + ${#numbers.formatInteger(copPrices[plan.name()], 0, 'COMMA')} + ') con ePayco.'">
                                     Pagar con ePayco
                                 </button>
                             </div>
@@ -105,10 +116,27 @@
         </div>
 
         <div class="text-center mt-5">
-            <a th:href="@{/web/league/mi-liga}" class="fifa-btn fifa-btn-outline">
+            <a th:href="@{/web/league/mi-liga}" class="fifa-btn fifa-btn-outline"
+               data-bs-toggle="tooltip" data-bs-placement="top"
+               title="Regresar a la página de la liga sin cambiar el plan.">
                 <i class="bi bi-arrow-left"></i> Volver a la liga
             </a>
         </div>
+    </div>
+
+    <!-- Guía de ayuda para esta página -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>📋 Planes de Suscripción</h6>
+        <p>Elige el plan que mejor se adapte a tu liga. Cada plan ofrece diferentes límites de jugadores y partidos.</p>
+        <ul>
+            <li><strong>FREE:</strong> Plan gratuito, límite de jugadores y partidos básicos.</li>
+            <li><strong>BASIC / BASIC_PLUS / PRO / ELITE / PREMIUM:</strong> Planes de pago con mayores beneficios: más jugadores, partidos incluidos, estadísticas avanzadas, ligas privadas y soporte prioritario.</li>
+            <li><strong>Plan actual:</strong> Muestra el plan que tiene contratado tu liga. Si ya estás en un plan de pago, no podrás cambiarte hasta que finalice el período.</li>
+            <li><strong>Cambiar a FREE:</strong> Permite cambiar al plan gratuito (solo si tu plan actual no es FREE).</li>
+            <li><strong>Pagar con ePayco:</strong> Botón que te redirige al proceso de pago seguro para adquirir el plan seleccionado.</li>
+            <li><strong>Volver a la liga:</strong> Regresa al panel de la liga sin realizar cambios.</li>
+        </ul>
+        <p class="small text-muted">Los precios se muestran en USD y COP de referencia. El pago se procesa de forma segura a través de ePayco.</p>
     </div>
 </section>
 

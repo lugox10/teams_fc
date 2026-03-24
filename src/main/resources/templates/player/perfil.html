@@ -46,7 +46,10 @@
                     </div>
 
                     <!-- Botón de editar perfil -->
-                    <a th:href="@{/web/player/perfil/editar}" class="btn btn-outline-primary btn-sm mt-2">
+                    <a th:href="@{/web/player/perfil/editar}" class="btn btn-outline-primary btn-sm mt-2"
+                       data-bs-toggle="tooltip"
+                       data-bs-placement="top"
+                       title="Modifica tu información personal (excepto username,correo y posición)">
                         <i class="bi bi-pencil-fill me-1"></i> Editar perfil
                     </a>
                     <p class="text-muted small">
@@ -114,7 +117,10 @@
                             <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2">
                                 <input type="text" name="userName" class="form-control form-control-sm"
                                        placeholder="Username de jugador" required>
-                                <button type="submit" class="btn btn-outline-dark btn-sm">
+                                <button type="submit" class="btn btn-outline-dark btn-sm"
+                                        data-bs-toggle="tooltip"
+                                        data-bs-placement="top"
+                                        title="Busca estadísticas de otro jugador por su username">
                                     <i class="bi bi-search"></i> Buscar stats
                                 </button>
                             </form>
@@ -132,10 +138,16 @@
                         </div>
 
                         <div class="text-end mt-3">
-                            <a th:href="@{/web/player/stats}" class="btn btn-sm btn-outline-secondary">
+                            <a th:href="@{/web/player/stats}" class="btn btn-sm btn-outline-secondary"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Accede a tus estadísticas detalladas">
                                 Ver estadísticas completas
                             </a>
-                            <a th:href="@{/web/player/home}" class="btn btn-outline-secondary">
+                            <a th:href="@{/web/player/home}" class="btn btn-outline-secondary"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Regresa al inicio del jugador">
                                 ← Volver
                             </a>
                         </div>
@@ -152,6 +164,21 @@
 
     <div th:if="${success}" class="alert alert-success text-center" th:text="${success}"></div>
     <div th:if="${error}" class="alert alert-danger text-center" th:text="${error}"></div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>👤 Mi Perfil</h6>
+        <p>Desde esta pantalla puedes ver y modificar tu información personal y tus estadísticas.</p>
+        <ul>
+            <li><strong>Foto de perfil:</strong> Haz clic en "Subir nueva foto" para cambiar tu imagen.</li>
+            <li><strong>Editar perfil:</strong> Modifica datos como nombre, apellido, teléfono, dirección, EPS y contacto de emergencia. <strong>No se puede cambiar el username ni la posición</strong> para mantener tu historial.</li>
+            <li><strong>Información personal:</strong> Revisa tus datos registrados.</li>
+            <li><strong>Estadísticas:</strong> Muestra tus partidos, goles y asistencias totales, junto con tu posición más frecuente.</li>
+            <li><strong>Buscar stats:</strong> Permite ver las estadísticas de cualquier otro jugador de la liga.</li>
+            <li><strong>Ver estadísticas completas:</strong> Accede a un panel detallado con evolución y gráficos.</li>
+        </ul>
+        <p class="small text-muted">¿Dudas? Contacta al administrador de la liga.</p>
+    </div>
 </section>
 
 <!-- Activar tooltips de Bootstrap -->

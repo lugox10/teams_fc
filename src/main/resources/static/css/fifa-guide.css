@@ -1,0 +1,61 @@
+/* ===== TOOLTIP ESTILO FIFA ===== */
+.tooltip.fifa-tooltip .tooltip-inner {
+    background-color: #0a1a2a;
+    border: 1px solid #ffd700;
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-family: 'Segoe UI', 'Poppins', sans-serif;
+    font-size: 0.8rem;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+.tooltip.fifa-tooltip .tooltip-arrow::before {
+    border-top-color: #ffd700;
+}
+
+/* ===== BOTÓN FLOTANTE DE AYUDA (versión más pequeña) ===== */
+.fifa-help-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1050;
+    background: #0a1a2a;
+    border: 2px solid #ffd700;
+    border-radius: 50%;
+    width: 40px;          /* reducido de 48px a 40px */
+    height: 40px;         /* reducido de 48px a 40px */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+}
+.fifa-help-btn:hover {
+    transform: scale(1.05);
+    background: #ffd700;
+    box-shadow: 0 0 15px gold;
+}
+.fifa-help-btn i {
+    font-size: 20px;      /* reducido de 24px a 20px */
+    color: #ffd700;
+}
+.fifa-help-btn:hover i {
+    color: #0a1a2a;
+}
+
+/* ===== MODAL FIFA ===== */
+.fifa-modal .modal-content {
+    background: #0a1a2a;
+    border: 1px solid #ffd700;
+    border-radius: 20px;
+}
+.fifa-modal .modal-header {
+    border-bottom-color: #ffd700;
+}
+.fifa-modal .modal-title {
+    color: #ffd700;
+}
+.fifa-modal .modal-body {
+    color: #eef5ff;
+}

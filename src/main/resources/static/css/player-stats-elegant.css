@@ -420,3 +420,78 @@ body {
      z-index: 1100 !important; /* Asegura que esté por encima del modal */
  }
 
+/* ===== CORRECCIÓN: forzar colores oscuros en las tarjetas de estadísticas ===== */
+/* Estos selectores igualan o superan la especificidad de los estilos globales */
+.stats-card .section-title,
+.stats-card .card-header,
+.stats-card h1, .stats-card h2, .stats-card h3, .stats-card h4, .stats-card h5, .stats-card h6,
+.stats-card .display-6,
+.stats-card .metric-number-xl,
+.stats-card .kpi-number,
+.stats-card .kpi-sub,
+.stats-card .feedback-message,
+.stats-card .list-unstyled li,
+.stats-card .list-unstyled li strong,
+.stats-card .text-muted,
+.stats-card .small,
+.stats-card .fw-bold,
+.stats-card .metric-card .metric-number-xl,
+.stats-card .metric-card .fw-bold.text-uppercase.small,
+.stats-card .list-group-item,
+.stats-card .list-group-item strong,
+.stats-card .btn-outline-secondary,
+.stats-card .text-white-50,
+.stats-card .badge-soft,
+.stats-card .metric-card .small,
+.stats-card .progress .progress-bar {
+    color: var(--elegant-text-primary, #1e293b) !important;
+}
+
+/* Mantener badges con fondo de color con texto blanco */
+.stats-card .badge {
+    color: #fff !important;
+}
+
+/* Mantener colores especiales (éxito, advertencia, etc.) */
+.stats-card .text-success {
+    color: var(--elegant-success, #059669) !important;
+}
+.stats-card .text-warning {
+    color: var(--elegant-warning, #d97706) !important;
+}
+.stats-card .text-danger {
+    color: var(--elegant-danger, #dc2626) !important;
+}
+.stats-card .text-primary {
+    color: var(--elegant-accent, #2563eb) !important;
+}
+.stats-card .text-muted {
+    color: var(--elegant-text-muted, #64748b) !important;
+}
+/* ===== CORRECCIÓN DEFINITIVA: forzar colores oscuros dentro de .stats-card con máxima especificidad ===== */
+body .stats-page-section .stats-card,
+body .stats-page-section .stats-card * {
+    color: var(--elegant-text-primary, #1e293b) !important;
+}
+
+/* Excepciones para textos que deben tener color especial */
+body .stats-page-section .stats-card .text-muted,
+body .stats-page-section .stats-card .small.text-muted,
+body .stats-page-section .stats-card .text-white-50 {
+    color: var(--elegant-text-muted, #64748b) !important;
+}
+body .stats-page-section .stats-card .text-success {
+    color: var(--elegant-success, #059669) !important;
+}
+body .stats-page-section .stats-card .text-warning {
+    color: var(--elegant-warning, #d97706) !important;
+}
+body .stats-page-section .stats-card .text-danger {
+    color: var(--elegant-danger, #dc2626) !important;
+}
+body .stats-page-section .stats-card .text-primary {
+    color: var(--elegant-accent, #2563eb) !important;
+}
+body .stats-page-section .stats-card .badge {
+    color: #fff !important;
+}

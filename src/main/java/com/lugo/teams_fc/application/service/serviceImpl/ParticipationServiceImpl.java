@@ -726,4 +726,204 @@ public class ParticipationServiceImpl implements ParticipationService {
         }
         return resultado;
     }
+
+    @Override
+    public boolean hayEncuentroActivo(Long leagueId) {
+        return matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId).isPresent();
+    }
+
+    @Override
+    public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesDelEncuentroActual(Long leagueId) {
+        Match encuentro = validarEncuentroActivo(leagueId);
+        int jugadoresPorEquipo = encuentro.getMatchFormat().getPlayersPerTeam();
+        Map<PlayingPosition, Integer> globalMax = calcularLimitesGlobales(jugadoresPorEquipo);
+
+        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId())
+                .stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .collect(Collectors.toList());
+
+        Map<PlayingPosition, Long> ocupadas = confirmados.stream()
+                .collect(Collectors.groupingBy(
+                        ParticipationPlayer::getPosicionDeJuego,
+                        Collectors.counting()
+                ));
+
+        List<PositionDisponibilidadDTO> resultado = new ArrayList<>();
+        for (Map.Entry<PlayingPosition, Integer> entry : globalMax.entrySet()) {
+            PlayingPosition pos = entry.getKey();
+            int total = entry.getValue();
+            int ocup = ocupadas.getOrDefault(pos, 0L).intValue();
+            int disponibles = Math.max(0, total - ocup);
+            resultado.add(new PositionDisponibilidadDTO(pos.name(), total, ocup, disponibles));
+        }
+        return resultado;
+    }
+
+    @Override
+    @Transactional
+    public ParticipationPlayerDTO adminConfirmarParticipacion(String userName, String posicion, Long leagueId) {
+        ParticipationConfirmationDTO dto = new ParticipationConfirmationDTO();
+        dto.setPosicion(posicion);
+        return confirmarParticipacionParaLiga(userName, dto, leagueId);
+    }
+
+    @Override
+    @Transactional
+    public void adminCancelarParticipacion(String userName, Long leagueId) {
+        Player jugador = validarJugadorExistente(userName);
+        Match encuentro = validarEncuentroActivo(leagueId);
+
+        ParticipationPlayer participacion = participationRepo
+                .findByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No está registrado en el encuentro"));
+
+        if (participacion.isCancelada()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La participación ya está cancelada");
+        }
+
+        aplicarCancelacionYActualizarStats(participacion, leagueId);
+    }
+
+    private Match validarEncuentroActivo(Long leagueId) {
+        return matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No hay encuentro activo en esta liga."));
+    }
+
+    private ParticipationPlayerDTO confirmarParticipacionParaLiga(String userName, ParticipationConfirmationDTO dto, Long leagueId) {
+        Player jugador = validarJugadorExistente(userName);
+        Match encuentro = validarEncuentroActivo(leagueId);
+
+        if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Mostro maneja la ansiedad, No se pueden confirmar participaciones en un encuentro que no está Creado.");
+        }
+
+        ParticipationPlayer participacion = obtenerOcrearParticipacion(jugador, encuentro);
+
+        if (Boolean.TRUE.equals(participacion.isAsistenciaConfirmada()) && !participacion.isCancelada()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya estás confirmado en este encuentro. No puedes reconfirmar ni cambiar tu posición.");
+        }
+
+        if (participacion.isCancelada()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya habías cancelado tu participación. No puedes volver a confirmarla. Ajusta bien tus tiempos crack 😉");
+        }
+
+        PlayingPosition posicion = validarYObtenerPosicion(dto.getPosicion());
+        validarCuposDisponibles(encuentro, jugador, posicion);
+        Team equipoAsignado = asignarEquipo(encuentro, jugador, posicion);
+
+        participacion.setAsistenciaConfirmada(true);
+        participacion.setPosicionDeJuego(posicion);
+        participacion.setFueArquero(posicion == PlayingPosition.ARQUERO);
+        participacion.setEquipo(equipoAsignado);
+
+        ParticipationPlayer saved = participationRepo.save(participacion);
+        actualizarEstadisticas(jugador, posicion, encuentro.getLeagueId());
+
+        return ParticipationPlayerMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ParticipationStatusDTO obtenerEstadoDetalladoParticipacion(String userName, Long leagueId) {
+        Player jugador = validarJugadorExistente(userName);
+        Optional<Match> optEncuentro = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
+        ParticipationPlayer participacion = null;
+        Match encuentro = null;
+
+        if (optEncuentro.isPresent()) {
+            encuentro = optEncuentro.get();
+            participacion = participationRepo.findByJugadorIdAndEncuentroIdFetchEquipoEncuentro(jugador.getId(), encuentro.getId())
+                    .orElse(null);
+        } else {
+            // Si no hay encuentro activo, intentamos obtener la última participación del jugador en esta liga
+            // (opcional, puedes devolver un estado vacío)
+            Optional<ParticipationPlayer> ultima = participationRepo.findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(jugador.getId(), leagueId)
+                    .stream().findFirst();
+            if (ultima.isPresent()) {
+                participacion = ultima.get();
+                encuentro = participacion.getEncuentro();
+            }
+        }
+
+        if (encuentro == null && participacion == null) {
+            return ParticipationStatusDTO.builder()
+                    .confirmado(false)
+                    .equipo(null)
+                    .posicion(null)
+                    .encuentroId(null)
+                    .jornada(null)
+                    .fecha(null)
+                    .hora(null)
+                    .pagoInmediato(false)
+                    .pagaraDespues(false)
+                    .confirmadoPorAdmin(false)
+                    .cancelada(false)
+                    .build();
+        }
+
+        Long encuentroId = (encuentro != null) ? encuentro.getId() : null;
+        String jornada = (encuentro != null) ? encuentro.getJornada() : null;
+        LocalDate fecha = (encuentro != null) ? encuentro.getFecha() : null;
+        LocalTime hora = (encuentro != null) ? encuentro.getHoraInicio() : null;
+
+        if (participacion == null) {
+            return ParticipationStatusDTO.builder()
+                    .confirmado(false)
+                    .equipo(null)
+                    .posicion(null)
+                    .encuentroId(encuentroId)
+                    .jornada(jornada)
+                    .fecha(fecha)
+                    .hora(hora)
+                    .pagoInmediato(false)
+                    .pagaraDespues(false)
+                    .confirmadoPorAdmin(false)
+                    .cancelada(false)
+                    .build();
+        }
+
+        boolean confirmadoReal = Boolean.TRUE.equals(participacion.isAsistenciaConfirmada()) && !participacion.isCancelada();
+
+        return ParticipationStatusDTO.builder()
+                .confirmado(confirmadoReal)
+                .equipo(participacion.getEquipo() != null ? participacion.getEquipo().getNombre() : null)
+                .posicion(participacion.getPosicionDeJuego())
+                .encuentroId(encuentroId)
+                .jornada(jornada)
+                .fecha(fecha)
+                .hora(hora)
+                .pagoInmediato(Boolean.TRUE.equals(participacion.isPagoInmediato()))
+                .pagaraDespues(Boolean.TRUE.equals(participacion.isPagaraDespues()))
+                .confirmadoPorAdmin(Boolean.TRUE.equals(participacion.isConfirmadoPorAdmin()))
+                .cancelada(Boolean.TRUE.equals(participacion.isCancelada()))
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ParticipationPlayerDTO> obtenerParticipacionActualDTO(String userName, Long leagueId) {
+        Player jugador = validarJugadorExistente(userName);
+        Optional<Match> optEncuentro = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
+        if (optEncuentro.isEmpty()) {
+            log.warn("No hay encuentro actual definido para la liga {}", leagueId);
+            return Optional.empty();
+        }
+
+        Long encuentroId = optEncuentro.get().getId();
+
+        Optional<ParticipationPlayer> optPart =
+                participationRepo.findByJugadorIdAndEncuentroIdFetchEquipoEncuentro(jugador.getId(), encuentroId);
+
+        if (optPart.isEmpty()) {
+            log.warn("No se encontró participación para jugadorId={} en encuentroId={}", jugador.getId(), encuentroId);
+            return Optional.empty();
+        }
+
+        return optPart.map(ParticipationPlayerMapper::toDTO);
+    }
 }

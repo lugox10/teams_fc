@@ -2,7 +2,6 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="es" th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
 <head>
     <title th:fragment="titulo">Editar Equipos — Admin</title>
-
 </head>
 <body>
 <section th:fragment="section">
@@ -37,16 +36,14 @@
                                         <div class="small text-muted" th:text="${p.nombreJugador}">Nombre</div>
                                         <div class="small">Pos: <span class="pos-label" th:text="${p.posicionDeJuego}">POS</span></div>
                                     </div>
-
-                              <div class="text-end">
-
-
+                                    <div class="text-end">
                                         <div class="d-flex gap-1">
-                                            <!-- A -> enviar equipo B -->
                                             <form th:action="@{/web/adminHome/admin/participaciones/{participationId}/change-team(participationId=${p.id})}"
                                                   method="post" class="d-inline">
                                                 <input type="hidden" name="nuevoEquipoId" th:value="${match.equipoB != null ? match.equipoB.id : 0}" />
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">Cambiar equipo</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-primary"
+                                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                                        title="Mover jugador al equipo B">Cambiar equipo</button>
                                             </form>
                                         </div>
                                     </div>
@@ -79,18 +76,15 @@
                                         <div class="small text-muted" th:text="${p.nombreJugador}">Nombre</div>
                                         <div class="small">Pos: <span class="pos-label" th:text="${p.posicionDeJuego}">POS</span></div>
                                     </div>
-
                                     <div class="text-end">
-
-
                                         <div class="d-flex gap-1">
-                                            <!-- B -> enviar equipo A -->
                                             <form th:action="@{/web/adminHome/admin/participaciones/{participationId}/change-team(participationId=${p.id})}"
                                                   method="post" class="d-inline">
                                                 <input type="hidden" name="nuevoEquipoId" th:value="${match.equipoA != null ? match.equipoA.id : 0}" />
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">Cambiar equipo</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-primary"
+                                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                                        title="Mover jugador al equipo A">Cambiar equipo</button>
                                             </form>
-
                                         </div>
                                     </div>
                                 </div>
@@ -100,9 +94,21 @@
                 </div>
             </div>
         </div>
-
     </div>
-</section>
 
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>✏️ Editar Equipos</h6>
+        <p>Desde aquí puedes reasignar jugadores entre los equipos A y B del encuentro actual. Los cupos están limitados según el formato del partido (por ejemplo, 5vs5, 11vs11).</p>
+        <ul>
+            <li><strong>Lista de jugadores:</strong> Muestra los integrantes de cada equipo con su nombre de usuario, nombre real y posición.</li>
+            <li><strong>Botón "Cambiar equipo":</strong> Haz clic para mover un jugador al equipo contrario. Se respetará el límite de jugadores por equipo.</li>
+            <li><strong>Cupos:</strong> El contador indica cuántos jugadores hay actualmente y la capacidad máxima.</li>
+            <li><strong>Volver:</strong> Regresa al panel de administración.</li>
+        </ul>
+        <p class="small text-muted">Solo puedes editar equipos mientras el encuentro esté en estado ACTUAL o PENDIENTE. Los cambios se aplican inmediatamente.</p>
+    </div>
+
+</section>
 </body>
 </html>

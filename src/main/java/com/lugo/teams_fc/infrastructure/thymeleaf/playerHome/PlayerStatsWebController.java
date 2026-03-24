@@ -118,8 +118,7 @@ public class PlayerStatsWebController {
             return "player/buscador";
         }
 
-        // 3) Verificar permisos: el usuario autenticado puede ver stats si es el mismo jugador,
-        //    o si pertenece a la misma liga, o si es admin.
+        // 3) Verificar permisos
         Long ligaUsuario = activeLeagueService.getCurrentLeagueId();
         boolean mismoUsuario = auth != null && auth.getName() != null && auth.getName().equalsIgnoreCase(userName);
         boolean mismaLiga = ligaUsuario != null && ligaUsuario.equals(ligaJugador);
@@ -145,11 +144,12 @@ public class PlayerStatsWebController {
             stats = new PlayerStatsDTO();
         }
 
-        // 6) Estado de participación (el resto del método igual que tenías)
+        // ========== CAMBIO: usar leagueId en estado de participación ==========
         ParticipationStatusDTO estadoParticipacion;
         Long encuentroId = null;
         try {
-            estadoParticipacion = participationService.obtenerEstadoDetalladoParticipacion(userName);
+            // Antes: participationService.obtenerEstadoDetalladoParticipacion(userName)
+            estadoParticipacion = participationService.obtenerEstadoDetalladoParticipacion(userName, ligaJugador);
             if (estadoParticipacion == null) {
                 estadoParticipacion = ParticipationStatusDTO.builder()
                         .confirmado(false)
@@ -170,10 +170,11 @@ public class PlayerStatsWebController {
             estadoParticipacion = ParticipationStatusDTO.builder().confirmado(false).build();
         }
 
-        // 7) ParticipationPlayerDTO
+        // ========== CAMBIO: usar leagueId en participación actual ==========
         ParticipationPlayerDTO participationPlayer = null;
         try {
-            Optional<ParticipationPlayerDTO> optPart = participationService.obtenerParticipacionActualDTO(userName);
+            // Antes: participationService.obtenerParticipacionActualDTO(userName)
+            Optional<ParticipationPlayerDTO> optPart = participationService.obtenerParticipacionActualDTO(userName, ligaJugador);
             if (optPart.isPresent()) {
                 participationPlayer = optPart.get();
             }
@@ -200,7 +201,7 @@ public class PlayerStatsWebController {
                     .build();
         }
 
-        // 8) Estado de pago
+        // 8) Estado de pago (no depende de la liga, pero usa el encuentroId obtenido)
         MatchPaymentDTO.PlayerPaymentDTO estadoPago = null;
         if (encuentroId != null) {
             try {
@@ -216,15 +217,17 @@ public class PlayerStatsWebController {
             }
         }
 
-        // 9) Posiciones disponibles
+        // ========== NUEVO: usar leagueId para saber si hay encuentro activo y posiciones ==========
+        boolean hasActiveMatch = participationService.hayEncuentroActivo(ligaJugador);
         List<PositionDisponibilidadDTO> posicionesDisponibles;
         try {
-            posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
+            posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual(ligaJugador);
             if (posicionesDisponibles == null) posicionesDisponibles = Collections.emptyList();
         } catch (Exception e) {
             posicionesDisponibles = Collections.emptyList();
         }
 
+        // Agregar atributos al modelo
         model.addAttribute("player", player);
         model.addAttribute("stats", stats);
         model.addAttribute("estadoParticipacion", estadoParticipacion);
@@ -233,7 +236,9 @@ public class PlayerStatsWebController {
         model.addAttribute("posicionesDisponibles", posicionesDisponibles);
         model.addAttribute("participacion", new ParticipationConfirmationDTO());
         model.addAttribute("nombreJornada", estadoParticipacion != null ? estadoParticipacion.getJornada() : null);
-        model.addAttribute("hayEncuentroActivo", participationService.hayEncuentroActivo());
+        model.addAttribute("hasActiveMatch", hasActiveMatch);
+        model.addAttribute("leagueId", ligaJugador);
+
         return "player/player-stats";
     }
 }

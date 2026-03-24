@@ -726,3 +726,54 @@ body {
     background: #dc3545 !important;
     color: #fff !important;
 }
+
+/* ===== MEJORA GLOBAL DE LEGIBILIDAD EN PÁGINAS DE AUTENTICACIÓN ===== */
+.auth-page .card,
+.auth-page .card p,
+.auth-page .card li,
+.auth-page .card small,
+.auth-page .card span {
+    color: #1f2937;
+}
+
+.auth-page .card .text-muted,
+.auth-page .card .text-muted-custom {
+    color: #4b5563 !important;
+}
+
+.auth-page .card h1,
+.auth-page .card h2,
+.auth-page .card h3,
+.auth-page .card h4,
+.auth-page .card h5,
+.auth-page .card h6 {
+    color: #111827;
+    font-weight: 700;
+}
+
+.auth-page .tips-box,
+.auth-page .info-box,
+.auth-page .alert,
+.auth-page .guide-box {
+    background: #f8fbff;
+    color: #1f2937;
+    border: 1px solid #c7d2fe;
+}
+
+.auth-page .tips-box *,
+.auth-page .info-box *,
+.auth-page .alert *,
+.auth-page .guide-box * {
+    color: inherit;
+}
+
+.auth-page .btn {
+    font-weight: 600;
+}
+
+/* ALERTAS (AQUÍ ESTÁ TU BUG 👇) */
+.fifa-modal .alert {
+    background: rgba(0, 200, 255, 0.15);
+    color: #e6faff !important;
+    border: 1px solid #00d4ff;
+}

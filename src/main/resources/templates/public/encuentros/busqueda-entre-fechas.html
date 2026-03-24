@@ -19,15 +19,23 @@
                     <div class="col-md-4">
                         <label class="form-label fw-bold">Desde:</label>
                         <input type="date" name="desde" class="form-control"
-                               th:value="${desde}" required>
+                               th:value="${desde}" required
+                               data-bs-toggle="tooltip" data-bs-placement="top"
+                               title="Fecha de inicio del rango de búsqueda">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-bold">Hasta:</label>
                         <input type="date" name="hasta" class="form-control"
-                               th:value="${hasta}" required>
+                               th:value="${hasta}" required
+                               data-bs-toggle="tooltip" data-bs-placement="top"
+                               title="Fecha de fin del rango de búsqueda">
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-success w-100">Buscar</button>
+                        <button type="submit" class="btn btn-success w-100"
+                                data-bs-toggle="tooltip" data-bs-placement="top"
+                                title="Mostrar los encuentros entre las fechas seleccionadas">
+                            Buscar
+                        </button>
                     </div>
                 </form>
 
@@ -51,17 +59,25 @@
                                         <strong>Resultado:</strong>
                                         <span th:text="${encuentro.equipoA != null ? encuentro.equipoA.nombre : 'Equipo A'}">Equipo A</span>
                                         <span class="badge bg-success ms-1"
-                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoA != null and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">Ganó</span>
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoA != null and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}"
+                                              data-bs-toggle="tooltip" data-bs-placement="top"
+                                              title="Este equipo ganó el encuentro">Ganó</span>
                                         <span class="badge bg-secondary ms-1"
-                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoA != null and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">Empató</span>
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoA != null and encuentro.equipoA.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}"
+                                              data-bs-toggle="tooltip" data-bs-placement="top"
+                                              title="El partido terminó en empate">Empató</span>
                                         &nbsp;<strong th:text="${encuentro.golesEquipoA}">0</strong>
                                         &nbsp;-&nbsp;
                                         <strong th:text="${encuentro.golesEquipoB}">0</strong>&nbsp;
                                         <span th:text="${encuentro.equipoB != null ? encuentro.equipoB.nombre : 'Equipo B'}">Equipo B</span>
                                         <span class="badge bg-success ms-1"
-                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoB != null and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}">Ganó</span>
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoB != null and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).GANO}"
+                                              data-bs-toggle="tooltip" data-bs-placement="top"
+                                              title="Este equipo ganó el encuentro">Ganó</span>
                                         <span class="badge bg-secondary ms-1"
-                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoB != null and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}">Empató</span>
+                                              th:if="${encuentro.estado.name() == 'FINALIZADO' and encuentro.equipoB != null and encuentro.equipoB.resultado == T(com.lugo.teams_fc.domain.model.ResultadoEquipo).EMPATE}"
+                                              data-bs-toggle="tooltip" data-bs-placement="top"
+                                              title="El partido terminó en empate">Empató</span>
                                     </p>
                                 </div>
 
@@ -94,12 +110,28 @@
                 </div>
 
                 <div class="text-center mt-4">
-                    <a class="btn btn-secondary" href="javascript:history.back()">
+                    <a class="btn btn-secondary" href="javascript:history.back()"
+                       data-bs-toggle="tooltip" data-bs-placement="top"
+                       title="Volver a la página anterior">
                         <i class="bi bi-arrow-left-circle me-1"></i> Atrás
                     </a>
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Guía de ayuda específica de la página -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>📅 Buscar Encuentros Entre Fechas</h6>
+        <p>Esta pantalla te permite consultar los partidos jugados o programados en un período de tiempo.</p>
+        <ul>
+            <li><strong>Desde / Hasta:</strong> Selecciona el rango de fechas que quieres revisar. Ambas fechas son obligatorias.</li>
+            <li><strong>Buscar:</strong> Muestra todos los encuentros cuyas fechas estén dentro del rango.</li>
+            <li><strong>Tarjetas de encuentros:</strong> Cada tarjeta muestra la jornada, fecha, estado, resultado (si está finalizado) y un resumen con estadísticas destacadas.</li>
+            <li><strong>Goleador / Asistidor:</strong> Son los jugadores con más goles o asistencias en ese partido.</li>
+            <li><strong>Atrás:</strong> Regresa a la pantalla anterior.</li>
+        </ul>
+        <p class="small text-muted">Los partidos en estado "ACTUAL" aún no tienen resultados ni estadísticas completas.</p>
     </div>
 </section>
 </body>

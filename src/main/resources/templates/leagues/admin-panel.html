@@ -20,7 +20,10 @@
                                 <i class="bi bi-pencil-square display-4 text-primary"></i>
                                 <h5 class="mt-3">Editar Liga</h5>
                                 <p>Modifica el nombre, logo, visibilidad y capacidad de la liga.</p>
-                                <a th:href="@{/web/league/editar}" class="btn btn-outline-primary">Editar</a>
+                                <a th:href="@{/web/league/editar}" class="btn btn-outline-primary"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Modifica el nombre, logo, visibilidad y capacidad de la liga.">Editar</a>
                             </div>
                         </div>
                     </div>
@@ -32,7 +35,10 @@
                                 <i class="bi bi-person-badge display-4 text-secondary"></i>
                                 <h5 class="mt-3">Administradores</h5>
                                 <p>Promueve o revoca administradores de la liga.</p>
-                                <a th:href="@{/web/league/admin/gestion}" class="btn btn-outline-secondary">Gestionar</a>
+                                <a th:href="@{/web/league/admin/gestion}" class="btn btn-outline-secondary"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Promueve o revoca administradores. Solo el creador de la liga puede hacerlo.">Gestionar</a>
                             </div>
                         </div>
                     </div>
@@ -44,7 +50,10 @@
                                 <i class="bi bi-credit-card display-4 text-success"></i>
                                 <h5 class="mt-3">Cambiar Plan</h5>
                                 <p>Actualiza el plan de suscripción de la liga (FREE, BASIC, PREMIUM).</p>
-                                <a th:href="@{/web/league/plan}" class="btn btn-outline-success">Cambiar</a>
+                                <a th:href="@{/web/league/plan}" class="btn btn-outline-success"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Actualiza el plan de suscripción. Cada plan tiene diferentes límites de jugadores y funcionalidades.">Cambiar</a>
                             </div>
                         </div>
                     </div>
@@ -56,7 +65,10 @@
                                 <i class="bi bi-bar-chart-steps display-4 text-info"></i>
                                 <h5 class="mt-3">Partidos</h5>
                                 <p>Consulta la información de partidos del mes y el historial.</p>
-                                <a th:href="@{/web/league/matches/info}" class="btn btn-outline-info">Ver</a>
+                                <a th:href="@{/web/league/matches/info}" class="btn btn-outline-info"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Consulta los partidos programados, resultados e historial.">Ver</a>
                             </div>
                         </div>
                     </div>
@@ -69,7 +81,10 @@
                                 <h5 class="mt-3">Visibilidad</h5>
                                 <p th:text="${liga.visibility == 'PUBLIC' ? 'La liga es pública' : 'La liga es privada'}"></p>
                                 <form th:action="@{/web/league/{id}/toggle-visibility(id=${liga.id})}" method="post">
-                                    <button type="submit" class="btn btn-outline-warning">
+                                    <button type="submit" class="btn btn-outline-warning"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            th:title="${liga.visibility == 'PUBLIC' ? 'Hacer privada (solo por invitación)' : 'Hacer pública (cualquiera puede unirse)'}">
                                         <i th:if="${liga.visibility == 'PUBLIC'}" class="bi bi-eye-slash"></i>
                                         <i th:unless="${liga.visibility == 'PUBLIC'}" class="bi bi-eye"></i>
                                         <span th:text="${liga.visibility == 'PUBLIC' ? 'Hacer Privada' : 'Hacer Pública'}"></span>
@@ -87,6 +102,20 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>🛡️ Panel de Administración</h6>
+        <p>Este es el centro de control de tu liga. Desde aquí puedes gestionar todos los aspectos de la misma.</p>
+        <ul>
+            <li><strong>Editar Liga:</strong> Modifica el nombre, logo, visibilidad y límite de jugadores de la liga.</li>
+            <li><strong>Administradores:</strong> Promueve o revoca administradores. Solo el creador de la liga puede realizar estas acciones.</li>
+            <li><strong>Cambiar Plan:</strong> Actualiza el plan de suscripción (FREE, BASIC, PREMIUM). Cada plan tiene diferentes límites de jugadores y funcionalidades.</li>
+            <li><strong>Partidos:</strong> Consulta los partidos programados, resultados y estadísticas del mes.</li>
+            <li><strong>Visibilidad:</strong> Alterna entre liga pública (cualquiera puede unirse) o privada (solo por invitación).</li>
+        </ul>
+        <p class="small text-muted">¿Necesitas ayuda adicional? Contacta a soporte.</p>
     </div>
 </section>
 </body>

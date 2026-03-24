@@ -27,21 +27,27 @@
                                 <img th:if="${liga != null and liga.logoPath != null}"
                                      th:src="@{'/uploads/' + ${liga.logoPath}}"
                                      class="home-card-img"
-                                     alt="Logo de la liga">
+                                     alt="Logo de la liga"
+                                     data-bs-toggle="tooltip"
+                                     data-bs-placement="top">
                                 <img th:if="${liga == null or liga.logoPath == null}"
                                      th:src="@{/images/canchaLiga.jpg}"
                                      class="home-card-img"
-                                     alt="Logo por defecto">
+                                     alt="Logo por defecto"
+                                     data-bs-toggle="tooltip"
+                                     data-bs-placement="top">
                             </div>
                             <p th:if="${liga != null}" class="mt-2 text-white" th:text="${liga.name}">Nombre de la liga</p>
                         </div>
 
                         <!-- Alertas de Spring Security -->
-                        <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert"
+                             data-bs-toggle="tooltip" data-bs-placement="top" title="Credenciales incorrectas, intenta de nuevo">
                             <i class="bi bi-exclamation-triangle me-2"></i>Usuario o contraseña incorrectos
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
-                        <div th:if="${param.logout}" class="alert alert-success alert-dismissible fade show" role="alert">
+                        <div th:if="${param.logout}" class="alert alert-success alert-dismissible fade show" role="alert"
+                             data-bs-toggle="tooltip" data-bs-placement="top" title="Has cerrado sesión correctamente">
                             <i class="bi bi-check-circle me-2"></i>Has cerrado sesión exitosamente
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
@@ -57,7 +63,9 @@
                                        placeholder="Ingresa tu usuario o email"
                                        required
                                        minlength="3"
-                                       maxlength="50">
+                                       maxlength="50"
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="top">
                                 <div class="invalid-feedback" id="usernameError">
                                     Debe tener entre 3 y 50 caracteres
                                 </div>
@@ -71,51 +79,68 @@
                                            name="password"
                                            class="form-control pe-5"
                                            required
-                                           placeholder="Ingresa tu contraseña">
+                                           placeholder="Ingresa tu contraseña"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="Escribe tu contraseña ">
                                     <button type="button"
                                             class="btn btn-link position-absolute end-0 top-50 translate-middle-y me-2"
                                             id="togglePassword"
-                                            style="z-index: 5; color: #ffd700;">
+                                            style="z-index: 5; color: #ffd700;"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            title="Mostrar/ocultar contraseña">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
-                                <div class="invalid-feedback" id="passwordError">
-                                    La contraseña debe tener entre 4 y 20 caracteres
-                                </div>
+
                             </div>
 
-                            <!-- Enlace para olvidar contraseña -->
+                            <!-- Enlace para olvidar contraseña (CORREGIDO: solo un data-bs-toggle) -->
                             <div class="text-end mb-4">
                                 <a href="#" class="fifa-muted-text text-decoration-none"
-                                   data-bs-toggle="modal" data-bs-target="#recoverModal">
+                                   data-bs-toggle="modal"
+                                   data-bs-target="#recoverModal"
+                                   data-bs-placement="top"
+                                   title="¿Olvidaste tu contraseña? Recupérala aquí">
                                     <i class="bi bi-key"></i> ¿Olvidaste tu contraseña?
                                 </a>
                             </div>
 
                             <!-- Botón de inicio de sesión -->
                             <div class="d-grid mb-3">
-                                <button type="submit" class="fifa-btn fifa-btn-primary">
+                                <button type="submit" class="fifa-btn fifa-btn-primary"
+                                        data-bs-toggle="tooltip"
+                                        data-bs-placement="top">
                                     <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
                                 </button>
                             </div>
 
                             <!-- Enlace para volver a la home pública (si hay liga) -->
                             <div th:if="${liga != null}" class="d-grid mb-2">
-                                <a th:href="@{'/web/home?ligaId=' + ${liga.id}}" class="fifa-btn fifa-btn-outline">
+                                <a th:href="@{'/web/home?ligaId=' + ${liga.id}}" class="fifa-btn fifa-btn-outline"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Regresar a la página pública de la liga">
                                     <i class="bi bi-house-door me-2"></i>Ir al home público
                                 </a>
                             </div>
 
                             <!-- Enlace para volver a la página de ligas -->
                             <div class="d-grid">
-                                <a th:href="@{/}" class="fifa-btn fifa-btn-outline">
+                                <a th:href="@{/}" class="fifa-btn fifa-btn-outline"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top">
                                     <i class="bi bi-arrow-left me-2"></i>Volver a ligas
                                 </a>
                             </div>
                         </form>
 
                         <!-- Mensaje informativo -->
-                        <div class="text-center mt-4 small fifa-muted-text">
+                        <div class="text-center mt-4 small fifa-muted-text"
+                             data-bs-toggle="tooltip"
+                             data-bs-placement="top"
+                             title="Puedes usar tu nombre de usuario o tu correo electrónico registrado">
                             <i class="bi bi-info-circle me-1"></i>
                             Ingresa con tu usuario o correo electrónico
                         </div>
@@ -125,7 +150,7 @@
         </div>
     </div>
 
-    <!-- Modal para recuperar contraseña (mantenemos el mismo estilo, pero podemos mejorarlo) -->
+    <!-- Modal para recuperar contraseña con tooltips -->
     <div class="modal fade" id="recoverModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content" style="background: rgba(0,0,0,0.8); border: 2px solid #ffd700; color: white;">
@@ -133,7 +158,8 @@
                     <h5 class="modal-title">
                         <i class="bi bi-key-fill me-2"></i>Recuperar Contraseña
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            data-bs-toggle="tooltip" data-bs-placement="top" title="Cerrar"></button>
                 </div>
                 <form th:action="@{/web/auth/forgot-password}" method="post" id="recoverForm" novalidate>
                     <div class="modal-body">
@@ -145,7 +171,10 @@
                                    name="email"
                                    class="form-control"
                                    required
-                                   placeholder="tu@email.com">
+                                   placeholder="tu@email.com"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Correo electrónico con el que te registraste">
                             <div class="invalid-feedback" id="recoverEmailError">
                                 Por favor ingresa un email válido
                             </div>
@@ -165,8 +194,10 @@
                         </div>
                     </div>
                     <div class="modal-footer" style="border-top: 2px solid #ffd700;">
-                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="fifa-btn fifa-btn-primary" id="sendRecoveryBtn">
+                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Cancelar recuperación">Cancelar</button>
+                        <button type="submit" class="fifa-btn fifa-btn-primary" id="sendRecoveryBtn"
+                                data-bs-toggle="tooltip" data-bs-placement="top" title="Enviar enlace de recuperación">
                             <i class="bi bi-send me-1"></i> Enviar Enlace
                         </button>
                     </div>
@@ -174,6 +205,22 @@
             </div>
         </div>
     </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal de ayuda) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>🔑 Iniciar Sesión</h6>
+        <p>Accede a tu cuenta de Teams FC para participar en ligas, confirmar asistencia y gestionar tus equipos.</p>
+        <ul>
+            <li><strong>Usuario o email:</strong> Ingresa tu nombre de usuario o el correo electrónico con el que te registraste.</li>
+            <li><strong>Contraseña:</strong> Tu clave personal. Puedes usar el ojo para mostrarla/ocultarla.</li>
+            <li><strong>¿Olvidaste tu contraseña?</strong> Haz clic para abrir el formulario de recuperación. Te enviaremos un enlace a tu correo.</li>
+            <li><strong>Botón Iniciar Sesión:</strong> Accede a tu cuenta después de validar tus credenciales.</li>
+            <li><strong>Ir al home público:</strong> Si quieres ver la liga sin iniciar sesión, puedes visitar la página pública.</li>
+            <li><strong>Volver a ligas:</strong> Regresa al listado de todas las ligas disponibles.</li>
+        </ul>
+        <p class="small text-muted">¿Problemas para ingresar? Contacta a soporte@teamsfc.com</p>
+    </div>
+
 </section>
 
 <!-- Toasts (se mantienen) -->

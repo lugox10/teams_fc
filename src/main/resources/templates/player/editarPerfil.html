@@ -41,58 +41,67 @@
 
 
                             <div class="mb-3">
-                            <label for="nuevaFoto">Foto de perfil (opcional)</label>
-                            <input type="file" name="nuevaFoto" id="nuevaFoto" class="form-control" accept="image/*">
-                        </div>
-                        </div>
-                        <!-- NOMBRE Y APELLIDO -->
-                        <div class="row mb-3">
-                            <div class="col">
-                                <label for="name" class="form-label">Nombre</label>
-                                <input type="text" th:field="*{name}" id="name" class="form-control"
-                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
-                                <div class="invalid-feedback" th:errors="*{name}"></div>
-                            </div>
-                            <div class="col">
-                                <label for="lastName" class="form-label">Apellido</label>
-                                <input type="text" th:field="*{lastName}" id="lastName" class="form-control"
-                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
-                                <div class="invalid-feedback" th:errors="*{lastName}"></div>
+                                <label for="nuevaFoto" class="form-label">Foto de perfil (opcional)</label>
+                                <input type="file" name="nuevaFoto" id="nuevaFoto" class="form-control" accept="image/*"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Sube una imagen (JPG, PNG, WEBP) de hasta 5MB. Se mantendrá la actual si no eliges una nueva.">
                             </div>
                         </div>
 
-                        <!-- EMAIL -->
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email</label>
-                            <input type="email" th:field="*{email}" id="email" class="form-control"
-                                   th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
-                            <div class="invalid-feedback" th:errors="*{email}"></div>
+                        <!-- NOMBRE Y APELLIDO -->
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label for="name" class="form-label">Nombre *</label>
+                                <input type="text" th:field="*{name}" id="name" class="form-control"
+                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Tu nombre real (solo letras, sin espacios, entre 3 y 15 caracteres)">
+                                <div class="invalid-feedback" th:errors="*{name}"></div>
+                            </div>
+                            <div class="col">
+                                <label for="lastName" class="form-label">Apellido *</label>
+                                <input type="text" th:field="*{lastName}" id="lastName" class="form-control"
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Tu apellido real (solo letras, sin espacios, entre 3 y 15 caracteres)">
+                                <div class="invalid-feedback" th:errors="*{lastName}"></div>
+                            </div>
                         </div>
 
                         <!-- DIRECCIÓN Y BARRIO -->
                         <div class="row mb-3">
                             <div class="col">
                                 <label for="direccion" class="form-label">Dirección</label>
-                                <input type="text" th:field="*{direccion}" id="direccion" class="form-control">
+                                <input type="text" th:field="*{direccion}" id="direccion" class="form-control"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Opcional: tu dirección de residencia">
                             </div>
                             <div class="col">
                                 <label for="barrioResidencia" class="form-label">Barrio</label>
-                                <input type="text" th:field="*{barrioResidencia}" id="barrioResidencia" class="form-control">
+                                <input type="text" th:field="*{barrioResidencia}" id="barrioResidencia" class="form-control"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Opcional: barrio donde vives">
                             </div>
                         </div>
 
                         <!-- TELÉFONOS -->
                         <div class="row mb-3">
                             <div class="col">
-                                <label for="telefono" class="form-label">Teléfono</label>
+                                <label for="telefono" class="form-label">Teléfono *</label>
                                 <input type="text" th:field="*{telefono}" id="telefono" class="form-control"
-                                       th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'">
+                                       th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'"
+                                       pattern="[0-9]{10}" maxlength="10"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Teléfono de contacto personal (10 dígitos)">
                                 <div class="invalid-feedback" th:errors="*{telefono}"></div>
                             </div>
                             <div class="col">
-                                <label for="contactoEmergencia" class="form-label">Tel. Emergencia</label>
+                                <label for="contactoEmergencia" class="form-label">Tel. Emergencia *</label>
                                 <input type="text" th:field="*{telefonoEmergencia}" id="contactoEmergencia" class="form-control"
-                                       th:classappend="${#fields.hasErrors('telefonoEmergencia')} ? 'is-invalid'">
+                                       th:classappend="${#fields.hasErrors('telefonoEmergencia')} ? 'is-invalid'"
+                                       pattern="[0-9]{10}" maxlength="10"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Teléfono de emergencia (10 dígitos)">
                                 <div class="invalid-feedback" th:errors="*{telefonoEmergencia}"></div>
                             </div>
                         </div>
@@ -100,33 +109,44 @@
                         <!-- EDAD Y EPS -->
                         <div class="row mb-3">
                             <div class="col">
-                                <label for="edad" class="form-label">Edad</label>
+                                <label for="edad" class="form-label">Edad *</label>
                                 <input type="number" th:field="*{edad}" id="edad" class="form-control"
-                                       th:classappend="${#fields.hasErrors('edad')} ? 'is-invalid'">
+                                       th:classappend="${#fields.hasErrors('edad')} ? 'is-invalid'"
+                                       min="18" max="80"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Debes ser mayor de 18 años">
                                 <div class="invalid-feedback" th:errors="*{edad}"></div>
                             </div>
                             <div class="col">
-                                <label for="eps" class="form-label">EPS</label>
+                                <label for="eps" class="form-label">EPS *</label>
                                 <input type="text" th:field="*{eps}" id="eps" class="form-control"
-                                       th:classappend="${#fields.hasErrors('eps')} ? 'is-invalid'">
+                                       th:classappend="${#fields.hasErrors('eps')} ? 'is-invalid'"
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Entidad Promotora de Salud">
                                 <div class="invalid-feedback" th:errors="*{eps}"></div>
                             </div>
                         </div>
 
-
                         <div class="mb-3">
                             <label for="nuevaPassword" class="form-label">Nueva contraseña (opcional)</label>
                             <input type="password" th:field="*{nuevaPassword}" id="nuevaPassword" class="form-control"
-                                   th:classappend="${#fields.hasErrors('nuevaPassword')} ? 'is-invalid'">
+                                   th:classappend="${#fields.hasErrors('nuevaPassword')} ? 'is-invalid'"
+                                   minlength="4" maxlength="20"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Déjalo vacío si no deseas cambiar la contraseña. Mínimo 4 caracteres.">
                             <div class="invalid-feedback" th:errors="*{nuevaPassword}"></div>
                         </div>
 
                         <!-- BOTONES -->
                         <div class="d-flex justify-content-between mt-4">
-                            <a th:href="@{/web/player/perfil}" class="btn btn-outline-secondary">
+                            <a th:href="@{/web/player/perfil}" class="btn btn-outline-secondary"
+                               data-bs-toggle="tooltip" data-bs-placement="top"
+                               title="Regresar a tu perfil sin guardar cambios">
                                 <i class="bi bi-arrow-left-circle"></i> Volver al perfil
                             </a>
-                            <button type="submit" class="btn btn-success">
+                            <button type="submit" class="btn btn-success"
+                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                    title="Guardar los cambios realizados en tu perfil">
                                 <i class="bi bi-check-circle-fill me-1"></i> Guardar cambios
                             </button>
                         </div>
@@ -137,6 +157,7 @@
         </div>
     </div>
 </div>
+
 <!-- Fragmento de toast -->
 <div th:replace="~{fragments/toast :: toast}"></div>
 
@@ -144,6 +165,25 @@
 <input type="hidden" id="alertMessage" th:value="${alertMessage}" />
 <input type="hidden" id="alertType" th:value="${alertType}" />
 <input type="hidden" id="showToast" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
+
+<!-- Guía de ayuda para esta página -->
+<div id="pageGuideContent" style="display: none;">
+    <h6>✏️ Editar mi perfil</h6>
+    <p>Actualiza tu información personal. Los campos con * son obligatorios y se validan antes de guardar.</p>
+    <ul>
+        <li><strong>Foto de perfil:</strong> Sube una imagen para personalizar tu cuenta.</li>
+        <li><strong>Nombre y Apellido:</strong> Solo letras, sin espacios, entre 3 y 15 caracteres cada uno.</li>
+        <li><strong>Dirección y Barrio:</strong> Opcionales, para información de contacto.</li>
+        <li><strong>Teléfonos:</strong> Personal y de emergencia, ambos de 10 dígitos (solo números).</li>
+        <li><strong>Edad:</strong> Debes ser mayor de 18 años.</li>
+        <li><strong>EPS:</strong> Entidad Promotora de Salud.</li>
+        <li><strong>Nueva contraseña:</strong> Déjala vacía si no quieres cambiarla. Si la ingresas, debe tener entre 4 y 20 caracteres.</li>
+        <li><strong>Volver al perfil:</strong> Cancela la edición y regresa sin guardar.</li>
+        <li><strong>Guardar cambios:</strong> Envía los datos actualizados.</li>
+    </ul>
+    <p class="small text-muted">Tu <strong>username</strong> y tu <strong>posición de juego</strong> no se pueden modificar para conservar tu historial.</p>
+</div>
+
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

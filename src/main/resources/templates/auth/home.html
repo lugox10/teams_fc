@@ -13,7 +13,10 @@
 
         <!-- ⚠️ No hay encuentro activo desde el controlador (estilo FIFA) -->
         <div th:if="${param.sinEncuentro}"
-             class="fifa-card p-3 text-center mb-4">
+             class="fifa-card p-3 text-center mb-4"
+             data-bs-toggle="tooltip"
+             data-bs-placement="top"
+             title="No hay un encuentro activo en este momento. Vuelve más tarde, crack.">
             <span class="text-gold fw-bold">⚠️ No hay un encuentro activo en este momento. ¡Volvé más tarde, crack!</span>
         </div>
 
@@ -42,12 +45,18 @@
                              th:src="@{${match.fotoUrl}}"
                              class="d-block w-100"
                              style="height: 500px; object-fit: cover; filter: brightness(60%);"
-                             alt="Foto de la cancha">
+                             alt="Foto de la cancha"
+                             data-bs-toggle="tooltip"
+                             data-bs-placement="top"
+                             title="Cancha donde se jugará el partido">
                         <img th:if="${match.fotoUrl == null}"
                              th:src="@{/images/canchaLiga.jpg}"
                              class="d-block w-100"
                              style="height: 500px; object-fit: cover; filter: brightness(60%);"
-                             alt="Foto por defecto de la cancha">
+                             alt="Foto por defecto de la cancha"
+                             data-bs-toggle="tooltip"
+                             data-bs-placement="top"
+                             title="Cancha donde se jugará el partido">
 
                         <!-- Overlay con información (card negra) con estilo FIFA mejorado (más neón) -->
                         <div class="carousel-caption position-absolute top-50 start-50 translate-middle text-white text-center p-4 p-md-5"
@@ -93,7 +102,10 @@
                             <div class="d-flex flex-column flex-md-row gap-2 justify-content-center mt-2">
                                 <!-- Enlace al detalle del partido -->
                                 <a th:href="@{/web/public/partido/{id}(id=${match.id}, ligaId=${ligaId})}"
-                                   class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto">
+                                   class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Ver detalles del partido, jugadores confirmados y estadísticas">
                                     <i class="bi bi-info-circle"></i> Ver detalle
                                 </a>
                             </div>
@@ -102,11 +114,13 @@
                 </div>
 
                 <!-- Controles -->
-                <button class="carousel-control-prev" type="button" data-bs-target="#carruselPartidos" data-bs-slide="prev">
+                <button class="carousel-control-prev" type="button" data-bs-target="#carruselPartidos" data-bs-slide="prev"
+                        data-bs-toggle="tooltip" data-bs-placement="top" title="Partido anterior">
                     <span class="carousel-control-prev-icon" aria-hidden="true"></span>
                     <span class="visually-hidden">Anterior</span>
                 </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#carruselPartidos" data-bs-slide="next">
+                <button class="carousel-control-next" type="button" data-bs-target="#carruselPartidos" data-bs-slide="next"
+                        data-bs-toggle="tooltip" data-bs-placement="top" title="Partido siguiente">
                     <span class="carousel-control-next-icon" aria-hidden="true"></span>
                     <span class="visually-hidden">Siguiente</span>
                 </button>
@@ -141,7 +155,10 @@
                         desde=${#temporals.format(#temporals.createNow().minusDays(30), 'yyyy-MM-dd')},
                         hasta=${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')},
                         ligaId=${ligaId})}"
-                           class="fifa-btn fifa-btn-outline mt-3 w-100">
+                           class="fifa-btn fifa-btn-outline mt-3 w-100"
+                           data-bs-toggle="tooltip"
+                           data-bs-placement="top"
+                           title="Ver los partidos de los últimos 30 días">
                             Ver Encuentros
                         </a>
                     </div>
@@ -156,7 +173,12 @@
                         <h3 class="h5 mt-3 text-gold">¿Sos nuevo en la cancha?</h3>
                         <p class="text-white-50 small">Registrate y sumate a la pasión del fútbol amateur.</p>
                         <div class="d-grid gap-2 mt-3">
-                            <a th:href="@{/web/login}" class="fifa-btn fifa-btn-outline w-100">Iniciar Sesión</a>
+                            <a th:href="@{/web/login}" class="fifa-btn fifa-btn-outline w-100"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Iniciar sesión en tu cuenta existente">
+                                Iniciar Sesión
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -168,7 +190,10 @@
                         <i class="bi bi-bar-chart-line text-gold" style="font-size: 4rem; filter: drop-shadow(0 0 8px #ffd700);"></i>
                         <h3 class="h5 mt-3 text-gold">Ranking de Cracks</h3>
                         <p class="text-white-50 small">Mirá quién lidera el escalafón esta semana ⚽🔥</p>
-                        <a th:href="@{/web/public/ranking(ligaId=${ligaId})}" class="fifa-btn fifa-btn-outline mt-3 w-100">
+                        <a th:href="@{/web/public/ranking(ligaId=${ligaId})}" class="fifa-btn fifa-btn-outline mt-3 w-100"
+                           data-bs-toggle="tooltip"
+                           data-bs-placement="top"
+                           title="Ver los mejores jugadores por goles, asistencias y rendimiento">
                             Ver Ranking
                         </a>
                     </div>
@@ -178,7 +203,23 @@
         </div>
 
     </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>🏠 Inicio del Crack</h6>
+        <p>Esta es la página principal de la liga. Aquí podrás ver los próximos partidos, acceder a las secciones clave y enterarte de todo.</p>
+        <ul>
+            <li><strong>Carrusel de partidos:</strong> Muestra los encuentros del mes. Pasa el mouse sobre las flechas para cambiar de slide.</li>
+            <li><strong>Ver detalle:</strong> Accede a información completa del partido, jugadores confirmados y estadísticas.</li>
+            <li><strong>Encuentros anteriores:</strong> Lista de partidos de los últimos 30 días, para revisar resultados y detalles.</li>
+            <li><strong>Registro / Inicio de sesión:</strong> Si aún no tenés cuenta, podés registrarte para participar. Si ya sos miembro, iniciá sesión.</li>
+            <li><strong>Ranking de Cracks:</strong> Tabla con los mejores jugadores de la liga según goles, asistencias y valoración.</li>
+        </ul>
+        <p class="small text-muted">¿Tenés dudas? Contactá al administrador de la liga o escribí a soporte@teamsfc.com.</p>
+    </div>
+
 </section>
+
 <div th:replace="~{fragments/toast :: toast}"></div>
 </body>
 </html>

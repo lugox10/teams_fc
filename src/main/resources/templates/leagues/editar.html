@@ -25,10 +25,11 @@
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
                             </div>
 
-
                             <div class="mb-3">
                                 <label for="visibility" class="form-label">Visibilidad de la liga</label>
-                                <select class="form-select" id="visibility" th:field="*{visibility}">
+                                <select class="form-select" id="visibility" th:field="*{visibility}"
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="Pública: cualquier usuario puede unirse. Privada: solo por invitación.">
                                     <option th:each="vis : ${visibilidades}"
                                             th:value="${vis}"
                                             th:text="${vis == 'PUBLIC' ? 'Pública' : 'Privada'}"></option>
@@ -43,7 +44,9 @@
                             </div>
 
                             <div class="text-center">
-                                <button type="submit" class="btn btn-primary">
+                                <button type="submit" class="btn btn-primary"
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="Guarda los cambios realizados en la liga.">
                                     <i class="bi bi-save me-2"></i>Guardar Cambios
                                 </button>
                                 <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary ms-2">
@@ -55,6 +58,20 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>✏️ Editar Liga</h6>
+        <p>Modifica los datos de tu liga. Puedes cambiar el nombre, la visibilidad y el logo.</p>
+        <ul>
+            <li><strong>Nombre:</strong> El nombre público de la liga.</li>
+            <li><strong>Visibilidad:</strong> Pública → cualquier usuario puede verla y unirse. Privada → solo por invitación.</li>
+            <li><strong>Logo:</strong> Sube una imagen para personalizar la apariencia de la liga.</li>
+            <li><strong>Guardar cambios:</strong> Aplica las modificaciones.</li>
+            <li><strong>Cancelar:</strong> Regresa a la página de la liga sin guardar cambios.</li>
+        </ul>
+        <p class="small text-muted">Si no subes un nuevo logo, se mantiene el anterior.</p>
     </div>
 </section>
 </body>
