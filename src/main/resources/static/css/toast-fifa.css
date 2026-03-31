@@ -149,3 +149,43 @@ border-left:6px solid #39ff14;
 .fifa-toast-warning .toast-body{
 border-left:6px solid #ffd700;
 }
+
+/* --- MEJORAS PARA TOAST EN MÓVILES (sin romper diseño FIFA) --- */
+@media (max-width: 576px) {
+    /* Contenedor del toast: ocupa todo el ancho, centrado */
+    .toast-container {
+        padding: 0.5rem !important;
+        width: 100%;
+        max-width: 100%;
+        left: 0 !important;
+        transform: none !important;
+        text-align: center;
+    }
+
+    /* El toast en sí: ancho flexible, máximo 94%, y sobrescribe el min-width fijo */
+    .fifa-toast {
+        min-width: 0 !important;        /* ← clave: anula el 420px */
+        width: 94%;
+        max-width: 94%;
+        margin: 0 auto;
+        font-size: 0.9rem;
+    }
+
+    /* Ajuste de padding en el header para que no ocupe tanto espacio */
+    .fifa-toast .toast-header {
+        padding: 0.75rem 1rem !important;
+    }
+
+    /* Reduce el padding del cuerpo */
+    .fifa-toast .toast-body {
+        padding: 1rem 1.2rem !important;
+        font-size: 1rem !important;
+        word-break: break-word;
+        white-space: normal;
+    }
+
+    /* Ajuste del título para que no se desborde */
+    .toast-header strong {
+        font-size: 0.9rem;
+    }
+}

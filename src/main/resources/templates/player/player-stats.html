@@ -52,30 +52,70 @@
                         <!-- Datos personales -->
                         <h5 class="fw-bold mb-3 section-title">Información Personal</h5>
                         <ul class="list-group list-group-flush text-start">
-                            <li class="list-group-item bg-transparent">
-                                <strong>Email:</strong>
-                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.email)
-                                    ? player.personalData.email : 'No registrado'}"></span>
+                            <!-- ====================== DATOS PERSONALES (SOLO ADMIN) ====================== -->
+                            <li class="list-group-item bg-transparent border-bottom"
+                                th:if="${#authorization.expression('hasRole(''ADMIN'')')}">
+                                <div class="row">
+                                    <div class="col-5 fw-semibold">📧 Email:</div>
+                                    <div class="col-7 text-break"
+                                         th:text="${player?.personalData?.email != null and !#strings.isEmpty(player.personalData.email)
+                ? player.personalData.email : 'No registrado'}">No registrado</div>
+                                </div>
                             </li>
-                            <li class="list-group-item bg-transparent">
-                                <strong>Teléfono:</strong>
-                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.telefono)
-                                    ? player.personalData.telefono : 'No registrado'}"></span>
+
+                            <li class="list-group-item bg-transparent border-bottom"
+                                th:if="${#authorization.expression('hasRole(''ADMIN'')')}">
+                                <div class="row">
+                                    <div class="col-5 fw-semibold">📞 Teléfono:</div>
+                                    <div class="col-7"
+                                         th:text="${player?.personalData?.telefono != null and !#strings.isEmpty(player.personalData.telefono)
+                ? player.personalData.telefono : 'No registrado'}">No registrado</div>
+                                </div>
                             </li>
-                            <li class="list-group-item bg-transparent">
-                                <strong>Edad:</strong>
-                                <span th:text="${player != null and player.personalData != null and player.personalData.edad != null
-                                    ? player.personalData.edad : 0}"></span>
+
+                            <li class="list-group-item bg-transparent border-bottom"
+                                th:if="${#authorization.expression('hasRole(''ADMIN'')')}">
+                                <div class="row">
+                                    <div class="col-5 fw-semibold">🏥 EPS:</div>
+                                    <div class="col-7"
+                                         th:text="${player?.personalData?.eps != null and !#strings.isEmpty(player.personalData.eps)
+                ? player.personalData.eps : 'No registrada'}">No registrada</div>
+                                </div>
                             </li>
-                            <li class="list-group-item bg-transparent">
-                                <strong>EPS:</strong>
-                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.eps)
-                                    ? player.personalData.eps : 'No registrado'}"></span>
+
+                            <li class="list-group-item bg-transparent border-bottom"
+                                th:if="${#authorization.expression('hasRole(''ADMIN'')')}">
+                                <div class="row">
+                                    <div class="col-5 fw-semibold">🆘 Contacto emergencia:</div>
+                                    <div class="col-7"
+                                         th:text="${player?.personalData?.telefonoEmergencia != null and !#strings.isEmpty(player.personalData.telefonoEmergencia)
+                ? player.personalData.telefonoEmergencia : 'No registrado'}">No registrado</div>
+                                </div>
                             </li>
-                            <li class="list-group-item bg-transparent">
-                                <strong>Contacto emergencia:</strong>
-                                <span th:text="${player != null and player.personalData != null and !#strings.isEmpty(player.personalData.telefonoEmergencia)
-                                    ? player.personalData.telefonoEmergencia : 'No registrado'}"></span>
+
+                            <!-- ====================== DATOS DE JUEGO Y EDAD (VISIBLES PARA TODOS) ====================== -->
+                            <li class="list-group-item bg-transparent border-bottom">
+                                <div class="row">
+                                    <div class="col-5 fw-semibold">🎂 Edad:</div>
+                                    <div class="col-7"
+                                         th:text="${player?.personalData?.edad != null ? player.personalData.edad : 'No registrada'}">0</div>
+                                </div>
+                            </li>
+
+                            <li class="list-group-item bg-transparent border-bottom">
+                                <div class="row">
+                                    <div class="col-5 fw-semibold">⚽ Posición inicial de registro:</div>
+                                    <div class="col-7"
+                                         th:text="${player?.playingPosition != null ? player.playingPosition : 'No asignada'}">DEFENSA</div>
+                                </div>
+                            </li>
+
+                            <li class="list-group-item bg-transparent border-bottom">
+                                <div class="row">
+                                    <div class="col-5 fw-semibold">📅 Miembro desde:</div>
+                                    <div class="col-7"
+                                         th:text="${player?.registrationDate != null ? #temporals.format(player.registrationDate, 'dd/MM/yyyy') : 'Fecha no disponible'}">fecha</div>
+                                </div>
                             </li>
                         </ul>
                     </div>

@@ -16,6 +16,8 @@ import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
@@ -163,6 +166,7 @@ public class LeagueServiceImpl implements LeagueService {
     // ----------------------------------------------------------------------
     // Actualización y eliminación
     // ----------------------------------------------------------------------
+// En LeagueServiceImpl.updateLeague
     @Override
     @Transactional
     public LeagueDTO updateLeague(Long id, UpdateLeagueRequest request) throws IOException {
@@ -187,11 +191,26 @@ public class LeagueServiceImpl implements LeagueService {
             league.setName(request.getName());
         }
 
-        // Nota: maxPlayers no se puede editar directamente; lo determina la suscripción
-        if (request.getMaxPlayers() != null) {
-            log.warn("Intento de editar maxPlayers manualmente (ignorado)");
+        // VALIDACIÓN DE VISIBILIDAD SEGÚN PLAN
+        if (request.getVisibility() != null &&
+                !request.getVisibility().equals(league.getVisibility())) {
+
+            // Si está intentando cambiar a PRIVADA
+            if (request.getVisibility() == LeagueVisibility.PRIVATE) {
+                Subscription subscription = subscriptionService.getActiveSubscription(id);
+                PlanLimits limits = planLimitsService.getLimitsForPlan(subscription.getPlan());
+
+                if (!limits.isPrivateLeaguesAllowed()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Tu plan actual (" + subscription.getPlan() + ") no permite ligas privadas. " +
+                                    "Mejora a PRO, ELITE o PREMIUM para hacer tu liga privada.");
+                }
+            }
+
+            league.setVisibility(request.getVisibility());
         }
 
+        // Manejo del logo...
         if (request.getLogo() != null && !request.getLogo().isEmpty()) {
             if (league.getLogoPath() != null) {
                 fileStorageService.borrarArchivo(league.getLogoPath());
@@ -203,10 +222,6 @@ public class LeagueServiceImpl implements LeagueService {
                     "logo_league_" + league.getId()
             );
             league.setLogoPath(logoPath);
-        }
-
-        if (request.getVisibility() != null) {
-            league.setVisibility(request.getVisibility());
         }
 
         league = leagueRepository.save(league);
@@ -299,10 +314,36 @@ public class LeagueServiceImpl implements LeagueService {
     // ----------------------------------------------------------------------
     // Métodos públicos de consulta de ligas
     // ----------------------------------------------------------------------
+    // En LeagueService
+// En LeagueServiceImpl.java - Versión sin modificar repository
     @Override
     @Transactional(readOnly = true)
     public List<LeagueDTO> getPublicLeagues() {
-        List<League> leagues = leagueRepository.findAllByVisibility(LeagueVisibility.PUBLIC);
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        List<League> leagues;
+
+        if (currentPlayer != null) {
+            // Usuario autenticado: obtener ligas públicas
+            List<League> publicLeagues = leagueRepository.findAllByVisibility(LeagueVisibility.PUBLIC);
+
+            // Obtener ligas privadas donde es miembro
+            List<UserLeague> myLeagues = userLeagueRepository.findByPlayerId(currentPlayer.getId());
+            List<League> myPrivateLeagues = myLeagues.stream()
+                    .map(UserLeague::getLeague)
+                    .filter(league -> league.getVisibility() == LeagueVisibility.PRIVATE)
+                    .collect(Collectors.toList());
+
+            // Combinar
+            leagues = new ArrayList<>();
+            leagues.addAll(publicLeagues);
+            leagues.addAll(myPrivateLeagues);
+            // Eliminar duplicados (por si acaso)
+            leagues = leagues.stream().distinct().collect(Collectors.toList());
+        } else {
+            // Usuario no autenticado: solo ligas públicas
+            leagues = leagueRepository.findAllByVisibility(LeagueVisibility.PUBLIC);
+        }
+
         return leagues.stream().map(league -> {
             LeagueDTO dto = leagueMapper.toDto(league);
             dto.setMiembrosCount((int) userLeagueRepository.countByLeagueId(league.getId()));
@@ -500,6 +541,23 @@ public class LeagueServiceImpl implements LeagueService {
         log.info("Proceso completado exitosamente. Nuevo administrador: {}", request.getUserName());
         return passwordGenerada;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserLeagueDTO> getLeagueMembers(Long leagueId, Pageable pageable) {
+        Player currentPlayer = activeLeagueService.getCurrentPlayer();
+        if (!userLeagueRepository.existsByPlayerIdAndLeagueId(currentPlayer.getId(), leagueId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No perteneces a esta liga.");
+        }
+        Page<UserLeague> membersPage = userLeagueRepository.findByLeagueIdWithPlayer(leagueId, pageable);
+        return membersPage.map(userLeagueMapper::toDto);
+    }
+
+    @Override
+    public boolean isUserMemberOfLeague(Long userId, Long leagueId) {
+        return userLeagueRepository.existsByPlayerIdAndLeagueId(userId, leagueId);
+    }
+
 
     private String generateRandomPassword() {
         int length = 8;

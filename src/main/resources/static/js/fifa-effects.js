@@ -75,11 +75,11 @@ class FifaCardEffects {
                 const centerX = rect.width / 2;
                 const centerY = rect.height / 2;
 
-                const rotateY = (x - centerX) / 25;
-                const rotateX = (centerY - y) / 25;
+                const rotateY = (x - centerX) / 45;
+                const rotateX = (centerY - y) / 45;
 
                 card.style.transform = `
-                    perspective(1000px)
+                    perspective(2000px)
                     rotateX(${rotateX}deg)
                     rotateY(${rotateY}deg)
                     translateY(-8px)

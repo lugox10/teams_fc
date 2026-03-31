@@ -10,7 +10,6 @@
         <div class="card shadow-lg">
             <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                 <h4 class="mb-0"><i class="bi bi-person-badge me-2"></i>Gestionar Administradores - <span th:text="${liga.name}">Liga</span></h4>
-                <!-- CORREGIDO: eliminado el segundo data-bs-toggle -->
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearAdminModal"
                         data-bs-placement="top"
                         title="Crea un nuevo administrador. Si el usuario no existe, se le enviará una invitación por correo.">
@@ -21,12 +20,13 @@
                 <div class="table-responsive">
                     <table class="table table-hover">
                         <thead>
-                        全
-                        <th>Usuario</th>
-                        <th>Nombre</th>
-                        <th>Email</th>
-                        <th>Rol actual</th>
-                        <th>Acciones</th>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Rol actual</th>
+                            <th>Acciones</th>
+                        </tr>
                         </thead>
                         <tbody>
                         <tr th:each="miembro : ${miembros}">
@@ -65,6 +65,45 @@
                         </tbody>
                     </table>
                 </div>
+
+                <!-- ========== PAGINACIÓN ========== -->
+                <div th:if="${totalPages > 0}" class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-3">
+                    <!-- Selector de tamaño de página -->
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="form-label mb-0">Mostrar:</label>
+                        <form method="get" class="d-inline">
+                            <select name="size" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                                <option value="5" th:selected="${size == 5}">5</option>
+                                <option value="10" th:selected="${size == 10}">10</option>
+                                <option value="20" th:selected="${size == 20}">20</option>
+                                <option value="50" th:selected="${size == 50}">50</option>
+                            </select>
+                            <input type="hidden" name="page" value="0"/>
+                        </form>
+                    </div>
+
+                    <!-- Controles de paginación -->
+                    <nav aria-label="Paginación">
+                        <ul class="pagination mb-0">
+                            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled' : ''">
+                                <a class="page-link" th:href="@{?page=0&size=${size}}">Primera</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled' : ''">
+                                <a class="page-link" th:href="@{?page=${currentPage - 1}&size=${size}}">Anterior</a>
+                            </li>
+                            <li th:each="i : ${#numbers.sequence(0, totalPages - 1)}" class="page-item" th:classappend="${i == currentPage} ? 'active' : ''">
+                                <a class="page-link" th:href="@{?page=${i}&size=${size}}" th:text="${i + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled' : ''">
+                                <a class="page-link" th:href="@{?page=${currentPage + 1}&size=${size}}">Siguiente</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled' : ''">
+                                <a class="page-link" th:href="@{?page=${totalPages - 1}&size=${size}}">Última</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+
                 <div class="text-center mt-3">
                     <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary"
                        data-bs-toggle="tooltip"

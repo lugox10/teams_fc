@@ -2,6 +2,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.dto.leagueDTO.LeagueDTO;
+import com.lugo.teams_fc.application.dto.leagueDTO.UserLeagueDTO;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
 import com.lugo.teams_fc.application.mapper.MatchMapper;
 import com.lugo.teams_fc.application.service.*;
@@ -17,7 +18,13 @@ import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -35,11 +42,20 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+
 @Controller
 @RequestMapping("web/adminHome/admin")
 public class AdminPanelController {
 
     private static final Logger log = LoggerFactory.getLogger(AdminPanelController.class);
+
+    @Value("${reservs.base.url:http://localhost:8081/teams-reservs}")
+    private String reservsBaseUrl;
+
+    @ModelAttribute("reservsBaseUrl")
+    public String getReservsBaseUrl() {
+        return reservsBaseUrl;
+    }
 
     private final MatchService matchService;
     private final PaymentProofJpaRepository paymentProofJpaRepository;
@@ -83,12 +99,18 @@ public class AdminPanelController {
 
     // ==================== MÉTODO PRINCIPAL ====================
     @GetMapping("/panel")
-    public String adminDashboard(Model model, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public String adminDashboard(@RequestParam(defaultValue = "0") int page,
+                                 @RequestParam(defaultValue = "10") int size,
+                                 @RequestParam(required = false, defaultValue = "partido") String tab,
+                                 Model model,
+                                 @AuthenticationPrincipal UserDetailsImpl userDetails) {
+
         Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
         String fotoPath = null;
         List<Map<String, Object>> jugadoresConfirmadosView = new ArrayList<>();
         long totalPlayersApp = 0L;
         ResultadosEstadisticas resultados = new ResultadosEstadisticas();
+        Set<String> confirmadosUsernames = new HashSet<>();
 
         if (optionalMatch.isPresent()) {
             Match match = optionalMatch.get();
@@ -106,7 +128,6 @@ public class AdminPanelController {
 
             jugadoresConfirmadosView = construirJugadoresConfirmados(rawConfirmados, paymentByUser, match.getId());
 
-            // Limitar al máximo permitido según el formato del partido
             int maxJugadoresPartido = match.getMatchFormat().getPlayersPerTeam() * 2;
             if (jugadoresConfirmadosView.size() > maxJugadoresPartido) {
                 jugadoresConfirmadosView = new ArrayList<>(jugadoresConfirmadosView.subList(0, maxJugadoresPartido));
@@ -117,10 +138,11 @@ public class AdminPanelController {
 
             totalPlayersApp = obtenerTotalPlayersApp();
 
-            Set<String> confirmadosUsernames = jugadoresConfirmadosView.stream()
+            confirmadosUsernames = jugadoresConfirmadosView.stream()
                     .map(m -> (String) m.get("userName"))
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
+
             model.addAttribute("confirmadosUsernames", confirmadosUsernames);
             model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
             model.addAttribute("cierreDTO", new EncuentroCierreDTO());
@@ -128,14 +150,15 @@ public class AdminPanelController {
 
             if (paymentDto != null) {
                 model.addAttribute("matchPayment", paymentDto);
-                model.addAttribute("jugadores", paymentDto.getJugadores());
+                model.addAttribute("jugadoresPago", paymentDto.getJugadores());
             }
         } else {
             model.addAttribute("match", null);
             model.addAttribute("maxPlayersPerTeam", 11);
+            model.addAttribute("confirmadosUsernames", confirmadosUsernames);
+            model.addAttribute("jugadoresConfirmados", jugadoresConfirmadosView);
         }
 
-        // Datos comunes (siempre se agregan)
         agregarDatosComunes(model, userDetails, resultados, totalPlayersApp);
         cargarInfoPartidosDelMes(model);
 
@@ -151,14 +174,36 @@ public class AdminPanelController {
                 resultados.percentConfirmed,
                 totalPlayersApp);
 
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        Pageable pageable = PageRequest.of(page, size);
+        Page<PlayerDTO> playersPage = playerService.findPageByLeagueId(leagueId, pageable);
 
+        model.addAttribute("jugadoresPaginados", playersPage.getContent());
+        model.addAttribute("currentPage", playersPage.getNumber());
+        model.addAttribute("totalPages", playersPage.getTotalPages());
+        model.addAttribute("size", playersPage.getSize());
+        model.addAttribute("activeTab", tab);
 
         return "admin/adminPanel";
     }
-
-
-
     // ==================== MÉTODOS PRIVADOS AUXILIARES ====================
+    private void cargarMiembrosPaginados(int page, int size, Model model) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+
+        // Ordenar por fecha de ingreso (joinedAt) descendente, por ejemplo
+        Sort sort = Sort.by("joinedAt").descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<UserLeagueDTO> membersPage = leagueService.getLeagueMembers(leagueId, pageable);
+
+        // Atributos comunes para ambas vistas
+        model.addAttribute("members", membersPage.getContent());
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", membersPage.getTotalPages());
+        model.addAttribute("size", size);
+        model.addAttribute("totalItems", membersPage.getTotalElements());
+        model.addAttribute("liga", leagueService.getLeagueById(leagueId));
+    }
 
     private String procesarFotoMatch(Match match) {
         if (match.getFotoCancha() != null && !match.getFotoCancha().isBlank() && !"null".equalsIgnoreCase(match.getFotoCancha())) {
@@ -517,7 +562,16 @@ public class AdminPanelController {
     }
 
     @GetMapping("/crear-encuentro")
-    public String mostrarFormCrear(Model model, RedirectAttributes redirectAttrs) {
+    public String mostrarFormCrear(
+            // Parámetros opcionales para precarga desde Reservs (NO ALTERAN LA LÓGICA EXISTENTE)
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime horaInicio,
+            @RequestParam(required = false) Integer duracion,
+            @RequestParam(required = false) String equipoA,
+            @RequestParam(required = false) String equipoB,
+            @RequestParam(required = false) Integer jugadores,   // no se usa actualmente, se ignora si viene
+            Model model, RedirectAttributes redirectAttrs) {
+
         Optional<Match> existente = matchService.verEncuentroSegunCrud();
 
         if (existente.isPresent() && existente.get().getEstado() == EstadoEncuentro.ACTUAL) {
@@ -539,8 +593,16 @@ public class AdminPanelController {
         dto.setEquipoB(new MatchDTO.EquiposDTO());
         dto.setNotificarATodos(true);
 
+        // *** PRECARGA DE DATOS SI VIENEN POR PARÁMETRO (SIN AFECTAR EL FLUJO NORMAL) ***
+        if (fecha != null) dto.setFecha(fecha);
+        if (horaInicio != null) dto.setHoraInicio(horaInicio);
+        if (duracion != null) dto.setDuracion(duracion);
+        if (equipoA != null) dto.getEquipoA().setNombre(equipoA);
+        if (equipoB != null) dto.getEquipoB().setNombre(equipoB);
+        // jugadores no se usa actualmente, se ignora intencionalmente
+
         model.addAttribute("matchDTO", dto);
-        model.addAttribute("todosJugadores", jugadoresDeLaLiga); // Solo jugadores de la liga
+        model.addAttribute("todosJugadores", jugadoresDeLaLiga);
         return "admin/form-crear-encuentro";
     }
 
@@ -672,8 +734,8 @@ public class AdminPanelController {
             Match creado = matchService.crearEncuentro(dto);
 
             // ===== Preparar destinatarios para notificaciones =====
-            // Obtener todos los jugadores de la liga como entidades (necesitas un método que devuelva List<Player>)
-            List<Player> todosLosJugadoresLiga = playerService.findPlayersByLeagueId(leagueId); // Método a implementar
+            // ===== Preparar destinatarios para notificaciones =====
+            List<Player> todosLosJugadoresLiga = playerService.findPlayersByLeagueId(leagueId);
 
             List<Player> destinatarios;
             if (dto.isNotificarATodos()) {
@@ -685,9 +747,22 @@ public class AdminPanelController {
                         .collect(Collectors.toList());
             }
 
-            // Enviar notificaciones
-            if (!destinatarios.isEmpty()) {
-                notificacionService.enviarInvitacionNuevoEncuentro(creado, destinatarios);
+            // CONVERTIR A DTO ANTES DE ENVIAR
+            List<DatosNotificacionJugador> destinatariosDTO = destinatarios.stream()
+                    .map(player -> {
+                        PersonalData personal = player.getPersonalData();
+                        return new DatosNotificacionJugador(
+                                personal != null ? personal.getEmail() : null,
+                                player.getName() + " " + player.getLastName(),
+                                player.getUserName()
+                        );
+                    })
+                    .filter(notifDto -> notifDto.getEmail() != null && !notifDto.getEmail().isBlank()) // ← Cambiado de dto a notifDto
+                    .collect(Collectors.toList());
+
+// Enviar notificaciones con DTO
+            if (!destinatariosDTO.isEmpty()) {
+                notificacionService.enviarInvitacionNuevoEncuentro(creado, destinatariosDTO);
             }
 
             redirectAttrs.addFlashAttribute("alertMessage", "✅ Encuentro creado con éxito (id: " + creado.getId() + ")");
@@ -894,7 +969,20 @@ public class AdminPanelController {
                             .collect(Collectors.toList());
                 }
                 if (!destinatarios.isEmpty()) {
-                    notificacionService.enviarInvitacionNuevoEncuentro(actualizado, destinatarios);
+                    // CONVERTIR A DTO ANTES DE ENVIAR
+                    List<DatosNotificacionJugador> destinatariosDTO = destinatarios.stream()
+                            .map(player -> {
+                                PersonalData personal = player.getPersonalData();
+                                return new DatosNotificacionJugador(
+                                        personal != null ? personal.getEmail() : null,
+                                        player.getName() + " " + player.getLastName(),
+                                        player.getUserName()
+                                );
+                            })
+                            .filter(notifDto -> notifDto.getEmail() != null && !notifDto.getEmail().isBlank())
+                            .collect(Collectors.toList());
+
+                    notificacionService.enviarInvitacionNuevoEncuentro(actualizado, destinatariosDTO);
                 }
             }
 

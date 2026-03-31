@@ -1,6 +1,6 @@
 <div th:fragment="toast"
      class="toast-container position-fixed top-0 start-50 translate-middle-x p-3"
-     style="z-index:1056"
+     style="z-index:1056; width: auto; max-width: 90%;"
      xmlns:th="http://www.w3.org/1999/xhtml">
 
     <!-- Solo se muestra si showToast es true -->
@@ -15,7 +15,8 @@
              data-bs-delay="5000"
              role="alert"
              aria-live="assertive"
-             aria-atomic="true">
+             aria-atomic="true"
+             style="width: 100%; max-width: 350px; margin: 0 auto;">
 
             <!-- Cabecera -->
             <div class="toast-header text-white border-0">
@@ -25,15 +26,12 @@
                     <th:block th:case="'success'">
                         <i class="bi bi-trophy-fill"></i>
                     </th:block>
-
                     <th:block th:case="'warning'">
                         <i class="bi bi-exclamation-triangle-fill"></i>
                     </th:block>
-
                     <th:block th:case="'danger'">
                         <i class="bi bi-x-circle-fill"></i>
                     </th:block>
-
                     <th:block th:case="*">
                         <i class="bi bi-info-circle-fill"></i>
                     </th:block>
@@ -50,14 +48,11 @@
                 <button type="button"
                         class="btn-close btn-close-white"
                         data-bs-dismiss="toast"></button>
-
             </div>
 
             <!-- Cuerpo del mensaje -->
             <div class="toast-body fw-medium" th:text="${alertMessage}"></div>
-
         </div>
 
     </div>
-
 </div>

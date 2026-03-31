@@ -42,4 +42,6 @@ public interface DataUserLeagueRepository extends JpaRepository<UserLeague, User
     @Query("SELECT COUNT(ul) > 0 FROM UserLeague ul WHERE ul.league.id = :leagueId AND ul.player.personalData.email = :email AND ul.role = 'ADMIN'")
     boolean existsAdminByEmailAndLeagueId(@Param("leagueId") Long leagueId, @Param("email") String email);
 
+
+
 }

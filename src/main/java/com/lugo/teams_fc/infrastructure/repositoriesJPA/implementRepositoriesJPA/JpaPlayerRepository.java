@@ -3,6 +3,8 @@ package com.lugo.teams_fc.infrastructure.repositoriesJPA.implementRepositoriesJP
 import com.lugo.teams_fc.domain.model.Player;
 import com.lugo.teams_fc.domain.repositories.PlayerRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.DataPlayerRepository;
+import org.springframework.data.domain.Page;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
@@ -110,6 +112,13 @@ public class JpaPlayerRepository implements PlayerRepository {
     @Override
     public Optional<Player> findByUserName(String userName) {
         return springDataRepo.findByUserNameIgnoreCase(userName);
+    }
+
+
+
+    @Override
+    public Page<Player> findByLeagueId(Long leagueId, Pageable pageable) {
+        return springDataRepo.findPlayersByLeagueIdPaged(leagueId, pageable);
     }
 
 

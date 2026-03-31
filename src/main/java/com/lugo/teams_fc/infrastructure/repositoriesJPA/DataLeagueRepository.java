@@ -20,4 +20,5 @@ public interface DataLeagueRepository extends JpaRepository<League, Long> {
     @Query("SELECT l FROM League l LEFT JOIN FETCH l.createdBy WHERE l.id = :id")
     Optional<League> findByIdWithDetails(@Param("id") Long id);
 
+
 }

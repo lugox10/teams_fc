@@ -4,6 +4,8 @@ import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
 import com.lugo.teams_fc.application.dto.leagueDTO.RegistroYCrearAdminLigaDTO;
 import com.lugo.teams_fc.domain.model.Player;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -47,9 +49,8 @@ public interface PlayerService {
 
     List<PlayerDTO> findByLeagueId(Long leagueId);
 
-    // En PlayerService
     List<Player> findPlayersByLeagueId(Long leagueId);
 
-    // En PlayerServiceImpl
+    Page<PlayerDTO> findPageByLeagueId(Long leagueId, Pageable pageable);
 
 }

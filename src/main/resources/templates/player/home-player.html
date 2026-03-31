@@ -137,6 +137,11 @@
                             <strong class="mb-0">QR de Pago</strong>
                         </div>
                         <small class="opacity-75"><i class="bi bi-info-circle me-1"></i>Escanea para pagar</small>
+                        <!-- Badge en la esquina superior derecha del header -->
+                        <span class="position-absolute top-0 end-0 badge rounded-pill me-1 mt-1"
+                              style="pointer-events:none;"
+                              th:classappend="${qrWebPath != null} ? ' bg-success' : ' bg-warning'"
+                              th:text="${qrWebPath != null} ? 'Activo' : 'Por defecto'"></span>
                     </div>
                     <div class="card-body d-flex flex-column align-items-center text-center p-4">
                         <!-- QR image -->
@@ -152,10 +157,7 @@
                                  onmouseover="this.style.transform='scale(1.35)';"
                                  onmouseout="this.style.transform='scale(1)';" />
                             <!-- status badge -->
-                            <span class="position-absolute top-0 end-0 translate-middle badge rounded-pill"
-                                  style="pointer-events:none;"
-                                  th:classappend="${qrWebPath != null} ? ' bg-success' : ' bg-warning'"
-                                  th:text="${qrWebPath != null} ? 'Activo' : 'Por defecto'"></span>
+
                         </div>
 
                         <!-- Última actualización -->
@@ -385,10 +387,12 @@
                             Tu participación será confirmada inmediatamente. Puedes cancelar hasta 24 horas antes.
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="fifa-btn fifa-btn-primary" id="btnConfirmar">
+                    <div class="modal-footer d-flex flex-column gap-2">
+                        <button type="submit" class="fifa-btn fifa-btn-primary w-100" id="btnConfirmar">
                             <i class="bi bi-check-circle me-1"></i> Confirmar
+                        </button>
+                        <button type="button" class="fifa-btn fifa-btn-danger w-100" data-bs-dismiss="modal">
+                            <i class="bi bi-x-circle me-1"></i> Cancelar
                         </button>
                     </div>
                 </form>

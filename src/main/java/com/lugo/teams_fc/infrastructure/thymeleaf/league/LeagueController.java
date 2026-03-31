@@ -17,6 +17,10 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -32,6 +36,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/web/league")
@@ -177,14 +182,35 @@ public class LeagueController {
     @GetMapping("/editar")
     public String mostrarFormEditar(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
         LeagueDTO liga = leagueService.getCurrentUserLeague();
+
+        // Obtener la suscripción para saber qué planes permiten privada
+        Subscription subscription = subscriptionService.getActiveSubscription(liga.getId());
+        PlanLimits limits = planLimitsService.getLimitsForPlan(subscription.getPlan());
+
+        // Determinar si puede cambiar a privada
+        boolean puedeSerPrivada = limits.isPrivateLeaguesAllowed();
+
         UpdateLeagueRequest updateRequest = new UpdateLeagueRequest();
         updateRequest.setName(liga.getName());
+        updateRequest.setVisibility(liga.getVisibility());  // ← Visibilidad actual de la liga
         updateRequest.setMaxPlayers(liga.getMaxPlayers());
+
         model.addAttribute("updateRequest", updateRequest);
         model.addAttribute("ligaId", liga.getId());
         model.addAttribute("visibilidades", LeagueVisibility.values());
+        model.addAttribute("puedeSerPrivada", puedeSerPrivada);
+        model.addAttribute("planActual", subscription.getPlan());
+
+        // Log para debug
+        log.info("=== EDITAR LIGA ===");
+        log.info("Liga ID: {}", liga.getId());
+        log.info("Visibilidad actual: {}", liga.getVisibility());
+        log.info("Plan actual: {}", subscription.getPlan());
+        log.info("Puede ser privada: {}", puedeSerPrivada);
+
         return "leagues/editar";
     }
+
 
     @PostMapping("/editar/{id}")
     public String editarLiga(@PathVariable Long id,
@@ -376,24 +402,39 @@ public class LeagueController {
     }
 
     @GetMapping("/admin/gestion")
-    public String gestionarAdministradores(Model model, @AuthenticationPrincipal UserDetailsImpl user) {
-        LeagueDTO liga = leagueService.getCurrentUserLeague();
-        List<UserLeague> members = userLeagueRepository.findByLeagueIdWithPlayer(liga.getId());
-        List<Map<String, Object>> miembrosDTO = new ArrayList<>();
-        for (UserLeague ul : members) {
-            Player p = ul.getPlayer();
-            Map<String, Object> map = new HashMap<>();
-            map.put("playerId", p.getId());
-            map.put("userName", p.getUserName());
-            map.put("nombreCompleto", p.getName() + (p.getLastName() != null ? " " + p.getLastName() : ""));
-            map.put("email", p.getPersonalData() != null ? p.getPersonalData().getEmail() : null);
-            map.put("role", ul.getRole());
-            map.put("joinedAt", ul.getJoinedAt());
-            miembrosDTO.add(map);
-        }
-        model.addAttribute("miembros", miembrosDTO);
+    public String gestionAdministradores(@RequestParam(defaultValue = "0") int page,
+                                         @RequestParam(defaultValue = "10") int size,
+                                         Model model,
+                                         @AuthenticationPrincipal UserDetailsImpl user) {
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        LeagueDTO liga = leagueService.getLeagueById(leagueId);
+
+        // Paginación usando el repositorio que devuelve UserLeague con Player cargado
+        Pageable pageable = PageRequest.of(page, size, Sort.by("joinedAt").descending());
+        Page<UserLeague> membersPage = userLeagueRepository.findByLeagueIdWithPlayer(leagueId, pageable);
+
+        // Convertir a Map con los mismos campos que espera la vista
+        List<Map<String, Object>> miembrosDTO = membersPage.getContent().stream()
+                .map(ul -> {
+                    Player p = ul.getPlayer();
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("playerId", p.getId());
+                    map.put("userName", p.getUserName());
+                    map.put("nombreCompleto", p.getName() + (p.getLastName() != null ? " " + p.getLastName() : ""));
+                    map.put("email", p.getPersonalData() != null ? p.getPersonalData().getEmail() : null);
+                    map.put("role", ul.getRole());
+                    map.put("joinedAt", ul.getJoinedAt());
+                    return map;
+                })
+                .collect(Collectors.toList());
+
         model.addAttribute("liga", liga);
+        model.addAttribute("miembros", miembrosDTO);
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", membersPage.getTotalPages());
+        model.addAttribute("size", size);
         model.addAttribute("crearAdminRequest", new CrearAdminRequest());
+
         return "leagues/gestion-admins";
     }
 
@@ -403,5 +444,6 @@ public class LeagueController {
         LeagueDTO liga = leagueService.getCurrentUserLeague();
         return subscriptionService.getMatchQuotaInfo(liga.getId());
     }
+
 
 }

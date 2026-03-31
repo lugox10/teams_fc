@@ -5,12 +5,17 @@ import com.lugo.teams_fc.application.dto.leagueDTO.*;
 import com.lugo.teams_fc.domain.model.League;
 import com.lugo.teams_fc.domain.model.LeagueVisibility;
 import com.lugo.teams_fc.domain.model.SubscriptionPlan;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
 
 public interface LeagueService {
+
+    // En LeagueService (interfaz)
+
     LeagueDTO createLeague(CreateLeagueRequest request) throws IOException;
 
     LeagueDTO getLeagueById(Long id);
@@ -58,4 +63,7 @@ public interface LeagueService {
 
     String crearNuevoAdministrador(CrearAdminRequest request, Long leagueId);
 
+    Page<UserLeagueDTO> getLeagueMembers(Long leagueId, Pageable pageable);
+
+    boolean isUserMemberOfLeague(Long userId, Long leagueId);
 }

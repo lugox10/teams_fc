@@ -360,7 +360,9 @@ public class MatchServiceImpl implements MatchService {
         // Notificar actualización a los jugadores confirmados
         String cambios = construirMensajeCambios(antes, actualizado);
         List<Player> destinatarios = obtenerJugadoresConfirmados(actualizado.getId());
-        notificacionService.enviarActualizacionEncuentro(actualizado, destinatarios, cambios);
+        List<DatosNotificacionJugador> destinatariosDTO = convertirJugadoresADTO(destinatarios);
+        notificacionService.enviarActualizacionEncuentro(actualizado, destinatariosDTO, cambios);
+
 
         return actualizado;
     }
@@ -389,7 +391,8 @@ public class MatchServiceImpl implements MatchService {
 
         // Notificar cancelación a los jugadores confirmados
         List<Player> destinatarios = obtenerJugadoresConfirmados(match.getId());
-        notificacionService.enviarCancelacionEncuentro(match, destinatarios);
+        List<DatosNotificacionJugador> destinatariosDTO = convertirJugadoresADTO(destinatarios);
+        notificacionService.enviarCancelacionEncuentro(match, destinatariosDTO);
     }
     // ----------------------------------------------------------------------
     // Cerrar encuentro actual (solo lectura)
@@ -485,9 +488,11 @@ public class MatchServiceImpl implements MatchService {
         actualizarStatsResultadoJugadores(match);
 
         // ========== NUEVO: Notificar finalización a los jugadores confirmados ==========
+
         String resultado = golesEquipoA + " - " + golesEquipoB;
         List<Player> destinatarios = obtenerJugadoresConfirmados(match.getId());
-        notificacionService.enviarFinalizacionEncuentro(match, destinatarios, resultado);
+        List<DatosNotificacionJugador> destinatariosDTO = convertirJugadoresADTO(destinatarios);
+        notificacionService.enviarFinalizacionEncuentro(match, destinatariosDTO, resultado);
         // ===============================================================================
 
         List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
@@ -968,7 +973,8 @@ public class MatchServiceImpl implements MatchService {
 
         // Notificaciones (se mantienen igual)
         List<Player> destinatarios = obtenerJugadoresConfirmados(partido.getId());
-        notificacionService.enviarInicioEncuentro(partido, destinatarios);
+        List<DatosNotificacionJugador> destinatariosDTO = convertirJugadoresADTO(destinatarios);
+        notificacionService.enviarInicioEncuentro(partido, destinatariosDTO);
     }
 
     // ==================== NUEVOS MÉTODOS AUXILIARES PARA NOTIFICACIONES ====================
@@ -1107,6 +1113,21 @@ public class MatchServiceImpl implements MatchService {
         return matchRepo.findById(matchId).map(Match::getLeagueId);
     }
 
-
+    private List<DatosNotificacionJugador> convertirJugadoresADTO(List<Player> jugadores) {
+        if (jugadores == null || jugadores.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return jugadores.stream()
+                .map(player -> {
+                    PersonalData personal = player.getPersonalData();
+                    return new DatosNotificacionJugador(
+                            personal != null ? personal.getEmail() : null,
+                            player.getName() + " " + player.getLastName(),
+                            player.getUserName()
+                    );
+                })
+                .filter(dto -> dto.getEmail() != null && !dto.getEmail().isBlank())
+                .collect(Collectors.toList());
+    }
 
 }

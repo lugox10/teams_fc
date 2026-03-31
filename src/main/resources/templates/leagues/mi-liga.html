@@ -18,11 +18,11 @@
                     <span th:text="${liga.name}" data-bs-toggle="tooltip" data-bs-placement="top" title="Nombre de tu liga">Nombre Liga</span>
                 </h2>
                 <span class="badge"
-                      th:classappend="${liga.visibility == 'PUBLIC' ? 'bg-success' : 'bg-secondary'}"
-                      th:text="${liga.visibility == 'PUBLIC' ? 'Pública' : 'Privada'}"
+                      th:class="${liga.visibility == 'PUBLIC' ? 'bg-success' : 'bg-warning text-dark'}"
+                      th:text="${liga.visibility == 'PUBLIC' ? '🌍 Pública' : '🔒 Privada'}"
                       data-bs-toggle="tooltip"
                       data-bs-placement="top"
-                      title="'Liga pública: cualquier usuario puede unirse' : 'Liga privada: solo por invitación'}">
+                      th:title="${liga.visibility == 'PUBLIC' ? 'Liga pública: cualquier usuario puede verla y unirse' : 'Liga privada: solo por invitación. Los miembros pueden acceder'}">
                     Pública
                 </span>
             </div>
@@ -48,14 +48,25 @@
                         <p><strong>Plan:</strong> <span class="badge bg-info" th:text="${liga.plan}" data-bs-toggle="tooltip" data-bs-placement="top" title="Plan de suscripción actual de la liga">FREE</span></p>
                         <p><strong>Capacidad máxima:</strong> <span th:text="${liga.maxPlayers}" data-bs-toggle="tooltip" data-bs-placement="top" title="Número máximo de jugadores permitidos según el plan">60</span> jugadores</p>
                         <p><strong>Miembros actuales:</strong> <span th:text="${miembros.size()}" data-bs-toggle="tooltip" data-bs-placement="top" title="Cantidad actual de jugadores registrados en la liga">0</span></p>
+
+                        <!-- Información adicional de visibilidad -->
+                        <div th:if="${liga.visibility == 'PRIVATE'}" class="alert alert-warning mt-2 p-2 small">
+                            <i class="bi bi-lock me-1"></i>
+                            <strong>Liga Privada:</strong> Solo los miembros invitados pueden acceder. Los nuevos jugadores no pueden unirse sin invitación.
+                        </div>
+                        <div th:if="${liga.visibility == 'PUBLIC'}" class="alert alert-success mt-2 p-2 small">
+                            <i class="bi bi-globe me-1"></i>
+                            <strong>Liga Pública:</strong> Cualquier usuario puede ver la liga y unirse.
+                        </div>
+
                         <p th:if="${liga.trialEndDate != null}">
                             <strong>Período de prueba hasta:</strong>
                             <span th:text="${#temporals.format(liga.trialEndDate, 'dd/MM/yyyy')}" data-bs-toggle="tooltip" data-bs-placement="top" title="Fecha de finalización del período de prueba (si aplica)">31/12/2026</span>
                         </p>
 
-                        <!-- Botón al panel de administración (solo para admins) -->
+                        <!-- Botón al panel de administración (solo para admins) - Color cambiado de btn-danger a btn-warning -->
                         <div class="mt-3" th:if="${esAdmin}">
-                            <a th:href="@{/web/league/admin/panel}" class="btn btn-danger"
+                            <a th:href="@{/web/league/admin/panel}" class="btn btn-warning"
                                data-bs-toggle="tooltip"
                                data-bs-placement="top"
                                title="Accede al panel de administración para gestionar la liga, sus partidos y miembros">
@@ -66,7 +77,6 @@
                 </div>
             </div>
         </div>
-
         <!-- Información de partidos del mes -->
         <div class="card shadow-lg mb-4" th:if="${info != null}">
             <div class="card-header bg-dark text-white">
@@ -114,12 +124,12 @@
                 <div class="table-responsive">
                     <table class="table table-hover">
                         <thead>
-                         <tr>
+                          <tr>
                             <th>Usuario</th>
                             <th>Nombre</th>
                             <th>Rol</th>
                             <th>Fecha de ingreso</th>
-                         </tr>
+                          </tr>
                         </thead>
                         <tbody>
                         <tr th:each="miembro : ${miembros}">

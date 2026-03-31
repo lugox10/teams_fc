@@ -4,21 +4,30 @@
 
 <head>
     <title>Mi Perfil</title>
-    <link rel="stylesheet" th:href="@{/css/perfil.css}">
 </head>
+
 <body>
-<section th:fragment="section">
+<section th:fragment="section" class="perfil-page-section">
     <div class="container my-5">
-        <div class="card shadow rounded-4 p-4">
-            <div class="row g-4 align-items-start">
+        <!-- Tarjeta principal estilo FIFA -->
+        <div class="card fifa-card home-card p-4">
+            <div class="row g-4">
                 <!-- Columna izquierda - Foto y nombre -->
                 <div class="col-md-4 text-center">
                     <div class="mb-3">
-                        <!-- Contenedor que limita el tamaño de la imagen -->
-                        <div class="profile-img-wrapper mx-auto">
+                        <!-- Foto CUADRADA (ya no circular) -->
+                        <!-- Foto tipo afiche FIFA -->
+                        <div class="profile-img-wrapper mx-auto position-relative"
+                             style="width: 280px; height: 360px; border: 4px solid #ffd700; overflow: hidden; box-shadow: 0 0 20px rgba(255,215,0,0.6), inset 0 0 15px rgba(255,215,0,0.3); border-radius: 20px;">
+                            <!-- Overlay degradado estilo tarjeta FIFA -->
+                            <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, rgba(255,215,0,0.25) 0%, rgba(0,0,0,0.5) 100%); pointer-events: none; z-index: 1;"></div>
+                            <!-- Imagen con zoom al hover -->
                             <img th:src="@{${player.photo != null and !#strings.isEmpty(player.photo) ? player.photo : '/images/cristiano.jpg'}}"
-                                 class="rounded-circle shadow-sm border img-fluid profile-img"
-                                 alt="Foto de perfil">
+                                 class="img-fluid w-100 h-100 object-fit-cover"
+                                 alt="Foto de perfil"
+                                 style="transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);">
+                            <!-- Detalle de brillo extra (opcional) -->
+                            <div style="position: absolute; top: -30%; left: -30%; width: 160%; height: 160%; background: radial-gradient(circle, rgba(255,215,0,0.15) 0%, rgba(0,0,0,0) 70%); pointer-events: none; z-index: 2;"></div>
                         </div>
                     </div>
 
@@ -26,7 +35,7 @@
                     <form th:action="@{/web/player/actualizarFoto}" method="post" enctype="multipart/form-data">
                         <input type="file" id="file" name="file" accept="image/*" hidden required onchange="this.form.submit()">
                         <button type="button"
-                                class="btn btn-sm btn-outline-success"
+                                class="fifa-btn fifa-btn-outline btn-sm"
                                 onclick="document.getElementById('file').click();"
                                 data-bs-toggle="tooltip"
                                 data-bs-placement="top"
@@ -36,88 +45,86 @@
                     </form>
 
                     <!-- Nombre y usuario -->
-                    <h5 class="fw-bold mb-1" th:text="${player.name + ' ' + player.lastName}">Nombre Apellido</h5>
-                    <p class="text-muted" th:text="${player.userName}">@usuario</p>
+                    <h5 class="fw-bold mt-3 mb-1" th:text="${player.name + ' ' + player.lastName}">Nombre Apellido</h5>
+                    <p class="text-white-50" th:text="${player.userName}">@usuario</p>
 
                     <!-- Mensaje motivador -->
-                    <div class="alert alert-info p-2 mt-3" role="alert">
+                    <div class="alert alert-info p-2 mt-3" style="background: rgba(0,200,255,0.2); border-color: #00d4ff; color: #fff;">
                         <i class="bi bi-stars me-2"></i>
                         Aquí puedes <strong>editar tu perfil de crack</strong>
                     </div>
 
                     <!-- Botón de editar perfil -->
-                    <a th:href="@{/web/player/perfil/editar}" class="btn btn-outline-primary btn-sm mt-2"
+                    <a th:href="@{/web/player/perfil/editar}"
+                       class="fifa-btn fifa-btn-primary btn-sm mt-2"
                        data-bs-toggle="tooltip"
                        data-bs-placement="top"
-                       title="Modifica tu información personal (excepto username,correo y posición)">
+                       title="Modifica tu información personal (excepto username, correo y posición)">
                         <i class="bi bi-pencil-fill me-1"></i> Editar perfil
                     </a>
-                    <p class="text-muted small">
+                    <p class="text-white-50 small mt-2">
                         Recuerda que no puedes cambiar tu <strong>posición de juego</strong> ni tu <strong>username</strong> para conservar tu progreso.
                     </p>
                 </div>
 
                 <!-- Columna derecha - Datos personales y estadísticas -->
                 <div class="col-md-8">
-                    <!-- Información personal -->
+                    <!-- INFORMACIÓN PERSONAL (con fecha de registro incluida) -->
                     <div class="mb-4">
-                        <h5 class="border-bottom pb-2 mb-3"><i class="bi bi-info-circle me-2"></i> Información Personal</h5>
-                        <div class="row mb-2">
-                            <div class="col-sm-5 fw-semibold">Posición:</div>
-                            <div class="col-sm-7" th:text="${player.playingPosition}">DEFENSA</div>
-
-                            <div class="col-sm-5 fw-semibold">Email:</div>
-                            <div class="col-sm-7" th:text="${player.personalData?.email ?: 'No registrado'}">-</div>
-
-                            <div class="col-sm-5 fw-semibold">Teléfono:</div>
-                            <div class="col-sm-7" th:text="${player.personalData?.telefono ?: 'No registrado'}">-</div>
-
-                            <div class="col-sm-5 fw-semibold">Barrio:</div>
-                            <div class="col-sm-7" th:text="${player.personalData?.barrioResidencia ?: 'No registrado'}">-</div>
-
-                            <div class="col-sm-5 fw-semibold">Dirección:</div>
-                            <div class="col-sm-7" th:text="${player.personalData?.direccion ?: 'No registrado'}">-</div>
-
-                            <div class="col-sm-5 fw-semibold">Edad:</div>
-                            <div class="col-sm-7" th:text="${player.personalData?.edad ?: '0'}">-</div>
-
-                            <div class="col-sm-5 fw-semibold">EPS:</div>
-                            <div class="col-sm-7" th:text="${player.personalData?.eps ?: 'No registrado'}">-</div>
-
-                            <div class="col-sm-5 fw-semibold">Contacto de emergencia:</div>
-                            <div class="col-sm-7" th:text="${player.personalData?.telefonoEmergencia ?: 'No registrado'}">-</div>
+                        <h5 class="border-bottom pb-2 mb-3 text-gold"><i class="bi bi-info-circle me-2"></i> Información Personal</h5>
+                        <div class="row g-2">
+                            <!-- Usamos dos columnas para mejor organización -->
+                            <div class="col-sm-6">
+                                <div class="mb-2"><span class="fw-semibold">Posición:</span> <span th:text="${player.playingPosition}">DEFENSA</span></div>
+                                <div class="mb-2"><span class="fw-semibold">Email:</span> <span th:text="${player.personalData?.email ?: 'No registrado'}">-</span></div>
+                                <div class="mb-2"><span class="fw-semibold">Teléfono:</span> <span th:text="${player.personalData?.telefono ?: 'No registrado'}">-</span></div>
+                                <div class="mb-2"><span class="fw-semibold">Barrio:</span> <span th:text="${player.personalData?.barrioResidencia ?: 'No registrado'}">-</span></div>
+                                <div class="mb-2"><span class="fw-semibold">Dirección:</span> <span th:text="${player.personalData?.direccion ?: 'No registrado'}">-</span></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="mb-2"><span class="fw-semibold">Edad:</span> <span th:text="${player.personalData?.edad ?: '0'}">-</span></div>
+                                <div class="mb-2"><span class="fw-semibold">EPS:</span> <span th:text="${player.personalData?.eps ?: 'No registrado'}">-</span></div>
+                                <div class="mb-2"><span class="fw-semibold">Contacto emergencia:</span> <span th:text="${player.personalData?.telefonoEmergencia ?: 'No registrado'}">-</span></div>
+                                <div class="mb-2"><span class="fw-semibold">Miembro desde:</span>
+                                    <span th:text="${#temporals.format(player.registrationDate, 'dd/MM/yyyy')}">fecha</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Estadísticas -->
+                    <!-- ESTADÍSTICAS con tarjetas de colores NEÓN -->
                     <div>
-                        <h5 class="border-bottom pb-2 mb-3"><i class="bi bi-bar-chart-line me-2"></i> Estadísticas</h5>
-                        <div class="row text-center mb-3">
+                        <h5 class="border-bottom pb-2 mb-3 text-gold"><i class="bi bi-bar-chart-line me-2"></i> Estadísticas</h5>
+                        <div class="row text-center mb-4 g-3">
+                            <!-- Partidos (amarillo neón) -->
                             <div class="col-4">
-                                <div class="bg-light rounded-3 p-2 shadow-sm">
-                                    <div class="fw-bold fs-4 text-primary" th:text="${stats.totalParticipaciones}">0</div>
-                                    <small class="text-muted">Partidos</small>
+                                <div class="fifa-stat-card p-3" style="border-color: #ffd700; box-shadow: 0 0 8px #ffd700;">
+                                    <div class="stat-value" style="color: #ffd700; font-size: 2.2rem;" th:text="${stats.totalParticipaciones}">0</div>
+                                    <div class="stat-label" style="color: #ffd700;">Partidos</div>
                                 </div>
                             </div>
+                            <!-- Goles (azul neón) -->
                             <div class="col-4">
-                                <div class="bg-light rounded-3 p-2 shadow-sm">
-                                    <div class="fw-bold fs-4 text-success" th:text="${stats.totalGoles}">0</div>
-                                    <small class="text-muted">Goles</small>
+                                <div class="fifa-stat-card p-3" style="border-color: #0d6efd; box-shadow: 0 0 8px #0d6efd;">
+                                    <div class="stat-value" style="color: #0d6efd; font-size: 2.2rem;" th:text="${stats.totalGoles}">0</div>
+                                    <div class="stat-label" style="color: #0d6efd;">Goles</div>
                                 </div>
                             </div>
+                            <!-- Asistencias (rojo neón) -->
                             <div class="col-4">
-                                <div class="bg-light rounded-3 p-2 shadow-sm">
-                                    <div class="fw-bold fs-4 text-warning" th:text="${stats.totalAsistencias}">0</div>
-                                    <small class="text-muted">Asistencias</small>
+                                <div class="fifa-stat-card p-3" style="border-color: #dc3545; box-shadow: 0 0 8px #dc3545;">
+                                    <div class="stat-value" style="color: #dc3545; font-size: 2.2rem;" th:text="${stats.totalAsistencias}">0</div>
+                                    <div class="stat-label" style="color: #dc3545;">Asistencias</div>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Buscador de stats -->
                         <div class="mt-3">
                             <form th:action="@{/web/stats/buscar}" method="get" class="d-flex gap-2">
-                                <input type="text" name="userName" class="form-control form-control-sm"
+                                <input type="text" name="userName" class="form-control bg-dark text-white border-secondary"
                                        placeholder="Username de jugador" required>
-                                <button type="submit" class="btn btn-outline-dark btn-sm"
+                                <button type="submit" class="fifa-btn fifa-btn-outline btn-sm"
                                         data-bs-toggle="tooltip"
                                         data-bs-placement="top"
                                         title="Busca estadísticas de otro jugador por su username">
@@ -126,9 +133,10 @@
                             </form>
                         </div>
 
-                        <div class="mb-2">
+                        <!-- Posición más frecuente -->
+                        <div class="mb-2 mt-3">
                             <span class="fw-semibold">Posición más frecuente:</span>
-                            <div class="progress mt-1" style="height: 22px;">
+                            <div class="progress mt-1" style="height: 24px; background-color: rgba(255,255,255,0.2);">
                                 <div class="progress-bar bg-primary text-start px-2"
                                      th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"
                                      th:text="${stats.posicionPrincipal + ' (' + stats.porcentajePosicionPrincipal + '%)'}">
@@ -137,14 +145,17 @@
                             </div>
                         </div>
 
+                        <!-- Botones de acción -->
                         <div class="text-end mt-3">
-                            <a th:href="@{/web/player/stats}" class="btn btn-sm btn-outline-secondary"
+                            <a th:href="@{/web/player/stats}"
+                               class="fifa-btn fifa-btn-outline btn-sm me-2"
                                data-bs-toggle="tooltip"
                                data-bs-placement="top"
                                title="Accede a tus estadísticas detalladas">
                                 Ver estadísticas completas
                             </a>
-                            <a th:href="@{/web/player/home}" class="btn btn-outline-secondary"
+                            <a th:href="@{/web/player/home}"
+                               class="fifa-btn fifa-btn-outline btn-sm"
                                data-bs-toggle="tooltip"
                                data-bs-placement="top"
                                title="Regresa al inicio del jugador">
@@ -152,16 +163,12 @@
                             </a>
                         </div>
                     </div>
-
-                    <!-- Fecha de registro -->
-                    <div class="text-muted small mt-4 text-end">
-                        Miembro desde: <span th:text="${#temporals.format(player.registrationDate, 'dd/MM/yyyy')}">fecha</span>
-                    </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Mensajes de éxito/error -->
     <div th:if="${success}" class="alert alert-success text-center" th:text="${success}"></div>
     <div th:if="${error}" class="alert alert-danger text-center" th:text="${error}"></div>
 
@@ -172,8 +179,8 @@
         <ul>
             <li><strong>Foto de perfil:</strong> Haz clic en "Subir nueva foto" para cambiar tu imagen.</li>
             <li><strong>Editar perfil:</strong> Modifica datos como nombre, apellido, teléfono, dirección, EPS y contacto de emergencia. <strong>No se puede cambiar el username ni la posición</strong> para mantener tu historial.</li>
-            <li><strong>Información personal:</strong> Revisa tus datos registrados.</li>
-            <li><strong>Estadísticas:</strong> Muestra tus partidos, goles y asistencias totales, junto con tu posición más frecuente.</li>
+            <li><strong>Información personal:</strong> Revisa tus datos registrados (incluye fecha de registro).</li>
+            <li><strong>Estadísticas:</strong> Muestra tus partidos, goles y asistencias totales con colores neón, junto con tu posición más frecuente.</li>
             <li><strong>Buscar stats:</strong> Permite ver las estadísticas de cualquier otro jugador de la liga.</li>
             <li><strong>Ver estadísticas completas:</strong> Accede a un panel detallado con evolución y gráficos.</li>
         </ul>
@@ -181,8 +188,7 @@
     </div>
 </section>
 
-<!-- Activar tooltips de Bootstrap -->
+<!-- Activar tooltips de Bootstrap y scripts -->
 <script th:src="@{/js/perfil.js}"></script>
-
 </body>
 </html>

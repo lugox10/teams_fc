@@ -14,6 +14,7 @@ import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -412,6 +413,12 @@ public class PlayerServiceImpl implements PlayerService {
     @Override
     public List<Player> findPlayersByLeagueId(Long leagueId) {
         return playerRepository.findByLeagueId(leagueId);
+    }
+
+    @Override
+    public Page<PlayerDTO> findPageByLeagueId(Long leagueId, Pageable pageable) {
+        Page<Player> page = playerRepository.findByLeagueId(leagueId, pageable);
+        return page.map(PlayerMapper::toDTO);
     }
 
 

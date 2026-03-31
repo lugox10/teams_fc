@@ -96,24 +96,37 @@
                                     <span class="badge fifa-badge"
                                           th:text="${liga.miembrosCount} + ' Jugadores '">0 miembros</span>
 
+                                    <!-- En home.html, mostrar badge correspondiente -->
                                     <span th:if="${#strings.equals(liga.visibility, 'PRIVATE')}"
                                           class="badge bg-warning text-dark ms-2"
                                           data-bs-toggle="tooltip"
                                           data-bs-placement="top"
-                                          title="Liga privada: solo por invitación.">Privada</span>
+                                          title="Liga privada: solo por invitación. No visible para no miembros.">
+    <i class="bi bi-lock me-1"></i>Privada
+</span>
 
                                     <span th:if="${#strings.equals(liga.visibility, 'PUBLIC')}"
                                           class="badge bg-success ms-2"
                                           data-bs-toggle="tooltip"
                                           data-bs-placement="top"
-                                          title="Liga pública: cualquiera puede unirse.">Pública</span>
+                                          title="Liga pública: cualquiera puede unirse.">
+    <i class="bi bi-globe me-1"></i>Pública
+</span>
                                 </p>
 
                                 <div class="d-flex gap-2 mt-2">
-                                    <a th:href="@{'/web/leagues/public/' + ${liga.id}}"
-                                       class="fifa-btn fifa-btn-outline btn-sm flex-fill">
-                                        Ver liga
-                                    </a>
+                                    <!-- DEBUG: Mostrar valor real -->
+                                    <span class="text-muted small d-none">Visibilidad: [[${liga.visibility}]]</span>
+
+                                    <!-- Botón Ver liga - SOLO para ligas PÚBLICAS -->
+                                    <th:block th:if="${#strings.equals(liga.visibility, 'PUBLIC')}">
+                                        <a th:href="@{'/web/leagues/public/' + ${liga.id}}"
+                                           class="fifa-btn fifa-btn-outline btn-sm flex-fill">
+                                            Ver liga
+                                        </a>
+                                    </th:block>
+
+                                    <!-- Botón Iniciar sesión - Siempre visible -->
                                     <a th:href="@{'/web/login?ligaId=' + ${liga.id}}"
                                        class="fifa-btn fifa-btn-outline btn-sm flex-fill"
                                        data-bs-toggle="tooltip"

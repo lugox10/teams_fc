@@ -14,6 +14,16 @@
                         <h4 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Editar Liga</h4>
                     </div>
                     <div class="card-body">
+                        <!-- Mostrar alerta si no puede hacer privada -->
+                        <div th:if="${!puedeSerPrivada}"
+                             class="alert alert-warning mb-3"
+                             role="alert">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Plan actual: <span th:text="${planActual}"></span></strong><br>
+                            Para hacer tu liga privada, necesitas el plan <strong>PRO, ELITE o PREMIUM</strong>.
+                            <a th:href="@{/web/league/plan}" class="alert-link">Mejorar plan</a>
+                        </div>
+
                         <form th:action="@{/web/league/editar/{id}(id=${ligaId})}"
                               th:object="${updateRequest}"
                               method="post"
@@ -26,15 +36,36 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="visibility" class="form-label">Visibilidad de la liga</label>
-                                <select class="form-select" id="visibility" th:field="*{visibility}"
-                                        data-bs-toggle="tooltip" data-bs-placement="top"
-                                        title="Pública: cualquier usuario puede unirse. Privada: solo por invitación.">
+                                <label for="visibilitySelect" class="form-label">Visibilidad de la liga</label>
+
+                                <!-- Si puede ser privada, mostrar select habilitado -->
+                                <select th:if="${puedeSerPrivada}"
+                                        class="form-select"
+                                        id="visibilitySelect"
+                                        th:field="*{visibility}">
                                     <option th:each="vis : ${visibilidades}"
                                             th:value="${vis}"
-                                            th:text="${vis == 'PUBLIC' ? 'Pública' : 'Privada'}"></option>
+                                            th:text="${vis.name()}">
+                                    </option>
                                 </select>
-                                <small class="text-muted">Las ligas públicas aparecen en el buscador.</small>
+
+                                <!-- Si NO puede ser privada, mostrar solo Pública con campo deshabilitado -->
+                                <div th:unless="${puedeSerPrivada}">
+                                    <select class="form-select" id="visibilityDisabled" disabled>
+                                        <option value="PUBLIC" selected>Pública</option>
+                                    </select>
+                                    <input type="hidden" th:field="*{visibility}" value="PUBLIC"/>
+                                    <small class="text-muted">
+                                        <i class="bi bi-lock me-1"></i>
+                                        Con tu plan actual (<span th:text="${planActual}"></span>), solo puedes tener ligas públicas.
+                                    </small>
+                                </div>
+
+                                <small class="text-muted d-block mt-1">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    <strong>Pública:</strong> Cualquier usuario puede ver y unirse.<br>
+                                    <strong>Privada:</strong> Solo por invitación (disponible desde plan PRO).
+                                </small>
                             </div>
 
                             <div class="mb-3">
@@ -44,9 +75,7 @@
                             </div>
 
                             <div class="text-center">
-                                <button type="submit" class="btn btn-primary"
-                                        data-bs-toggle="tooltip" data-bs-placement="top"
-                                        title="Guarda los cambios realizados en la liga.">
+                                <button type="submit" class="btn btn-primary">
                                     <i class="bi bi-save me-2"></i>Guardar Cambios
                                 </button>
                                 <a th:href="@{/web/league/mi-liga}" class="btn btn-secondary ms-2">
@@ -60,18 +89,24 @@
         </div>
     </div>
 
-    <!-- Contenido de ayuda específico de la página (se mostrará en el modal) -->
+    <!-- Contenido de ayuda específico de la página -->
     <div id="pageGuideContent" style="display: none;">
         <h6>✏️ Editar Liga</h6>
         <p>Modifica los datos de tu liga. Puedes cambiar el nombre, la visibilidad y el logo.</p>
         <ul>
             <li><strong>Nombre:</strong> El nombre público de la liga.</li>
-            <li><strong>Visibilidad:</strong> Pública → cualquier usuario puede verla y unirse. Privada → solo por invitación.</li>
-            <li><strong>Logo:</strong> Sube una imagen para personalizar la apariencia de la liga.</li>
+            <li><strong>Visibilidad:</strong>
+                <ul>
+                    <li><strong>Pública:</strong> Cualquier usuario puede verla y unirse.</li>
+                    <li><strong>Privada:</strong> Solo por invitación (disponible desde plan PRO).</li>
+                </ul>
+            </li>
+            <li><strong>Logo:</strong> Sube una imagen para personalizar la apariencia.</li>
             <li><strong>Guardar cambios:</strong> Aplica las modificaciones.</li>
-            <li><strong>Cancelar:</strong> Regresa a la página de la liga sin guardar cambios.</li>
         </ul>
-        <p class="small text-muted">Si no subes un nuevo logo, se mantiene el anterior.</p>
+        <p class="small text-muted" th:if="${!puedeSerPrivada}">
+            ⚠️ Tu plan actual no permite ligas privadas. Mejora a PRO, ELITE o PREMIUM para acceder a esta funcionalidad.
+        </p>
     </div>
 </section>
 </body>

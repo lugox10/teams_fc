@@ -16,7 +16,7 @@
                              data-bs-toggle="tooltip"
                              data-bs-placement="top"
                              title="Al crear tu liga, tendrás acceso a funciones de administración y podrás invitar a tus amigos.">
-                            <i class="bi bi-info-circle"></i> Al crear la liga, <strong>Podras invitar a mas de 40 amigos cracks.</strong>. crea tus encuentros entre equipos de amigos y conocidos cracks y conformar tu propia Champios League.
+                            <i class="bi bi-info-circle"></i> Al crear la liga, <strong>podrás invitar a más de 40 amigos cracks.</strong> Crea tus encuentros entre equipos de amigos y conocidos cracks y conforma tu propia Champions League.
                         </div>
 
                         <form th:action="@{/web/league/registro-league}" th:object="${registroDTO}" method="post" enctype="multipart/form-data">
@@ -62,10 +62,16 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Contraseña *</label>
-                                    <input type="password" class="form-control" th:field="*{password}"
-                                           data-bs-toggle="tooltip"
-                                           data-bs-placement="top"
-                                           title="Crea una contraseña segura (mínimo 6 caracteres).">
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" th:field="*{password}"
+                                               id="adminPasswordField"
+                                               data-bs-toggle="tooltip"
+                                               data-bs-placement="top"
+                                               title="Crea una contraseña segura (mínimo 6 caracteres).">
+                                        <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#adminPasswordField">
+                                            <i class="bi bi-eye-slash"></i>
+                                        </button>
+                                    </div>
                                     <div class="text-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
                                 </div>
                                 <div class="col-md-6 mb-3">
@@ -85,7 +91,7 @@
                                     <label class="form-label">Nombre de la liga *</label>
                                     <input type="text" th:field="*{nombreLiga}"
                                            class="form-control"
-                                           pattern="^[\\p{L}0-9 .-]{3,20}$"
+                                           pattern="^[\\p{L}0-9 .-]{3,50}$"
                                            minlength="3" maxlength="50"
                                            required
                                            data-bs-toggle="tooltip"
@@ -137,67 +143,564 @@
         </div>
     </div>
 
-    <!-- Modales existentes (sin cambios) -->
+    <!-- ===== Reglas===== -->
     <div class="modal fade" id="rulesModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
+
                 <div class="modal-header">
                     <h5 class="modal-title">Reglas Teams FC</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
+
                 <div class="modal-body p-0">
                     <iframe src="/teams-fc/docs/reglas.html" style="width:100%; height:75vh; border:0;"></iframe>
                 </div>
+
             </div>
         </div>
     </div>
 
+    <!-- ===== MODAL TÉRMINOS ===== -->
     <div class="modal fade" id="termsModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
+
                 <div class="modal-header">
                     <h5 class="modal-title">Términos y Condiciones — Team FC</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
+
                 <div class="modal-body legal-text">
                     <div class="container my-5">
                         <div class="card shadow">
                             <div class="card-body">
-                                <p class="text-muted small"><strong>Última actualización:</strong> 1 de febrero de 2026</p>
-                                <p>Bienvenido a <strong>Team FC</strong>. Al registrarte y utilizar esta aplicación, aceptas los presentes Términos y Condiciones...</p>
-                                <p class="fw-semibold text-center mt-4">Team FC — Juega limpio, juega en equipo ⚽</p>
+                                <p class="text-muted small">
+                                    <strong>Última actualización:</strong> 1 de febrero de 2026
+                                </p>
+
+                                <p>
+                                    Bienvenido a <strong>Team FC</strong>. Al registrarte y utilizar esta aplicación,
+                                    aceptas los presentes Términos y Condiciones.
+                                    Si no estás de acuerdo con alguno de ellos, no debes registrarte ni utilizar la
+                                    plataforma.
+                                </p>
+
+                                <hr>
+
+                                <h5>1. Objeto de la Aplicación</h5>
+                                <p>
+                                    Team FC es una aplicación destinada a la <strong>gestión de encuentros deportivos</strong>,
+                                    registro de jugadores, confirmación de asistencia, estadísticas, resultados
+                                    y contenido visual relacionado con los partidos.
+                                </p>
+                                <p>
+                                    La plataforma tiene fines de organización y administración deportiva, sin intervenir
+                                    materialmente en la práctica física de los encuentros ni en las decisiones internas
+                                    de cada liga.
+                                </p>
+
+                                <hr>
+
+                                <h5>2. Registro de Usuario</h5>
+                                <p>
+                                    Para utilizar Team FC es obligatorio registrarse proporcionando información
+                                    veraz, completa y actualizada.
+                                </p>
+                                <ul>
+                                    <li>Mantener la confidencialidad de su cuenta.</li>
+                                    <li>No suplantar la identidad de terceros.</li>
+                                    <li>No crear cuentas falsas o duplicadas.</li>
+                                </ul>
+                                <p>
+                                    Team FC se reserva el derecho de <strong>suspender o eliminar cuentas</strong>
+                                    que incumplan estas condiciones.
+                                </p>
+
+                                <hr>
+
+                                <h5>3. Responsabilidad del Administrador de Liga</h5>
+                                <p>
+                                    Cuando un usuario crea una liga, actúa como administrador responsable de su gestión,
+                                    organización, administración de jugadores, configuración de encuentros, publicación
+                                    de resultados y uso de los contenidos dentro de la plataforma.
+                                </p>
+                                <p>
+                                    El administrador reconoce que las decisiones operativas de su liga son de su exclusiva
+                                    responsabilidad y que Team FC no interviene en conflictos internos entre jugadores,
+                                    criterios de convocatoria, distribución de equipos ni organización deportiva.
+                                </p>
+
+                                <hr>
+
+                                <h5>4. Datos Personales</h5>
+                                <p>Durante el registro y uso de la aplicación se podrán recopilar los siguientes datos:</p>
+                                <ul>
+                                    <li>Nombre o alias deportivo</li>
+                                    <li>Nombre de usuario</li>
+                                    <li>Información básica de contacto</li>
+                                    <li>Estadísticas deportivas y de participación</li>
+                                </ul>
+
+                                <h6>Visibilidad de datos</h6>
+                                <p>
+                                    Al aceptar estos Términos y Condiciones, el usuario reconoce y acepta que ciertos
+                                    datos básicos de su perfil podrán ser visibles para otros usuarios dentro de la plataforma.
+                                </p>
+
+                                <ul>
+                                    <li>Nombre de usuario (username)</li>
+                                    <li>Foto de perfil</li>
+                                    <li>Posición preferida y confirmaciones de asistencia</li>
+                                    <li>Estadísticas deportivas públicas</li>
+                                    <li>Estado de disponibilidad para encuentros</li>
+                                </ul>
+
+                                <p>
+                                    Los datos de carácter personal y sensible, tales como el correo electrónico,
+                                    número telefónico, dirección, información médica básica (EPS) y datos de contacto
+                                    de emergencia, <strong>no serán visibles para otros usuarios</strong>.
+                                </p>
+
+                                <p>
+                                    El acceso a esta información estará estrictamente limitado a administradores
+                                    autorizados de Team FC, y será utilizado exclusivamente para fines de gestión
+                                    de la plataforma, seguridad de los usuarios y atención de emergencias durante
+                                    la participación en actividades deportivas.
+                                </p>
+
+                                <p>
+                                    En situaciones de emergencia, Team FC podrá utilizar estos datos para contactar
+                                    a familiares o responsables del usuario, o coordinar asistencia médica,
+                                    sin que ello implique su divulgación pública dentro de la plataforma.
+                                </p>
+
+                                <h6>Acceso obligatorio por seguridad</h6>
+                                <p>
+                                    El jugador acepta que sus datos de contacto y emergencia puedan ser utilizados
+                                    exclusivamente en situaciones como:
+                                </p>
+                                <ul>
+                                    <li>Lesiones durante encuentros deportivos</li>
+                                    <li>Pérdida de conciencia o desvanecimientos</li>
+                                    <li>Contacto con familiares o responsables</li>
+                                    <li>Coordinación de atención médica</li>
+                                </ul>
+
+                                <p>
+                                    Estos datos no serán utilizados con fines comerciales ni compartidos
+                                    con terceros ajenos a estas situaciones.
+                                </p>
+
+                                <hr>
+
+                                <h5>5. Uso de Fotos e Imágenes</h5>
+                                <p>
+                                    Al subir una foto de perfil o imágenes relacionadas con partidos, el usuario:
+                                </p>
+                                <ul>
+                                    <li>Declara ser titular de los derechos o contar con autorización.</li>
+                                    <li>Autoriza a Team FC a mostrar dichas imágenes dentro de la aplicación.</li>
+                                </ul>
+
+                                <h6>Moderación</h6>
+                                <ul>
+                                    <li>Las imágenes podrán ser moderadas por los administradores.</li>
+                                    <li>Team FC podrá eliminar imágenes que infrinjan normas o derechos.</li>
+                                    <li>No se permite subir imágenes de terceros sin consentimiento.</li>
+                                </ul>
+
+                                <p>
+                                    Team FC no venderá ni cederá imágenes a terceros.
+                                    Otros usos requerirán consentimiento explícito.
+                                </p>
+
+                                <hr>
+
+                                <h5>6. Requisitos de Edad y Registro</h5>
+                                <p>
+                                    Team FC está dirigida exclusivamente a <strong>personas mayores de 18 años</strong>.
+                                    Al registrarse, el usuario declara cumplir este requisito.
+                                </p>
+                                <p>
+                                    Si se detecta información falsa o el uso por parte de un menor,
+                                    Team FC podrá suspender o eliminar la cuenta y su historial.
+                                </p>
+                                <p>
+                                    Team FC no solicita documentos de identidad.
+                                    La veracidad de los datos ingresados es responsabilidad exclusiva del usuario.
+                                </p>
+
+                                <hr>
+
+                                <h5>7. Contenido y Comportamiento</h5>
+                                <ul>
+                                    <li>Contenido ofensivo, violento o discriminatorio.</li>
+                                    <li>Manipulación de resultados o estadísticas.</li>
+                                    <li>Uso ilegal de la plataforma.</li>
+                                    <li>Publicación de contenido que afecte la convivencia entre usuarios.</li>
+                                </ul>
+                                <p>
+                                    El incumplimiento podrá derivar en suspensión o eliminación permanente de la cuenta.
+                                </p>
+
+                                <hr>
+
+                                <h5>8. Estadísticas y Resultados</h5>
+                                <p>
+                                    Las estadísticas son informativas y recreativas.
+                                    Team FC no garantiza exactitud absoluta de los datos.
+                                </p>
+                                <p>
+                                    Los administradores de la liga podrán registrar, ajustar o corregir información deportiva
+                                    dentro de las funciones habilitadas para ello. Team FC no interviene en disputas derivadas
+                                    de dichas decisiones.
+                                </p>
+
+                                <hr>
+
+                                <h5>9. Responsabilidad</h5>
+                                <p>
+                                    Team FC no se hace responsable por lesiones físicas,
+                                    conflictos entre usuarios o uso indebido de la aplicación.
+                                </p>
+                                <p>
+                                    La participación en actividades deportivas implica riesgos propios de la práctica física,
+                                    los cuales son asumidos por cada usuario bajo su propia responsabilidad.
+                                </p>
+
+                                <hr>
+
+                                <h5>10. Seguridad de la Cuenta</h5>
+                                <p>
+                                    El usuario es responsable de mantener la confidencialidad de sus credenciales de acceso
+                                    y de las actividades realizadas con su cuenta.
+                                </p>
+                                <p>
+                                    Team FC no se hace responsable por accesos no autorizados derivados del uso indebido de la
+                                    cuenta, contraseñas compartidas o negligencia del usuario.
+                                </p>
+
+                                <hr>
+
+                                <h5>11. Disponibilidad del Servicio</h5>
+                                <p>
+                                    Team FC puede modificar funcionalidades, suspender el servicio por mantenimiento
+                                    o actualizar estos términos cuando sea necesario.
+                                </p>
+
+                                <hr>
+
+                                <h5>12. Propiedad Intelectual y Contenido</h5>
+                                <p>
+                                    Los contenidos, textos, diseños, logotipos, interfaces, elementos visuales y demás activos
+                                    de Team FC están protegidos por la normativa aplicable en materia de propiedad intelectual
+                                    e industrial.
+                                </p>
+                                <p>
+                                    El usuario conserva la titularidad de los contenidos que cargue, pero otorga a Team FC una
+                                    licencia no exclusiva, gratuita y limitada para su uso, visualización y almacenamiento dentro
+                                    de la plataforma, exclusivamente para su funcionamiento.
+                                </p>
+                                <p>
+                                    El usuario es el único responsable del contenido que publica o comparte.
+                                </p>
+
+                                <hr>
+
+                                <h5>13. Aceptación de los Términos</h5>
+                                <p>
+                                    Al marcar la casilla de aceptación y completar el registro,
+                                    declaras haber leído, comprendido y aceptado estos Términos y Condiciones.
+                                </p>
+
+                                <hr>
+
+                                <h5>14. Legislación Aplicable y Jurisdicción</h5>
+                                <p>
+                                    Estos Términos se rigen por las leyes de la República de Colombia.
+                                    Cualquier controversia derivada de su interpretación, ejecución o cumplimiento
+                                    se resolverá ante las autoridades competentes de Colombia.
+                                </p>
+
+                                <hr>
+
+                                <h5>15. Contacto</h5>
+                                <p>
+                                    Para dudas o solicitudes relacionadas con estos términos,
+                                    puedes contactar al administrador de Team FC a través de los canales oficiales.
+                                </p>
+
+                                <p class="fw-semibold text-center mt-4">
+                                    Team FC — Juega limpio, juega en equipo ⚽
+                                </p>
+
                             </div>
                         </div>
                     </div>
                 </div>
+
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cerrar
+                    </button>
                 </div>
+
             </div>
         </div>
     </div>
 
+    <!-- ===== MODAL PRIVACIDAD ===== -->
     <div class="modal fade" id="privacyModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
+
                 <div class="modal-header">
                     <h5 class="modal-title">Política de Privacidad — Team FC</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
+
                 <div class="modal-body">
                     <div class="container my-5">
                         <div class="card shadow">
                             <div class="card-body">
-                                <p class="text-muted"><strong>Política de Privacidad — Team FC</strong><br><strong>Última actualización:</strong> 1 de febrero de 2026</p>
-                                <p>En <strong>Team FC</strong> respetamos la privacidad de nuestros usuarios...</p>
-                                <p class="fw-semibold text-center mt-3">Team FC — Juega limpio, juega en equipo ⚽</p>
+                                <p class="text-muted">
+                                    <strong>Política de Privacidad — Team FC</strong><br>
+                                    <strong>Última actualización:</strong> 1 de febrero de 2026
+                                </p>
+
+                                <p>
+                                    En <strong>Team FC</strong> respetamos la privacidad de nuestros usuarios y nos
+                                    comprometemos
+                                    a proteger sus datos personales conforme a la legislación colombiana vigente,
+                                    en especial la <strong>Ley 1581 de 2012</strong>, el <strong>Decreto 1377 de
+                                    2013</strong>
+                                    y demás normas aplicables.
+                                </p>
+
+                                <p>
+                                    Esta Política de Privacidad explica cómo recopilamos, usamos, almacenamos y
+                                    protegemos
+                                    la información personal de los usuarios de la aplicación.
+                                </p>
+
+                                <hr>
+
+                                <h6>1. Responsable del Tratamiento de Datos</h6>
+                                <p><strong>Responsable:</strong> Team FC</p>
+                                <p>
+                                    Team FC actúa como responsable del tratamiento de los datos personales recopilados
+                                    a través de la aplicación y define las finalidades y medios de dicho tratamiento.
+                                </p>
+
+                                <hr>
+
+                                <h6>2. Datos Personales Recopilados</h6>
+                                <p>
+                                    Team FC recopila y trata datos personales que el usuario
+                                    <strong>proporciona de forma obligatoria al momento del registro</strong>,
+                                    los cuales deben ser completos, veraces y actualizados.
+                                </p>
+
+                                <strong>Datos de identificación y perfil:</strong>
+                                <ul>
+                                    <li>Nombre y apellido</li>
+                                    <li>Nombre de usuario (username)</li>
+                                    <li>Foto de perfil</li>
+                                    <li>Posición deportiva</li>
+                                    <li>Estadísticas deportivas y de participación</li>
+                                </ul>
+
+                                <strong>Datos de contacto y ubicación:</strong>
+                                <ul>
+                                    <li>Correo electrónico</li>
+                                    <li>Número telefónico</li>
+                                    <li>Dirección de residencia</li>
+                                    <li>Barrio de residencia</li>
+                                </ul>
+
+                                <strong>Datos de seguridad y emergencia:</strong>
+                                <ul>
+                                    <li>Contacto de emergencia</li>
+                                    <li>Edad (ingresada manualmente por el usuario)</li>
+                                    <li>Entidad promotora de salud (EPS)</li>
+                                </ul>
+
+                                <strong>Credenciales de acceso:</strong>
+                                <p>
+                                    Team FC no almacena contraseñas en texto plano y aplica medidas técnicas razonables
+                                    para proteger la información de autenticación frente a accesos no autorizados.
+                                </p>
+
+                                <p>
+                                    Todos los datos anteriores son <strong>requeridos para el correcto funcionamiento
+                                    de la aplicación</strong>, la gestión deportiva y la atención de situaciones
+                                    de seguridad o emergencia.
+                                </p>
+
+                                <hr>
+
+                                <h6>3. Finalidades del Tratamiento</h6>
+                                <ul>
+                                    <li>Permitir el registro y autenticación de usuarios.</li>
+                                    <li>Gestionar encuentros deportivos, equipos y participaciones.</li>
+                                    <li>Mostrar perfiles, estadísticas y resultados dentro de la aplicación.</li>
+                                    <li>Facilitar la comunicación entre administradores y jugadores.</li>
+                                    <li>Atender situaciones de emergencia médica o de seguridad.</li>
+                                    <li>Garantizar el correcto funcionamiento y seguridad de la plataforma.</li>
+                                </ul>
+
+                                <p>
+                                    Los datos <strong>no serán utilizados con fines comerciales ni publicitarios
+                                    externos</strong>.
+                                </p>
+
+                                <hr>
+
+                                <h6>4. Visibilidad y Acceso a la Información</h6>
+                                <ul>
+                                    <li>
+                                        Los datos públicos (username, foto de perfil, estadísticas deportivas)
+                                        podrán ser visibles para otros usuarios.
+                                    </li>
+                                    <li>
+                                        Los datos de contacto y emergencia solo serán accesibles por
+                                        <strong>administradores autorizados</strong>.
+                                    </li>
+                                </ul>
+
+                                <hr>
+
+                                <h6>5. Tratamiento de Datos Sensibles</h6>
+                                <p>
+                                    Algunos datos tratados por Team FC son considerados <strong>datos sensibles</strong>,
+                                    como la edad, la EPS, el número telefónico y los datos de contacto de emergencia.
+                                </p>
+
+                                <p>
+                                    Estos datos son recolectados exclusivamente con el fin de garantizar la seguridad
+                                    del usuario y permitir una adecuada atención en caso de emergencias durante la
+                                    participación en actividades deportivas organizadas a través de la plataforma.
+                                </p>
+
+                                <p>
+                                    El acceso a esta información estará estrictamente limitado a administradores
+                                    autorizados de la plataforma y no será visible para otros usuarios.
+                                </p>
+
+                                <p>
+                                    El usuario autoriza expresamente el tratamiento de estos datos únicamente
+                                    para los fines descritos, y reconoce que no serán utilizados con fines comerciales
+                                    ni compartidos con terceros ajenos a situaciones de emergencia.
+                                </p>
+
+                                <hr>
+
+                                <h6>6. Derechos del Titular de los Datos</h6>
+                                <ul>
+                                    <li>Conocer, actualizar y rectificar sus datos personales.</li>
+                                    <li>Solicitar prueba de la autorización otorgada.</li>
+                                    <li>Solicitar la eliminación de sus datos cuando sea legalmente posible.</li>
+                                    <li>Revocar la autorización para el tratamiento de datos.</li>
+                                    <li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC).</li>
+                                </ul>
+
+                                <hr>
+
+                                <h6>7. Seguridad de la Información</h6>
+                                <p>
+                                    Team FC adopta medidas técnicas, administrativas y organizativas razonables
+                                    para proteger los datos personales, aunque ningún sistema es completamente
+                                    infalible.
+                                </p>
+
+                                <hr>
+
+                                <h6>8. Conservación de la Información</h6>
+                                <p>
+                                    Los datos serán conservados mientras la cuenta del usuario esté activa
+                                    o exista una relación válida con la plataforma.
+                                </p>
+
+                                <hr>
+
+                                <h6>9. Menores de Edad</h6>
+                                <p>
+                                    Team FC está dirigida exclusivamente a personas mayores de
+                                    <strong>dieciocho (18) años</strong>.
+                                </p>
+
+                                <hr>
+
+                                <h6>10. Cambios a esta Política</h6>
+                                <p>
+                                    Team FC podrá modificar esta Política de Privacidad en cualquier momento.
+                                    Los cambios entrarán en vigor desde su publicación.
+                                </p>
+
+                                <hr>
+
+                                <h6>11. Contacto</h6>
+                                <p>
+                                    Para ejercer tus derechos o realizar consultas, puedes comunicarte
+                                    con el administrador de Team FC a través de los canales oficiales.
+                                </p>
+
+                                <h5>12. Exención de Responsabilidad Médica</h5>
+                                <p>
+                                    El usuario reconoce que la participación en actividades deportivas implica riesgos físicos.
+                                    Team FC no actúa como entidad médica ni supervisa condiciones de salud de los jugadores.
+                                    Cada usuario es responsable de su estado físico para participar en los encuentros.
+                                </p>
+                                <p>
+                                    El usuario libera a Team FC de cualquier responsabilidad derivada de lesiones,
+                                    accidentes o incidentes ocurridos durante los encuentros organizados a través de la plataforma.
+                                </p>
+
+                                <h5>13. Propiedad del Contenido</h5>
+                                <p>
+                                    El usuario conserva la propiedad de su contenido, pero otorga a Team FC
+                                    una licencia no exclusiva para mostrarlo dentro de la plataforma.
+                                </p>
+                                <p>
+                                    El usuario es el único responsable del contenido que publica.
+                                </p>
+
+                                <h5>14. Seguridad de la Cuenta</h5>
+                                <p>
+                                    El usuario es responsable de mantener la confidencialidad de sus credenciales de acceso
+                                    y de todas las actividades realizadas desde su cuenta.
+                                </p>
+                                <p>
+                                    Team FC no se hace responsable por accesos no autorizados derivados del uso indebido,
+                                    compartición de credenciales o negligencia del usuario.
+                                </p>
+
+                                <h5>15. Legislación Aplicable</h5>
+                                <p>
+                                    Estos términos se rigen por las leyes de la República de Colombia.
+                                    Cualquier controversia será resuelta ante las autoridades competentes de Colombia.
+                                </p>
+
+                                <p class="fw-semibold text-center mt-3">
+                                    Team FC — Juega limpio, juega en equipo ⚽
+                                </p>
+
                             </div>
                         </div>
                     </div>
                 </div>
+
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cerrar
+                    </button>
                 </div>
+
             </div>
         </div>
     </div>
@@ -222,6 +725,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script th:src="@{/js/toasts.js}"></script>
     <script th:src="@{/js/register-form.js}"></script>
+    <script th:src="@{/js/toggle-password.js}"></script>
 </section>
 </body>
 </html>
