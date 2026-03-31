@@ -1,0 +1,48 @@
+/* ==========================================
+   VARIABLES GLOBALES (por defecto modo Bootstrap)
+   ========================================== */
+:root {
+    /* Modo Bootstrap (claro) */
+    --body-bg: #f8f9fa;
+    --body-color: #212529;
+    --card-bg: #ffffff;
+    --card-border: #dee2e6;
+    --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    --card-hover-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --accent: #0d6efd;
+    --success: #198754;
+    --warning: #ffc107;
+    --danger: #dc3545;
+    --info: #0dcaf0;
+    --border-color: #dee2e6;
+    --input-bg: #f8f9fa;
+    --input-border: #ced4da;
+    --input-focus-border: #86b7fe;
+    --input-focus-shadow: 0 0 0 0.25rem rgba(13,110,253,0.25);
+}
+
+/* Modo FIFA (oscuro/transparente) */
+body.fifa-mode {
+    --body-bg: #0a1a2a;
+    --body-color: #ffffff;
+    --card-bg: rgba(0, 0, 0, 0.7);
+    --card-border: #ffd700;
+    --card-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700, 0 10px 30px rgba(0,0,0,0.3);
+    --card-hover-shadow: 0 0 8px #ffd700, 0 0 15px #ffd700, 0 15px 40px rgba(0,0,0,0.4);
+    --text-primary: #fff;
+    --text-secondary: #e2e8f0;
+    --text-muted: #cbd5e1;
+    --accent: #ffd700;
+    --success: #28a745;
+    --warning: #ffc107;
+    --danger: #dc3545;
+    --info: #17a2b8;
+    --border-color: rgba(255,215,0,0.3);
+    --input-bg: rgba(0,0,0,0.5);
+    --input-border: #00ffff;
+    --input-focus-border: #00ffff;
+    --input-focus-shadow: 0 0 0 0.25rem rgba(0,255,255,0.25);
+}

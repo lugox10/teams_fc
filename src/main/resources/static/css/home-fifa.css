@@ -31,6 +31,43 @@
 
    }
 
+   /* ---------- FONDO DE PÁGINA ---------- */
+   .home-page-section,
+   .home-page-section--index,
+   .home-page-section-home,
+   .home-page-section-player {
+       min-height: 100vh;
+       background-image: url('/teams-fc/images/cancha3.png');
+       background-size: cover;
+       background-position: center;
+       background-repeat: no-repeat;
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       position: relative;
+       padding: 2rem 0;
+   }
+
+   .home-page-section::before,
+   .home-page-section--index::before,
+   .home-page-section-home::before,
+   .home-page-section-player::before {
+       content: '';
+       position: absolute;
+       inset: 0;
+       background: radial-gradient(circle at top, rgba(255, 215, 0, 0.10), transparent 35%),
+                   rgba(0, 0, 0, 0.62);
+       z-index: 1;
+   }
+
+   .home-page-section .container,
+   .home-page-section--index .container,
+   .home-page-section-home .container,
+   .home-page-section-player .container {
+       position: relative;
+       z-index: 2;
+   }
+
 /* ---------- FONDO DE PÁGINA (PLAYER) ---------- */
 .home-page-section-player {
     min-height: 100vh;
@@ -122,32 +159,7 @@
 
 }
 
-/* ---------- TÍTULO ---------- */
-.home-page-section .section-title {
-    font-size: 2.5rem;
-    font-weight: 700;
-    color: white;
-    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-    letter-spacing: 2px;
-    position: relative;
-    padding-bottom: 1rem;
-}
 
-.home-page-section .section-title::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100px;
-    height: 3px;
-    background: #ffd700;
-    border-radius: 3px;
-}
-
-.text-gold {
-    color: #ffd700 !important;
-}
 
 /* ---------- TARJETA BASE (borde dorado, fondo opaco) ---------- */
 .fifa-card {
@@ -534,4 +546,175 @@
 .fifa-modal .modal-body {
     background-color: #1a1a1a;
     color: white;
+}
+
+
+/* Botón desplegable con icono */
+.home-toggle-btn[aria-expanded="true"] #toggleIcon {
+    transform: rotate(180deg);
+}
+
+#toggleIcon {
+    transition: transform 0.28s ease;
+}
+
+/* ---------- BLOQUE DESPLEGABLE ---------- */
+.leagues-section {
+    transition: max-height 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1), opacity 0.3s ease;
+    max-height: 2000px;  /* valor suficientemente grande */
+    opacity: 1;
+ overflow-y: auto;
+    overflow-x: hidden;/* evita que el contenido desborde */
+}
+
+.leagues-section.collapsed {
+    max-height: 0;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* Eliminar márgenes/paddings de todos los hijos cuando colapsado */
+.leagues-section.collapsed,
+.leagues-section.collapsed * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.container.no-padding-bottom {
+    padding-bottom: 0 !important;
+}
+
+.container:has(.leagues-section.collapsed) {
+    padding-bottom: 0 !important;
+}
+
+/* ---------- TÍTULO PRINCIPAL ---------- */
+.home-page-section .section-title,
+.home-page-section--index .section-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    color: #ffd700;
+    text-shadow:
+        0 0 6px rgba(255, 215, 0, 0.85),
+        0 0 14px rgba(255, 215, 0, 0.55),
+        0 2px 10px rgba(0, 0, 0, 0.85);
+    letter-spacing: 1.5px;
+    position: relative;
+    padding-bottom: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.home-page-section .section-title::after,
+.home-page-section--index .section-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(120px, 30vw);
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #ffd700, transparent);
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.9);
+}
+
+.text-gold {
+    color: #ffd700 !important;
+}
+
+.neon-gold {
+    text-shadow:
+        0 0 6px rgba(255, 215, 0, 0.85),
+        0 0 14px rgba(255, 215, 0, 0.55),
+        0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.home-intro {
+    color: #00e5ff;
+    font-size: clamp(1rem, 1.7vw, 1.25rem);
+    text-shadow: 0 0 6px rgba(0, 229, 255, 0.65);
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* ---------- BADGES ---------- */
+.badge {
+    font-weight: 600;
+    padding: 0.42rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid #ffd700 !important;
+    background: rgba(0, 0, 0, 0.60) !important;
+    color: #fff !important;
+}
+
+.badge.bg-success { border-color: #28a745 !important; }
+.badge.bg-warning { border-color: #ffc107 !important; color: #111 !important; }
+.badge.bg-danger   { border-color: #dc3545 !important; }
+.badge.bg-primary  { border-color: #007bff !important; }
+.badge.bg-info     { border-color: #17a2b8 !important; }
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 768px) {
+    .home-page-section .section-title,
+    .home-page-section--index .section-title {
+        font-size: 2rem;
+    }
+
+    .home-card .card-title {
+        font-size: 1.2rem;
+    }
+
+    .create-icon {
+        font-size: 3rem;
+    }
+
+    .home-card-img-wrapper {
+        height: 140px;
+    }
+
+    .home-action-btn {
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .home-page-section--index .league-card-item .card-body {
+        padding: 0.9rem;
+    }
+}
+
+.leagues-section.collapsed,
+.leagues-section.collapsed * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* ===== FOOTER FIFA ESTILO OSCURO ===== */
+.fifa-footer {
+    background: #0a0f1e !important;
+    color: #eef5ff !important;
+    border-top: 2px solid rgba(255, 215, 0, 0.5);
+    margin-top: 0 !important; /* elimina el mt-5 original */
+    position: relative;
+    z-index: 2;
+}
+
+.fifa-footer a {
+    color: #ffd700;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.fifa-footer a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+/* Asegura que el footer no tenga fondo blanco heredado */
+footer.fifa-footer {
+    background: #0a0f1e !important;
 }

@@ -22,7 +22,7 @@
                       th:text="${liga.visibility == 'PUBLIC' ? 'Pública' : 'Privada'}"
                       data-bs-toggle="tooltip"
                       data-bs-placement="top"
-                      title="${liga.visibility == 'PUBLIC' ? 'Liga pública: cualquier usuario puede unirse' : 'Liga privada: solo por invitación'}">
+                      title="'Liga pública: cualquier usuario puede unirse' : 'Liga privada: solo por invitación'}">
                     Pública
                 </span>
             </div>
@@ -35,16 +35,14 @@
                              style="width: 150px; height: 150px; object-fit: cover;"
                              alt="Logo de la liga"
                              data-bs-toggle="tooltip"
-                             data-bs-placement="top"
-                             title="Logo de la liga">
+                             data-bs-placement="top">
                         <img th:unless="${liga.logoPath != null}"
-                             th:src="@{/images/default-liga.png}"
+                             th:src="@{/images/cancha11.jpg}"
                              class="img-fluid rounded-circle shadow"
                              style="width: 150px; height: 150px; object-fit: cover;"
                              alt="Logo por defecto"
                              data-bs-toggle="tooltip"
-                             data-bs-placement="top"
-                             title="Logo por defecto de la liga">
+                             data-bs-placement="top">
                     </div>
                     <div class="col-md-8">
                         <p><strong>Plan:</strong> <span class="badge bg-info" th:text="${liga.plan}" data-bs-toggle="tooltip" data-bs-placement="top" title="Plan de suscripción actual de la liga">FREE</span></p>

@@ -24,15 +24,17 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Nombre de usuario *</label>
-                                    <input type="text" class="form-control" th:field="*{userName}" placeholder="Ej:Apodo o Alias deportivo" pattern="^[a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ.@-]$" minlength="3" maxlength="20" title="Usuario: solo letras, números, puntos, guiones bajos y medios, sin espacios, entre 3 y 15 caracteres" required
+                                    <input type="text" class="form-control" th:field="*{userName}"
+                                           pattern="^[a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ.@-]{3,20}$" minlength="3" maxlength="20"
+                                           required
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
-                                           title="Nombre único con el que te identificarás en la liga. Solo letras, números, puntos y guiones.">
+                                           title="Nombre único con el que te identificarás en la liga. Solo letras, números, puntos, guiones, entre 3 y 20 caracteres.">
                                     <div class="text-danger" th:if="${#fields.hasErrors('userName')}" th:errors="*{userName}"></div>
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Correo electrónico *</label>
-                                    <input type="email" class="form-control" th:field="*{email}" placeholder="admin@ejemplo.com"
+                                    <input type="email" class="form-control" th:field="*{email}"
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
                                            title="Correo donde recibirás notificaciones y confirmaciones.">
@@ -42,7 +44,7 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Nombre *</label>
-                                    <input type="text" class="form-control" th:field="*{name}" placeholder="Carlos"
+                                    <input type="text" class="form-control" th:field="*{name}"
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
                                            title="Tu nombre real (visible solo para administradores).">
@@ -50,7 +52,7 @@
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Apellido *</label>
-                                    <input type="text" class="form-control" th:field="*{lastName}" placeholder="Mesa"
+                                    <input type="text" class="form-control" th:field="*{lastName}"
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
                                            title="Tu apellido real (visible solo para administradores).">
@@ -60,7 +62,7 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Contraseña *</label>
-                                    <input type="password" class="form-control" th:field="*{password}" placeholder="Mínimo 6 caracteres"
+                                    <input type="password" class="form-control" th:field="*{password}"
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
                                            title="Crea una contraseña segura (mínimo 6 caracteres).">
@@ -68,7 +70,7 @@
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Teléfono</label>
-                                    <input type="text" class="form-control" th:field="*{telefono}" placeholder="Celular:"
+                                    <input type="text" class="form-control" th:field="*{telefono}"
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
                                            title="Opcional, pero recomendado para emergencias.">
@@ -85,11 +87,10 @@
                                            class="form-control"
                                            pattern="^[\\p{L}0-9 .-]{3,20}$"
                                            minlength="3" maxlength="50"
-                                           title="Nombre de liga: letras, números, espacios, puntos y guiones, entre 3 y 50 caracteres"
                                            required
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
-                                           title="El nombre con el que se identificará tu liga. Será visible para todos.">
+                                           title="El nombre con el que se identificará tu liga. Letras, números, espacios, puntos y guiones, entre 3 y 50 caracteres.">
                                     <div class="text-danger" th:if="${#fields.hasErrors('nombreLiga')}" th:errors="*{nombreLiga}"></div>
                                 </div>
                             </div>
@@ -162,10 +163,8 @@
                     <div class="container my-5">
                         <div class="card shadow">
                             <div class="card-body">
-                                <!-- Contenido de términos (igual que antes) -->
                                 <p class="text-muted small"><strong>Última actualización:</strong> 1 de febrero de 2026</p>
                                 <p>Bienvenido a <strong>Team FC</strong>. Al registrarte y utilizar esta aplicación, aceptas los presentes Términos y Condiciones...</p>
-                                <!-- ... contenido completo, se mantiene igual -->
                                 <p class="fw-semibold text-center mt-4">Team FC — Juega limpio, juega en equipo ⚽</p>
                             </div>
                         </div>
@@ -189,7 +188,6 @@
                     <div class="container my-5">
                         <div class="card shadow">
                             <div class="card-body">
-                                <!-- Contenido de privacidad (igual que antes) -->
                                 <p class="text-muted"><strong>Política de Privacidad — Team FC</strong><br><strong>Última actualización:</strong> 1 de febrero de 2026</p>
                                 <p>En <strong>Team FC</strong> respetamos la privacidad de nuestros usuarios...</p>
                                 <p class="fw-semibold text-center mt-3">Team FC — Juega limpio, juega en equipo ⚽</p>
@@ -209,7 +207,7 @@
         <h6>📝 Registro de Administrador y Liga</h6>
         <p>Completa este formulario para crear tu cuenta de administrador y tu propia liga. Todos los campos marcados con * son obligatorios.</p>
         <ul>
-            <li><strong>Nombre de usuario:</strong> El alias con el que te conocerán en la liga. Solo letras, números, puntos y guiones.</li>
+            <li><strong>Nombre de usuario:</strong> El alias con el que te conocerán en la liga. Solo letras, números, puntos y guiones, entre 3 y 20 caracteres.</li>
             <li><strong>Correo electrónico:</strong> Necesario para recibir confirmaciones y recuperar contraseña.</li>
             <li><strong>Nombre y Apellido:</strong> Tus datos reales (solo visibles para administradores).</li>
             <li><strong>Contraseña:</strong> Mínimo 6 caracteres, guárdala bien.</li>

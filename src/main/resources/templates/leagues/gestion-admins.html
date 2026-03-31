@@ -10,8 +10,9 @@
         <div class="card shadow-lg">
             <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                 <h4 class="mb-0"><i class="bi bi-person-badge me-2"></i>Gestionar Administradores - <span th:text="${liga.name}">Liga</span></h4>
+                <!-- CORREGIDO: eliminado el segundo data-bs-toggle -->
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearAdminModal"
-                        data-bs-toggle="tooltip" data-bs-placement="top"
+                        data-bs-placement="top"
                         title="Crea un nuevo administrador. Si el usuario no existe, se le enviará una invitación por correo.">
                     <i class="bi bi-plus-circle"></i> Nuevo Administrador
                 </button>
@@ -20,13 +21,12 @@
                 <div class="table-responsive">
                     <table class="table table-hover">
                         <thead>
-                        <tr>
-                            <th>Usuario</th>
-                            <th>Nombre</th>
-                            <th>Email</th>
-                            <th>Rol actual</th>
-                            <th>Acciones</th>
-                        </tr>
+                        全
+                        <th>Usuario</th>
+                        <th>Nombre</th>
+                        <th>Email</th>
+                        <th>Rol actual</th>
+                        <th>Acciones</th>
                         </thead>
                         <tbody>
                         <tr th:each="miembro : ${miembros}">
@@ -39,12 +39,11 @@
                                       th:text="${miembro.role == 'ADMIN' ? 'Administrador' : 'Miembro'}"
                                       data-bs-toggle="tooltip"
                                       data-bs-placement="top"
-                                      title="${miembro.role == 'ADMIN' ? 'Este usuario tiene permisos de administrador' : 'Este usuario es miembro normal'}">
+                                      th:title="${miembro.role == 'ADMIN' ? 'Este usuario tiene permisos de administrador' : 'Este usuario es miembro normal'}">
                                     Miembro
                                 </span>
                             </td>
                             <td>
-                                <!-- Formulario único con selector de rol -->
                                 <form th:action="@{/web/league/admin/update-role}" method="post" class="d-flex align-items-center gap-2">
                                     <input type="hidden" name="playerId" th:value="${miembro.playerId}">
                                     <select name="role" class="form-select form-select-sm w-auto"

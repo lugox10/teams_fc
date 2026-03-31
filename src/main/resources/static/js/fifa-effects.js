@@ -140,3 +140,25 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleBtn = document.getElementById('toggleLeaguesBtn');
+    const leaguesSection = document.getElementById('leaguesSection');
+
+    if (toggleBtn && leaguesSection) {
+        // Estado inicial: colapsado
+        leaguesSection.classList.add('collapsed');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+
+        toggleBtn.addEventListener('click', function() {
+            const isCollapsed = leaguesSection.classList.contains('collapsed');
+            if (isCollapsed) {
+                leaguesSection.classList.remove('collapsed');
+                toggleBtn.setAttribute('aria-expanded', 'true');
+            } else {
+                leaguesSection.classList.add('collapsed');
+                toggleBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+});

@@ -83,7 +83,7 @@
                         <!-- Botones de acción (FIFA style) -->
                         <div class="d-grid gap-3">
                             <!-- Botón principal de registro -->
-                            <a th:href="@{'/web/auth/registro?ligaId=' + ${liga.id}}"
+                            <a th:href="@{/web/auth/registro(ligaId=${liga.id})}"
                                class="fifa-btn fifa-btn-primary"
                                data-bs-toggle="tooltip"
                                data-bs-placement="top"
@@ -91,10 +91,9 @@
                                 <i class="bi bi-person-plus-fill"></i>Registrarme en esta liga
                             </a>
 
-                            <!-- Iniciar sesión (solo no autenticados) -->
 
                             <!-- Home público -->
-                            <a th:href="@{'/web/home?ligaId=' + ${liga.id}}"
+                            <a th:href="@{/web/home(ligaId=${liga.id})}"
                                class="fifa-btn fifa-btn-outline"
                                data-bs-toggle="tooltip"
                                data-bs-placement="top"
