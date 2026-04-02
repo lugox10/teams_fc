@@ -37,12 +37,12 @@ public class EmailPasswordChecker implements CommandLineRunner {
                     "❌❌❌ ERROR CRÍTICO ❌❌❌\n" +
                     "La contraseña TIENE ESPACIOS.\n" +
                     "Google te muestra: 'njwa pgqn lxnw nwzc'\n" +
-                    "Pero debes usar: 'njwapgqnlxnwnwzc'\n" +
+                    "Pero debes usar: ''\n" +
                     "\n" +
                     "SOLUCIÓN:\n" +
                     "1. Abre application.properties\n" +
                     "2. Cambia: 'njwa pgqn lxnw nwzc'\n" +
-                    "3. Por: 'njwapgqnlxnwnwzc'\n" +
+                    "3. Por: ''\n" +
                     "4. Reinicia la aplicación");
         }
     }
