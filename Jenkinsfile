@@ -23,22 +23,53 @@ pipeline {
             }
         }
 
-        stage('Push to Docker Hub (opcional)') {
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: DOCKER_CREDENTIALS_ID,
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_PASS'
-                )]) {
-                    sh '''
-                        echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
-                        docker push ${DOCKER_IMAGE}:${DOCKER_TAG}
-                        docker push ${DOCKER_IMAGE}:latest
-                        docker logout
-                    '''
-                }
-            }
-        }
+      // stage('Push to Docker Hub (opcional)') {
+      //     steps {
+      //         withCredentials([usernamePassword(
+      //             credentialsId: DOCKER_CREDENTIALS_ID,
+      //             usernameVariable: 'DOCKER_USER',
+      //             passwordVariable: 'DOCKER_PASS'
+      //         )]) {
+      //             sh '''
+      //                 echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+      //                 docker push ${DOCKER_IMAGE}:${DOCKER_TAG}
+      //                 docker push ${DOCKER_IMAGE}:latest
+      //                 docker logout
+      //             '''
+      //         }
+      //     }
+      // }
+
+             // ============================================
+              // PRUEBAS COMENTADAS (para que no fallen si no existen)
+              // ============================================
+              /*
+              stage('Integration & E2E Tests') {
+                  steps {
+                      script {
+                          sh """
+                              docker run -d --name test-app \
+                                -p 8081:8080 \
+                                -e SPRING_PROFILES_ACTIVE=test \
+                                ${DOCKER_IMAGE}:${DOCKER_TAG}
+                          """
+                          timeout(60) {
+                              sh 'while ! nc -z localhost 8081; do sleep 1; done'
+                          }
+                          // Aquí irían los comandos de Karate y Playwright
+                          // dir('karate-tests') { sh 'mvn clean test' }
+                          // dir('playwright-tests') { sh 'npm ci && npx playwright test' }
+                      }
+                  }
+                  post {
+                      always {
+                          sh 'docker stop test-app && docker rm test-app || true'
+                          junit '**/build/test-results/**/*.xml'
+                          publishHTML([allowMissing: true, reportDir: 'playwright-tests/playwright-report', reportFiles: 'index.html', reportName: 'Playwright Report'])
+                      }
+                  }
+              }
+              */
 
         // ============================================
         // DESPLIEGUE EN EL DROPLET (sin cambiar el docker-compose.yml)
