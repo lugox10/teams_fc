@@ -1,12 +1,6 @@
 pipeline {
     agent any
 
-    environment {
-        DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
-        DOCKER_IMAGE = 'lugox10/teams-fc'
-        DOCKER_TAG = 'latest'
-    }
-
     stages {
         stage('Build JAR') {
             steps {
@@ -18,23 +12,6 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 sh 'docker build -t teams-fc-app:latest .'
-            }
-        }
-
-        stage('Push to Docker Hub') {
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: DOCKER_CREDENTIALS_ID,
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_PASS'
-                )]) {
-                    sh '''
-                        echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
-                        docker tag teams-fc-app:latest $DOCKER_IMAGE:$DOCKER_TAG
-                        docker push $DOCKER_IMAGE:$DOCKER_TAG
-                        docker logout
-                    '''
-                }
             }
         }
 
