@@ -64,7 +64,7 @@ pipeline {
                   post {
                       always {
                           sh 'docker stop test-app && docker rm test-app || true'
-                          junit '**/build/test-results/**/*.xml'
+                          junit 'build/test-results.xml'
                           publishHTML([allowMissing: true, reportDir: 'playwright-tests/playwright-report', reportFiles: 'index.html', reportName: 'Playwright Report'])
                       }
                   }
