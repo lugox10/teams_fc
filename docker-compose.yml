@@ -1,33 +1,52 @@
-#services:
-#  mariadb:
-#    image: mariadb:10.11
-#    container_name: teamsfc-db
-#    restart: always
-#    environment:
-#      MYSQL_DATABASE: teams_fc2
-#      MYSQL_ROOT_PASSWORD: root
-#    ports:
-#      - "3306:3306"
-#    volumes:
-#      - mariadb_data:/var/lib/mysql
-#  app:
-#    build: .
-#    container_name: teamsfc-app
-#    depends_on:
-#      - mariadb
-#    ports:
-#      - "8080:8080"
-#    environment:
-#      SPRING_PROFILES_ACTIVE: prod
-#      SPRING_DATASOURCE_URL: jdbc:mariadb://teamsfc-db:3306/teams_fc2
-#      SPRING_DATASOURCE_USERNAME: root
-#      SPRING_DATASOURCE_PASSWORD: root
-#      JWT_SECRET: teams_fc_super_secret_key_2026_prod_12345
-#    volumes:
-#      - uploads:/uploads
-#volumes:
-#  mariadb_data:
-#  uploads:
+services:
+  mariadb:
+    image: mariadb:10.11
+    container_name: teamsfc-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: teams_fc2
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
 
+  app:
+    build: .
+    container_name: teamsfc-app
+    depends_on:
+      - mariadb
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # Base de datos (sobrescribe application.properties)
+      SPRING_DATASOURCE_URL: jdbc:mariadb://teamsfc-db:3306/teams_fc2
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      # JWT
+      JWT_SECRET: ${JWT_SECRET}
+      # Email
+      SPRING_MAIL_USERNAME: ${GMAIL_USER}
+      SPRING_MAIL_PASSWORD: ${GMAIL_APP_PASSWORD}
+      # Stripe
+      STRIPE_API_KEY: ${STRIPE_API_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      # ePayco
+      EPAYCO_PUBLIC_KEY: ${EPAYCO_PUBLIC_KEY}
+      EPAYCO_PRIVATE_KEY: ${EPAYCO_PRIVATE_KEY}
+      EPAYCO_API_URL: ${EPAYCO_API_URL}
+      # URL base de la app
+      APP_BASE_URL: ${APP_BASE_URL}
+    volumes:
+      - uploads:/uploads
 
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - "8181:8080"
 
+volumes:
+  mariadb_data:
+  uploads:
