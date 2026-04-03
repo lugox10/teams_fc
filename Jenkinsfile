@@ -33,7 +33,6 @@ pipeline {
                     // Actualizar el código en el droplet y reconstruir
                     sh '''
                         cd /teams_fc
-                        git pull origin lugox10
                         docker-compose down app
                         docker-compose up -d --build app
                     '''
