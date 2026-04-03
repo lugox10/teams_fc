@@ -2,7 +2,6 @@ pipeline {
     agent any
 
     environment {
-        // Opcional: si quieres seguir subiendo a Docker Hub, mantén estas variables
         DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
         DOCKER_IMAGE = 'lugox10/teams-fc'
         DOCKER_TAG = "${env.BUILD_NUMBER}"
@@ -18,19 +17,16 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
+                // Construye la imagen usando el Dockerfile (ahora sin builder)
                 sh "docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} ."
                 sh "docker tag ${DOCKER_IMAGE}:${DOCKER_TAG} ${DOCKER_IMAGE}:latest"
             }
         }
 
-
-        // ============================================
-        // DESPLIEGUE EN EL DROPLET (sin cambiar el docker-compose.yml)
-        // ============================================
         stage('Deploy to Production') {
             steps {
                 script {
-                    // Actualizar el código en el droplet y reconstruir
+                    // Actualiza el servicio en el droplet usando docker-compose
                     sh '''
                         cd /teams_fc
                         docker-compose down app
