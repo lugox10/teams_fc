@@ -17,7 +17,6 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                // Construye la imagen usando el Dockerfile (ahora sin builder)
                 sh "docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} ."
                 sh "docker tag ${DOCKER_IMAGE}:${DOCKER_TAG} ${DOCKER_IMAGE}:latest"
             }
@@ -25,14 +24,11 @@ pipeline {
 
         stage('Deploy to Production') {
             steps {
-                script {
-                    // Actualiza el servicio en el droplet usando docker-compose
-                    sh '''
-                        cd /teams_fc
-                        docker-compose down app
-                        docker-compose up -d --build app
-                    '''
-                }
+                sh '''
+                    cd /teams_fc
+                    docker-compose down app
+                    docker-compose up -d app
+                '''
             }
         }
     }
