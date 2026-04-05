@@ -11,6 +11,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -23,18 +24,24 @@ public class ActiveLeagueService {
         Player player = getCurrentPlayer();
 
         if (player.getRole() == RoleType.ADMIN) {
-            // Admin: retorna su leagueId (puede ser null)
-            return player.getLeagueId();
+            Long leagueId = player.getLeagueId();
+            if (leagueId == null) {
+                throw new IllegalStateException("El administrador " + player.getUserName() + " no tiene liga asociada");
+            }
+            return leagueId;
         } else {
-            // Jugador normal: busca en user_leagues
             List<UserLeague> userLeagues = userLeagueRepository.findByPlayerId(player.getId());
             if (userLeagues.isEmpty()) {
-                return null; // El jugador no pertenece a ninguna liga
+                throw new IllegalStateException("El jugador " + player.getUserName() + " no pertenece a ninguna liga");
             }
-            // Asumimos una sola liga por jugador
+            if (userLeagues.size() > 1) {
+                throw new IllegalStateException("El jugador " + player.getUserName() + " pertenece a múltiples ligas: " +
+                        userLeagues.stream().map(ul -> ul.getLeague().getId()).collect(Collectors.toList()));
+            }
             return userLeagues.get(0).getLeague().getId();
         }
     }
+
 
     public Player getCurrentPlayer() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

@@ -58,4 +58,18 @@ public class Player {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "league_id", insertable = false, updatable = false)
     private League league;
+
+
+    // Setters personalizados que limpian espacios
+    public void setUserName(String userName) {
+        this.userName = (userName != null) ? userName.trim() : null;
+    }
+
+    public void setName(String name) {
+        this.name = (name != null) ? name.trim() : null;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = (lastName != null) ? lastName.trim() : null;
+    }
 }

@@ -50,4 +50,8 @@ public class League {
     public SubscriptionPlan getCurrentPlan() {
         return subscription != null ? subscription.getPlan() : SubscriptionPlan.FREE;
     }
+
+    public void setName(String name) {
+        this.name = (name != null) ? name.trim() : null;
+    }
 }

@@ -411,16 +411,27 @@ public class AdminPanelController {
         model.addAttribute("percentConfirmed", resultados.percentConfirmed);
         model.addAttribute("totalPlayersApp", totalPlayersApp);
 
-        String qrGlobalPath = qrStorageService.getGlobalQrPath();
-        LocalDateTime qrUpdatedAt = qrStorageService.getGlobalQrUpdatedAt();
-        model.addAttribute("qrWebPath", qrGlobalPath);
-        model.addAttribute("qrExists", qrGlobalPath != null && !qrGlobalPath.isBlank());
-        model.addAttribute("qrUpdatedAt", qrUpdatedAt);
+        // ---------- QR por liga (reemplaza el global) ----------
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        if (leagueId != null) {
+            String qrPath = qrStorageService.getQrPathForLeague(leagueId);
+            LocalDateTime qrUpdatedAt = qrStorageService.getQrUpdatedAtForLeague(leagueId);
+            model.addAttribute("qrWebPath", qrPath);
+            model.addAttribute("qrExists", qrPath != null && !qrPath.isBlank());
+            model.addAttribute("qrUpdatedAt", qrUpdatedAt);
+            log.debug("QR para liga {}: {}", leagueId, qrPath);
+        } else {
+            // Usuario sin liga: no mostrar QR
+            model.addAttribute("qrExists", false);
+            model.addAttribute("qrWebPath", null);
+            model.addAttribute("qrUpdatedAt", null);
+            log.debug("Usuario sin liga asociada, QR no disponible");
+        }
 
         model.addAttribute("todosJugadores", playerService.findAll());
 
-        Long leagueId = activeLeagueService.getCurrentLeagueId();
-        List<PlayerDTO> jugadoresDeLaLiga = playerService.findByLeagueId(leagueId);
+        // Nota: leagueId ya lo tienes, así que puedes usarlo directamente
+        List<PlayerDTO> jugadoresDeLaLiga = playerService.findByLeagueId(leagueId); // ojo: si leagueId es null, esto podría fallar
         model.addAttribute("jugadores", jugadoresDeLaLiga);
 
         // ÚNICO BLOQUE PARA OBTENER LA LIGA

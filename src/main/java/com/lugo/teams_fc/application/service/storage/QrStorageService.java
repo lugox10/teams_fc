@@ -16,11 +16,7 @@ import java.util.UUID;
 public class QrStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(QrStorageService.class);
-
-    /** Subdirectorio relativo a uploads/ */
-    private static final String QR_SUB_DIR = "qr/global";
-
-    /** Prefijo WEB que Spring sirve */
+    private static final String QR_BASE_DIR = "qr";
     private static final String WEB_PREFIX = "/uploads/";
 
     private final FileStorageService fileStorageService;
@@ -30,83 +26,57 @@ public class QrStorageService {
     }
 
     /**
-     * Sube / reemplaza el QR GLOBAL
+     * Sube o actualiza el QR de una liga específica.
+     * @param leagueId ID de la liga (no nulo)
+     * @param file Archivo QR
+     * @return Ruta web del QR guardado
      */
-    public String uploadGlobalQr(MultipartFile file) throws IOException {
+    public String uploadQrForLeague(Long leagueId, MultipartFile file) throws IOException {
+        if (leagueId == null) {
+            throw new IllegalArgumentException("El ID de la liga no puede ser nulo");
+        }
+        deleteExistingQrForLeague(leagueId);
 
-        deleteExistingGlobalQr();
-
-        String filename = "qr_global_" + System.currentTimeMillis()
+        String subDir = QR_BASE_DIR + "/liga_" + leagueId;
+        String filename = "qr_liga_" + leagueId + "_" + System.currentTimeMillis()
                 + "_" + UUID.randomUUID().toString().substring(0, 8);
 
-        // guarda en filesystem → devuelve path RELATIVO
-        String relativePath = fileStorageService.guardarArchivo(
-                file,
-                QR_SUB_DIR,
-                filename
-        );
-
+        String relativePath = fileStorageService.guardarArchivo(file, subDir, filename);
         String webPath = WEB_PREFIX + relativePath.replace("\\", "/");
 
-        log.info("✅ QR GLOBAL actualizado → {}", webPath);
+        log.info("✅ QR actualizado para liga {} → {}", leagueId, webPath);
         return webPath;
     }
 
     /**
-     * Obtiene el QR GLOBAL actual (ruta WEB)
+     * Obtiene la ruta web del QR de una liga específica.
+     * @param leagueId ID de la liga
+     * @return Ruta web o null si no existe
      */
-    public String getGlobalQrPath() {
-        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_SUB_DIR);
-
+    public String getQrPathForLeague(Long leagueId) {
+        if (leagueId == null) return null;
+        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_BASE_DIR, "liga_" + leagueId);
         if (!Files.exists(dir)) return null;
 
         try {
             return Files.list(dir)
                     .filter(Files::isRegularFile)
                     .max(Comparator.comparingLong(this::lastModified))
-                    .map(p -> WEB_PREFIX + QR_SUB_DIR + "/" + p.getFileName())
+                    .map(p -> WEB_PREFIX + QR_BASE_DIR + "/liga_" + leagueId + "/" + p.getFileName())
                     .map(path -> path.replace("\\", "/"))
                     .orElse(null);
-
         } catch (IOException e) {
-            log.error("❌ Error leyendo QR GLOBAL", e);
+            log.error("❌ Error leyendo QR para liga {}", leagueId, e);
             return null;
         }
     }
 
     /**
-     * Borra QR GLOBAL anterior
+     * Obtiene la fecha de la última actualización del QR de una liga.
      */
-    private void deleteExistingGlobalQr() {
-        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_SUB_DIR);
-
-        if (!Files.exists(dir)) return;
-
-        try {
-            Files.list(dir)
-                    .filter(Files::isRegularFile)
-                    .forEach(file -> {
-                        String relative = QR_SUB_DIR + "/" + file.getFileName();
-                        fileStorageService.borrarArchivo(relative);
-                        log.info("🗑️ QR GLOBAL anterior borrado: {}", file.getFileName());
-                    });
-
-        } catch (IOException e) {
-            log.warn("⚠️ No se pudo limpiar QR GLOBAL anterior", e);
-        }
-    }
-
-    private long lastModified(Path p) {
-        try {
-            return Files.getLastModifiedTime(p).toMillis();
-        } catch (IOException e) {
-            return 0;
-        }
-    }
-
-    public LocalDateTime getGlobalQrUpdatedAt() {
-        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_SUB_DIR);
-
+    public LocalDateTime getQrUpdatedAtForLeague(Long leagueId) {
+        if (leagueId == null) return null;
+        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_BASE_DIR, "liga_" + leagueId);
         if (!Files.exists(dir)) return null;
 
         try {
@@ -124,11 +94,37 @@ public class QrStorageService {
                         }
                     })
                     .orElse(null);
-
         } catch (IOException e) {
-            log.error("❌ Error leyendo QR GLOBAL", e);
+            log.error("❌ Error leyendo fecha QR para liga {}", leagueId, e);
             return null;
         }
     }
 
+    /**
+     * Elimina el QR anterior de una liga específica.
+     */
+    private void deleteExistingQrForLeague(Long leagueId) {
+        Path dir = Paths.get(fileStorageService.getBaseDir(), QR_BASE_DIR, "liga_" + leagueId);
+        if (!Files.exists(dir)) return;
+
+        try {
+            Files.list(dir)
+                    .filter(Files::isRegularFile)
+                    .forEach(file -> {
+                        String relative = QR_BASE_DIR + "/liga_" + leagueId + "/" + file.getFileName();
+                        fileStorageService.borrarArchivo(relative);
+                        log.info("🗑️ QR anterior borrado para liga {}: {}", leagueId, file.getFileName());
+                    });
+        } catch (IOException e) {
+            log.warn("⚠️ No se pudo limpiar QR anterior para liga {}", leagueId, e);
+        }
+    }
+
+    private long lastModified(Path p) {
+        try {
+            return Files.getLastModifiedTime(p).toMillis();
+        } catch (IOException e) {
+            return 0;
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
+import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.storage.QrStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,16 +18,24 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminQrController {
 
     private final QrStorageService qrStorageService;
+    private final ActiveLeagueService activeLeagueService; // 🔥 inyectar
 
     /**
-     * SUBE / REEMPLAZA el QR GLOBAL y vuelve al panel admin
+     * SUBE / REEMPLAZA el QR de la liga del administrador actual
      */
     @PostMapping("/upload-qr")
-    public String uploadGlobalQr(
+    public String uploadQr(
             @RequestParam("file") MultipartFile file,
             RedirectAttributes ra
     ) {
         try {
+            // Obtener la liga actual del administrador autenticado
+            Long leagueId = activeLeagueService.getCurrentLeagueId();
+            if (leagueId == null) {
+                ra.addFlashAttribute("error", "⚠️ No tienes una liga asociada. Contacta con soporte.");
+                return "redirect:/web/adminHome/admin/panel";
+            }
+
             if (file.isEmpty()) {
                 ra.addFlashAttribute("error", "⚠️ Debes seleccionar una imagen");
                 return "redirect:/web/adminHome/admin/panel";
@@ -37,9 +46,10 @@ public class AdminQrController {
                 return "redirect:/web/adminHome/admin/panel";
             }
 
-            qrStorageService.uploadGlobalQr(file);
+            // Subir QR específico de la liga
+            qrStorageService.uploadQrForLeague(leagueId, file);
 
-            ra.addFlashAttribute("success", "✅ QR de pago actualizado correctamente");
+            ra.addFlashAttribute("success", "✅ QR de pago actualizado correctamente para tu liga");
 
         } catch (Exception e) {
             ra.addFlashAttribute("error", "❌ Error al subir QR: " + e.getMessage());

@@ -464,19 +464,23 @@ public class LeagueServiceImpl implements LeagueService {
     public String crearNuevoAdministrador(CrearAdminRequest request, Long leagueId) {
         log.info("Iniciando creación de nuevo administrador para liga ID: {}", leagueId);
 
-        // Validar username único
+        // 1. Validar que la liga exista
+        League league = leagueRepository.findById(leagueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada"));
+
+        // 2. Validar username único
         if (playerRepository.findByUserName(request.getUserName()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "El nombre de usuario '" + request.getUserName() + "' ya está registrado.");
         }
 
-        // Validar email único
+        // 3. Validar email único
         if (playerRepository.findByPersonalDataEmail(request.getEmail()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "El correo electrónico '" + request.getEmail() + "' ya está registrado por otro usuario.");
         }
 
-        // Crear nuevo jugador
+        // 4. Crear nuevo jugador
         Player player = new Player();
         player.setUserName(request.getUserName());
         player.setName(request.getName());
@@ -512,30 +516,43 @@ public class LeagueServiceImpl implements LeagueService {
             }
         }
 
-        // Crear relación UserLeague con rol ADMIN
-        UserLeague userLeague = new UserLeague();
-        userLeague.setId(new UserLeagueId(player.getId(), leagueId));
-        userLeague.setPlayer(player);
-        userLeague.setLeague(leagueRepository.findById(leagueId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liga no encontrada")));
-        userLeague.setRole("ADMIN");
-        userLeague.setJoinedAt(LocalDateTime.now());
+        // 5. VALIDACIÓN ADICIONAL: asegurar que este jugador no pertenezca ya a otra liga
+        // (Útil si por error el player ya existía o se reutiliza el método en el futuro)
+        if (userLeagueRepository.existsByPlayerId(player.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El jugador ya pertenece a una liga. No puede ser administrador de otra.");
+        }
+
+        // 6. Crear relación UserLeague con rol ADMIN
+        UserLeague userLeague = UserLeague.builder()
+                .id(new UserLeagueId(player.getId(), leagueId))
+                .player(player)
+                .league(league)
+                .role("ADMIN")
+                .joinedAt(LocalDateTime.now())
+                .build();
 
         try {
             userLeagueRepository.save(userLeague);
             log.info("UserLeague guardado: playerId={}, leagueId={}, role=ADMIN", player.getId(), leagueId);
+        } catch (DataIntegrityViolationException e) {
+            // Captura la violación de la restricción única (player_id único)
+            log.error("Error de integridad al guardar UserLeague: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El jugador ya está asociado a otra liga. No se puede asignar a esta.");
         } catch (Exception e) {
-            log.error("Error al guardar UserLeague: {}", e.getMessage());
+            log.error("Error inesperado al guardar UserLeague: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "Error al asignar rol de administrador.");
         }
 
-        // Enviar email con credenciales (usando la interfaz, no la implementación concreta)
+        // 7. Enviar email con credenciales
         try {
             emailService.enviarCredenciales(request.getEmail(), request.getUserName(), passwordGenerada);
             log.info("Email enviado exitosamente a: {}", request.getEmail());
         } catch (Exception e) {
             log.error("No se pudo enviar el email a {}: {}", request.getEmail(), e.getMessage());
+            // No lanzamos excepción aquí para no interrumpir el flujo; el administrador ya está creado.
         }
 
         log.info("Proceso completado exitosamente. Nuevo administrador: {}", request.getUserName());

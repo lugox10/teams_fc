@@ -6,7 +6,8 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user_leagues")
+@Table(name = "user_leagues",
+        uniqueConstraints = @UniqueConstraint(columnNames = "player_id"))
 @Getter
 @Setter
 @NoArgsConstructor

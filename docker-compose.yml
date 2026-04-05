@@ -12,9 +12,7 @@ services:
       - mariadb_data:/var/lib/mysql
 
   app:
-    # Usar la imagen construida por Jenkins en lugar de reconstruir desde Dockerfile
-    image: lugox10/teams-fc:latest   # ← CAMBIO CLAVE
-    # build: .                         ← Comentado para evitar reconstrucción
+    image: lugox10/teams-fc:latest
     container_name: teamsfc-app
     depends_on:
       - mariadb
@@ -26,17 +24,30 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-      SPRING_MAIL_USERNAME: ${GMAIL_USER}
-      SPRING_MAIL_PASSWORD: ${GMAIL_APP_PASSWORD}
+      # Email (Brevo)
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      # Propiedades TLS adicionales (clave para resolver el error)
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: true
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: true
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: true
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_TRUST: ${SPRING_MAIL_HOST}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT: 5000
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT: 5000
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT: 5000
+      # URL base
+      APP_BASE_URL: ${APP_BASE_URL}
+      # Stripe / ePayco
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       EPAYCO_PUBLIC_KEY: ${EPAYCO_PUBLIC_KEY}
       EPAYCO_PRIVATE_KEY: ${EPAYCO_PRIVATE_KEY}
       EPAYCO_API_URL: ${EPAYCO_API_URL}
-      APP_BASE_URL: ${APP_BASE_URL}
     volumes:
       - uploads:/uploads
-    restart: unless-stopped   # recomendable
+    restart: unless-stopped
 
   adminer:
     image: adminer
@@ -46,6 +57,6 @@ services:
 
 volumes:
   mariadb_data:
-    name: teamsfc_mariadb_data   # nombre explícito para persistencia
+    name: teamsfc_mariadb_data
   uploads:
-    name: teamsfc_uploads         # explícito
+    name: teamsfc_uploads

@@ -120,10 +120,10 @@
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="matchFormat" class="form-label">Formato del partido *</label>
-                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select" required
+                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select"
                                     data-bs-toggle="tooltip"
                                     data-bs-placement="top"
-                                    title="Define cuántos jugadores formarán cada equipo (ej. F5V5 = 5 vs 5). El límite de confirmaciones se ajusta automáticamente.">
+                                    title="Define cuántos jugadores formarán cada equipo (ej. 5 vs 5). El límite de confirmaciones se ajusta automáticamente.">
                                 <option value="" disabled selected>-- Selecciona formato --</option>
                                 <option th:each="format : ${T(com.lugo.teams_fc.domain.model.MatchFormat).values()}"
                                         th:value="${format.name()}"

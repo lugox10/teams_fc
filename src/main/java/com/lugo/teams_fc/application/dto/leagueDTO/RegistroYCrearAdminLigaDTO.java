@@ -1,54 +1,87 @@
 package com.lugo.teams_fc.application.dto.leagueDTO;
 
-import jakarta.persistence.Column;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.time.LocalDateTime;
 
 @Data
 public class RegistroYCrearAdminLigaDTO {
+
     @NotBlank(message = "El nombre de usuario es obligatorio")
-    @Size(min = 3, max = 20)
-    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "Formato de username inválido")
+    @Size(min = 3, max = 20, message = "El nombre de usuario debe tener entre 3 y 20 caracteres")
+    @Pattern(regexp = "^[a-zA-Z0-9._-]+$",
+            message = "El nombre de usuario solo puede contener letras, números, puntos, guiones o guion bajo")
     private String userName;
 
     @NotBlank(message = "El nombre es obligatorio")
-    @Size(min = 3, max = 15)
-    @Pattern(regexp = "^[\\p{L}]+$", message = "El nombre solo puede contener letras")
+    @Size(min = 3, max = 15, message = "El nombre debe tener entre 3 y 15 caracteres")
+    @Pattern(regexp = "^[\\p{L}]+$",
+            message = "El nombre solo puede contener letras (sin espacios ni números)")
     private String name;
 
     @NotBlank(message = "El apellido es obligatorio")
-    @Size(min = 3, max = 15)
-    @Pattern(regexp = "^[\\p{L}]+$", message = "El apellido solo puede contener letras")
+    @Size(min = 3, max = 15, message = "El apellido debe tener entre 3 y 15 caracteres")
+    @Pattern(regexp = "^[\\p{L}]+$",
+            message = "El apellido solo puede contener letras (sin espacios ni números)")
     private String lastName;
 
-    @NotBlank(message = "El email es obligatorio")
-    @Email(message = "Formato de email inválido")
+    @NotBlank(message = "El correo electrónico es obligatorio")
+    @Email(message = "Debe ser un correo electrónico válido (ejemplo: nombre@dominio.com)")
     private String email;
 
     @NotBlank(message = "La contraseña es obligatoria")
     @Size(min = 4, message = "La contraseña debe tener al menos 4 caracteres")
     private String password;
 
-    @Pattern(regexp = "^\\d{7,15}$", message = "El teléfono debe contener solo dígitos (7-15)")
+    @Pattern(regexp = "^\\d{7,15}$",
+            message = "El teléfono debe contener solo dígitos (entre 7 y 15 números)")
     private String telefono;
 
-    @AssertTrue(message = "Debes aceptar los términos y condiciones")
+    @AssertTrue(message = "Debes aceptar los términos y condiciones para continuar")
     private boolean termsAccepted;
 
     private LocalDateTime termsAcceptedAt;
 
     // Datos de la liga
     @NotBlank(message = "El nombre de la liga es obligatorio")
-    @Size(min = 3, max = 50)
-    @Pattern(regexp = "^[\\p{L}0-9 .-]{3,50}$", message = "El nombre de la liga puede contener letras," +
-            " números, espacios, puntos y guiones")
+    @Size(min = 3, max = 50, message = "El nombre de la liga debe tener entre 3 y 50 caracteres")
+    @Pattern(regexp = "^[\\p{L}0-9 .-]{3,50}$",
+            message = "El nombre de la liga solo puede contener letras, números, espacios, puntos o guiones")
     private String nombreLiga;
 
     private MultipartFile logoLiga;
 
-    @Min(1) @Max(1000)
+    @Min(1)
+    @Max(1000)
     private Integer maxPlayers = 40;
+
+    // ========== SETTERS PERSONALIZADOS que eliminan espacios al inicio/final ==========
+    public void setUserName(String userName) {
+        this.userName = (userName != null) ? userName.trim() : null;
+    }
+
+    public void setName(String name) {
+        this.name = (name != null) ? name.trim() : null;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = (lastName != null) ? lastName.trim() : null;
+    }
+
+    public void setEmail(String email) {
+        this.email = (email != null) ? email.trim() : null;
+    }
+
+    public void setPassword(String password) {
+        this.password = (password != null) ? password.trim() : null;
+    }
+
+    public void setTelefono(String telefono) {
+        this.telefono = (telefono != null) ? telefono.trim() : null;
+    }
+
+    public void setNombreLiga(String nombreLiga) {
+        this.nombreLiga = (nombreLiga != null) ? nombreLiga.trim() : null;
+    }
 }
