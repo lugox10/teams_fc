@@ -1,20 +1,23 @@
 FROM eclipse-temurin:17-jdk-alpine
 
-# Crear usuario no root (seguridad)
+# Crear grupo y usuario no root
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 WORKDIR /app
 
-# Copiar el JAR que ya construyó Jenkins (asume que está en build/libs/*.jar)
+# Copiar el JAR que ya construyó Jenkins
 COPY build/libs/*.jar app.jar
 
-# Crear directorio para uploads y asignar propietario
-RUN mkdir /uploads && chown appuser:appgroup /uploads
+# Crear directorio /uploads (en la imagen, pero será sobreescrito por volumen)
+RUN mkdir -p /uploads && chown appuser:appgroup /uploads
+
+# Copiar script de entrada y dar permisos
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
 EXPOSE 8080
 
-USER appuser
+# Usar root para el entrypoint (necesario para poder hacer chown del volumen)
+USER root
 
-ENV SPRING_PROFILES_ACTIVE=prod
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["/entrypoint.sh"]
