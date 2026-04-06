@@ -1,3 +1,4 @@
+//nuevo jenkinsfile con docker hub
 pipeline {
     agent any
 
