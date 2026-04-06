@@ -22,11 +22,24 @@ pipeline {
             }
         }
 
+        // 🆕 Nueva etapa: Subir la imagen a Docker Hub
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker-hub-credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh 'echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin'
+                    sh "docker push ${DOCKER_IMAGE}:${DOCKER_TAG}"
+                    sh "docker push ${DOCKER_IMAGE}:latest"
+                }
+            }
+        }
+
+        // Modificar etapa de despliegue: usar docker pull y ruta corregida
         stage('Deploy to Production') {
             steps {
                 sh '''
-                    cd /teams_fc
+                    cd /opt/teams_fc
                     docker-compose down app
+                    docker pull lugox10/teams-fc:latest
                     docker-compose up -d app
                 '''
             }
