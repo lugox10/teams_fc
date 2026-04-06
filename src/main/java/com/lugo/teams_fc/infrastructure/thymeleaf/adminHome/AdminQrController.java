@@ -20,6 +20,7 @@ public class AdminQrController {
     private final QrStorageService qrStorageService;
     private final ActiveLeagueService activeLeagueService; // 🔥 inyectar
 
+
     /**
      * SUBE / REEMPLAZA el QR de la liga del administrador actual
      */

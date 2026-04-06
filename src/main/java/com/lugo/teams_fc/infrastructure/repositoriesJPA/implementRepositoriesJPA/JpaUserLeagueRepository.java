@@ -85,4 +85,9 @@ public class JpaUserLeagueRepository implements UserLeagueRepository {
     public boolean existsAdminByEmailAndLeagueId(Long leagueId, String email) {
         return springDataRepo.existsAdminByEmailAndLeagueId(leagueId, email);
     }
+
+    @Override
+    public boolean existsByPlayerId(Long id) {
+        return springDataRepo.existsByPlayerId(id);
+    }
 }

@@ -43,5 +43,5 @@ public interface DataUserLeagueRepository extends JpaRepository<UserLeague, User
     boolean existsAdminByEmailAndLeagueId(@Param("leagueId") Long leagueId, @Param("email") String email);
 
 
-
+    boolean existsByPlayerId(Long id);
 }
