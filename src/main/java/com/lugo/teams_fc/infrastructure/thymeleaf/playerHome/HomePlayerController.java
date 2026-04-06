@@ -6,6 +6,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import com.lugo.teams_fc.application.service.ParticipationService;
     import com.lugo.teams_fc.application.service.PlayerService;
     import com.lugo.teams_fc.application.service.PlayerStatsService;
+    import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
     import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
     import com.lugo.teams_fc.application.service.storage.PaymentService;
     import com.lugo.teams_fc.application.service.storage.QrStorageService;
@@ -44,6 +45,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
         private final ParticipationService participationService;
         private final PaymentService paymentService; // <- nueva dependencia
         private final QrStorageService qrStorageService;
+    private final ActiveLeagueService activeLeagueService;
 
 
         public HomePlayerController(PlayerServiceImpl playerServiceImpl,
@@ -51,7 +53,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                                     PlayerStatsService statsService,
                                     MatchService matchService,
                                     ParticipationService participationService,
-                                    PaymentService paymentService, QrStorageService qrStorageService) { // inyectar
+                                    PaymentService paymentService, QrStorageService qrStorageService, ActiveLeagueService activeLeagueService) { // inyectar
             this.playerServiceImpl = playerServiceImpl;
             this.playerService = playerService;
             this.statsService = statsService;
@@ -59,6 +61,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             this.participationService = participationService;
             this.paymentService = paymentService;
             this.qrStorageService = qrStorageService;
+            this.activeLeagueService = activeLeagueService;
         }
 
 
@@ -191,25 +194,23 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             }
 
 // --- QR global (normalizar ruta para Thymeleaf)
-            String qrGlobalPath = null;
+            // --- QR de la liga (específico, no global)
+            String qrPath = null;
             LocalDateTime qrUpdatedAt = null;
             try {
-                qrGlobalPath = qrStorageService.getGlobalQrPath();
-                qrUpdatedAt = qrStorageService.getGlobalQrUpdatedAt();
-            } catch (Exception ex) {
-                logger.debug("No se pudo obtener QR global: {}", ex.getMessage());
-            }
-
-// Normalizar para que Thymeleaf @{...} funcione (leading slash si es relativo)
-            if (qrGlobalPath != null && !qrGlobalPath.isBlank()) {
-                if (!qrGlobalPath.startsWith("http") && !qrGlobalPath.startsWith("/")) {
-                    qrGlobalPath = "/uploads/" + qrGlobalPath;
+                Long leagueId = activeLeagueService.getCurrentLeagueId();
+                if (leagueId != null) {
+                    qrPath = qrStorageService.getQrPathForLeague(leagueId);
+                    qrUpdatedAt = qrStorageService.getQrUpdatedAtForLeague(leagueId);
                 }
-            } else {
-                qrGlobalPath = null;
+            } catch (Exception ex) {
+                logger.debug("No se pudo obtener QR de la liga: {}", ex.getMessage());
             }
-
-            model.addAttribute("qrWebPath", qrGlobalPath);
+// Normalizar para Thymeleaf
+            if (qrPath != null && !qrPath.startsWith("http") && !qrPath.startsWith("/")) {
+                qrPath = "/uploads/" + qrPath;
+            }
+            model.addAttribute("qrWebPath", qrPath);
             model.addAttribute("qrUpdatedAt", qrUpdatedAt);
 
             boolean yaConfirmado =
@@ -371,16 +372,20 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             // No se agrega estadoPago aquí porque solo aplica para admin/estadísticas avanzadas
 
             // Al final del método, antes del return
-            String qrGlobalPath = null;
+            // QR de la liga
+            String qrPath = null;
             try {
-                qrGlobalPath = qrStorageService.getGlobalQrPath();
-                if (qrGlobalPath != null && !qrGlobalPath.startsWith("/") && !qrGlobalPath.startsWith("http")) {
-                    qrGlobalPath = "/uploads/" + qrGlobalPath;
+                Long leagueId = activeLeagueService.getCurrentLeagueId();
+                if (leagueId != null) {
+                    qrPath = qrStorageService.getQrPathForLeague(leagueId);
+                    if (qrPath != null && !qrPath.startsWith("http") && !qrPath.startsWith("/")) {
+                        qrPath = "/uploads/" + qrPath;
+                    }
                 }
             } catch (Exception e) {
-                qrGlobalPath = null;
+                qrPath = null;
             }
-            model.addAttribute("qrWebPath", qrGlobalPath);
+            model.addAttribute("qrWebPath", qrPath);
             return "player/player-stats";
         }
 
