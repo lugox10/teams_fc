@@ -63,6 +63,9 @@ dependencies {
 
     // Tests
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+
+    implementation 'net.coobird:thumbnailator:0.4.19'
+
 }
 
 tasks.named('test') {

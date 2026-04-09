@@ -1,3 +1,5 @@
+version: '3.9'
+
 services:
   mariadb:
     image: mariadb:10.11
@@ -6,21 +8,23 @@ services:
     environment:
       MYSQL_DATABASE: teams_fc2
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-    ports:
-      - "3306:3306"
+    # No exponemos el puerto 3306 al exterior (solo interno)
+    # ports:
+    #   - "3306:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
+    networks:
+      - teamsfc_network
 
   app:
     image: lugox10/teams-fc:latest
     container_name: teamsfc-app
     depends_on:
       - mariadb
-    ports:
-      - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      SPRING_DATASOURCE_URL: jdbc:mariadb://teamsfc-db:3306/teams_fc2
+      # Conexión a la BD usando el nombre del servicio "mariadb"
+      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/teams_fc2
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
@@ -29,11 +33,10 @@ services:
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
-
-      # Propiedades TLS adicionales (clave para resolver el error)
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: true
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: true
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: true
+      # Propiedades TLS (valores booleanos como strings)
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_TRUST: ${SPRING_MAIL_HOST}
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT: 5000
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT: 5000
@@ -50,15 +53,23 @@ services:
     volumes:
       - uploads:/uploads
     restart: unless-stopped
+    networks:
+      - teamsfc_network
 
   adminer:
     image: adminer
     restart: always
     ports:
       - "8181:8080"
+    networks:
+      - teamsfc_network
 
 volumes:
   mariadb_data:
     name: teamsfc_mariadb_data
   uploads:
     name: teamsfc_uploads
+
+networks:
+  teamsfc_network:
+    driver: bridge

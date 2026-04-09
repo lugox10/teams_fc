@@ -12,7 +12,10 @@
 
         <!-- ========== ENCABEZADO DEL PARTIDO ========== -->
         <div class="text-center mb-5">
-            <h2 class="fw-bold text-primary-black mb-4" th:text="'⚽ ' + ${detalle.jornada}">Jornada</h2>
+            <h2 class="fw-bold text-warning mb-4"
+                th:text="'⚽ ' + ${detalle.jornada}">
+                Jornada</h2>
+
 
             <div class="position-relative text-white">
                 <!-- Foto de la cancha (con fallback) -->
@@ -76,7 +79,7 @@
                 <div class="table-responsive">
                     <table class="table table-sm table-striped text-center">
                         <thead>
-                        全
+
                         <th>Posición</th>
                         <th>Ocupados</th>
                         </thead>
@@ -87,7 +90,7 @@
                         </tr>
                         </tbody>
                         <tfoot>
-                        全
+
                         <th>Total</th>
                         <th th:text="${totalOcupados}">3</th>
                         </tfoot>

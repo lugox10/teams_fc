@@ -69,8 +69,11 @@
 
                         <img th:if="${matchItem.fotoUrl != null}"
                              th:src="@{${matchItem.fotoUrl}}"
+                             loading="lazy"
+                             decoding="async"
                              class="d-block w-100"
-                             style="height: 500px; object-fit: cover; filter: brightness(60%);"
+                             sizes="(max-width: 768px) 100vw, 1920px"
+                             style="height: 500px; object-fit: cover; filter: brightness(90%);"
                              alt="Foto de la cancha">
 
                         <img th:if="${matchItem.fotoUrl == null}"
@@ -126,7 +129,7 @@
                                 <a th:href="@{${reservsBaseUrl} + '/venues?fecha=' + ${#temporals.format(matchItem.fecha, 'yyyy-MM-dd')} + '&hora=' + ${#temporals.format(matchItem.horaInicio, 'HH:mm')} + '&duracion=' + ${matchItem.duracion} + '&equipoA=' + ${matchItem.equipoA.nombre} + '&equipoB=' + ${matchItem.equipoB.nombre} + '&jugadores=' + ${matchItem.jugadoresConfirmados}}"
                                    class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto"
                                    target="_blank">
-                                    <i class="bi bi-calendar-plus me-1"></i> Reservar cancha
+                                    <i class="bi bi-calendar-plus me-1"></i> Proximamente ⚠️ Reservar cancha
                                 </a>
 
                                 <form th:if="${matchItem.estado != null and matchItem.estado.name() == 'PENDIENTE'}"
@@ -884,7 +887,7 @@
                             <span class="badge bg-primary me-2">👤</span>
                             <h5 class="mb-0" id="pp-username">--</h5>
                         </div>
-                        <p class="text-muted small mb-0">
+                        <p class="text-warning small mb-0">
                             <i class="bi bi-calendar me-1"></i>
                             Subido el <span id="pp-date">--</span>
                         </p>

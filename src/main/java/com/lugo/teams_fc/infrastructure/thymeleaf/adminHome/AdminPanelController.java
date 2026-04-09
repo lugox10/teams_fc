@@ -16,6 +16,7 @@ import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.PaymentProofJpaRepository;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import jakarta.validation.Valid;
+import net.coobird.thumbnailator.Thumbnails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -34,7 +36,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -1139,5 +1147,55 @@ public class AdminPanelController {
         return "redirect:/web/adminHome/admin/panel";
     }
 
+    @GetMapping("/reprocesar-imagenes-canchas")
+    @PreAuthorize("hasRole('ADMIN')")  // solo administradores
+    @ResponseBody
+    public String reprocesarImagenesCanchas() {
+        List<Match> todosLosPartidos = matchService.listarTodosLosEncuentros();
+        int procesados = 0;
+        int errores = 0;
+
+        for (Match partido : todosLosPartidos) {
+            String fotoUrl = partido.getFotoCancha();
+            if (fotoUrl == null || fotoUrl.isBlank()) continue;
+
+            try {
+                Path rutaVieja = fileStorageService.getRutaCompleta(fotoUrl);
+                if (rutaVieja == null || !Files.exists(rutaVieja)) {
+                    log.warn("No existe archivo para partido {}: {}", partido.getId(), fotoUrl);
+                    continue;
+                }
+
+                // Leer y optimizar (sobrescribir el mismo archivo, sin cambiar extensión)
+                try (InputStream in = Files.newInputStream(rutaVieja)) {
+                    BufferedImage img = ImageIO.read(in);
+                    if (img == null) throw new IOException("No se pudo leer la imagen");
+
+                    // Determinar formato original por extensión (para mantener la misma)
+                    String fileName = rutaVieja.getFileName().toString();
+                    String ext = "";
+                    int dotIndex = fileName.lastIndexOf('.');
+                    if (dotIndex > 0) ext = fileName.substring(dotIndex + 1).toLowerCase();
+                    if (!ext.matches("jpg|jpeg|png|webp")) ext = "jpg";
+                    if ("jpeg".equals(ext)) ext = "jpg";
+
+                    Thumbnails.of(img)
+                            .width(Math.min(img.getWidth(), 1920))
+                            .keepAspectRatio(true)
+                            .outputFormat(ext)
+                            .outputQuality(0.85)
+                            .toFile(rutaVieja.toFile());
+
+                    log.info("Reprocesado partido {}: {} (formato {})", partido.getId(), rutaVieja, ext);
+                    procesados++;
+                }
+            } catch (Exception e) {
+                errores++;
+                log.error("Error reprocesando partido {}: {}", partido.getId(), e.getMessage());
+            }
+        }
+
+        return String.format("Reprocesamiento completado: %d imágenes optimizadas, %d errores", procesados, errores);
+    }
 
 }

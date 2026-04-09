@@ -19,61 +19,89 @@
                 <div th:if="${errorArchivo}" class="alert alert-warning" th:text="${errorArchivo}"></div>
                 <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
 
+                <!-- Formulario SIN novalidate, con validación HTML5 activa -->
                 <form th:action="@{/web/adminHome/admin/crear-encuentro}"
                       method="post"
                       th:object="${matchDTO}"
                       enctype="multipart/form-data"
-                      class="needs-validation"
-                      novalidate>
+                      class="needs-validation">
 
                     <!-- Jornada / Fecha / Hora -->
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <label for="jornada" class="form-label">Jornada *</label>
-                            <input type="text" id="jornada" th:field="*{jornada}" class="form-control" required>
+                            <input type="text" id="jornada" th:field="*{jornada}"
+                                   class="form-control" required
+                                   th:classappend="${#fields.hasErrors('jornada')} ? 'is-invalid' : ''"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Identificador de la jornada (ej. 'Jornada 1')">
                             <div class="invalid-feedback" th:errors="*{jornada}"></div>
                         </div>
 
                         <div class="col-md-4">
                             <label for="fecha" class="form-label">Fecha *</label>
-                            <input type="date" id="fecha" th:field="*{fecha}" class="form-control" required>
+                            <input type="date" id="fecha" th:field="*{fecha}"
+                                   class="form-control" required
+                                   th:classappend="${#fields.hasErrors('fecha')} ? 'is-invalid' : ''"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Selecciona la fecha del partido">
                             <div class="invalid-feedback" th:errors="*{fecha}"></div>
                         </div>
 
                         <div class="col-md-4">
                             <label for="horaInicio" class="form-label">Hora de inicio *</label>
-                            <input type="time" id="horaInicio" th:field="*{horaInicio}" class="form-control" required>
+                            <input type="time" id="horaInicio" th:field="*{horaInicio}"
+                                   class="form-control" required
+                                   th:classappend="${#fields.hasErrors('horaInicio')} ? 'is-invalid' : ''"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Hora de inicio del partido">
                             <div class="invalid-feedback" th:errors="*{horaInicio}"></div>
                         </div>
                     </div>
 
-                    <!-- Ubicación / Tipo / Duración -->
+                    <!-- Ubicación / Tipo de cancha / Duración -->
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <label for="ubicacion" class="form-label">Ubicación *</label>
-                            <input type="text" id="ubicacion" th:field="*{ubicacion}" class="form-control" required>
+                            <input type="text" id="ubicacion" th:field="*{ubicacion}"
+                                   class="form-control" required
+                                   th:classappend="${#fields.hasErrors('ubicacion')} ? 'is-invalid' : ''"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Dirección o lugar donde se juega">
                             <div class="invalid-feedback" th:errors="*{ubicacion}"></div>
                         </div>
 
                         <div class="col-md-4">
                             <label for="tipoDeCancha" class="form-label">Tipo de cancha *</label>
-                            <input type="text" id="tipoDeCancha" th:field="*{tipoDeCancha}" class="form-control" required>
+                            <input type="text" id="tipoDeCancha" th:field="*{tipoDeCancha}"
+                                   class="form-control" required
+                                   th:classappend="${#fields.hasErrors('tipoDeCancha')} ? 'is-invalid' : ''"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Ej. 'Sintética', 'Césped', 'Fútbol 5'">
                             <div class="invalid-feedback" th:errors="*{tipoDeCancha}"></div>
                         </div>
 
                         <div class="col-md-4">
                             <label for="duracion" class="form-label">Duración (min) *</label>
-                            <input type="number" id="duracion" th:field="*{duracion}" class="form-control" required min="30">
+                            <input type="number" id="duracion" th:field="*{duracion}"
+                                   class="form-control" required min="30" step="1"
+                                   th:classappend="${#fields.hasErrors('duracion')} ? 'is-invalid' : ''"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="Mínimo 30 minutos">
                             <div class="invalid-feedback" th:errors="*{duracion}"></div>
                         </div>
                     </div>
 
-                    <!-- Foto opcional -->
+                    <!-- Foto de la cancha (opcional) -->
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="fotoCancha" class="form-label">📸 Foto de la cancha (opcional)</label>
-                            <input type="file" id="fotoCancha" th:field="*{fotoCancha}" class="form-control">
+                            <input type="file" id="fotoCancha" th:field="*{fotoCancha}" class="form-control"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
+                                   title="JPG, PNG o WEBP, máximo 5MB">
                             <div class="form-text">Si subís una foto, reemplazará la imagen por defecto en el panel.</div>
+                            <div class="invalid-feedback" th:errors="*{fotoCancha}"></div>
                         </div>
                     </div>
 
@@ -85,12 +113,19 @@
                                     <h5 class="card-title">Equipo A</h5>
                                     <div class="mb-2">
                                         <label for="equipoA_nombre" class="form-label">Nombre Equipo A *</label>
-                                        <input type="text" id="equipoA_nombre" th:field="*{equipoA.nombre}" class="form-control" required>
+                                        <input type="text" id="equipoA_nombre" th:field="*{equipoA.nombre}"
+                                               class="form-control" required
+                                               th:classappend="${#fields.hasErrors('equipoA.nombre')} ? 'is-invalid' : ''"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Nombre del equipo A">
                                         <div class="invalid-feedback" th:errors="*{equipoA.nombre}"></div>
                                     </div>
                                     <div>
                                         <label for="equipoA_obs" class="form-label">Observaciones Equipo A</label>
-                                        <input type="text" id="equipoA_obs" th:field="*{equipoA.observacionesTeam}" class="form-control">
+                                        <input type="text" id="equipoA_obs" th:field="*{equipoA.observacionesTeam}"
+                                               class="form-control"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Opcional, ej. 'Camiseta roja'">
                                         <div class="invalid-feedback" th:errors="*{equipoA.observacionesTeam}"></div>
                                     </div>
                                 </div>
@@ -103,12 +138,19 @@
                                     <h5 class="card-title">Equipo B</h5>
                                     <div class="mb-2">
                                         <label for="equipoB_nombre" class="form-label">Nombre Equipo B *</label>
-                                        <input type="text" id="equipoB_nombre" th:field="*{equipoB.nombre}" class="form-control" required>
+                                        <input type="text" id="equipoB_nombre" th:field="*{equipoB.nombre}"
+                                               class="form-control" required
+                                               th:classappend="${#fields.hasErrors('equipoB.nombre')} ? 'is-invalid' : ''"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Nombre del equipo B">
                                         <div class="invalid-feedback" th:errors="*{equipoB.nombre}"></div>
                                     </div>
                                     <div>
                                         <label for="equipoB_obs" class="form-label">Observaciones Equipo B</label>
-                                        <input type="text" id="equipoB_obs" th:field="*{equipoB.observacionesTeam}" class="form-control">
+                                        <input type="text" id="equipoB_obs" th:field="*{equipoB.observacionesTeam}"
+                                               class="form-control"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Opcional, ej. 'Camiseta azul'">
                                         <div class="invalid-feedback" th:errors="*{equipoB.observacionesTeam}"></div>
                                     </div>
                                 </div>
@@ -120,16 +162,16 @@
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="matchFormat" class="form-label">Formato del partido *</label>
-                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select"
-                                    data-bs-toggle="tooltip"
-                                    data-bs-placement="top"
-                                    title="Define cuántos jugadores formarán cada equipo (ej. 5 vs 5). El límite de confirmaciones se ajusta automáticamente.">
+                            <select id="matchFormat" th:field="*{matchFormat}" class="form-select" required
+                                    th:classappend="${#fields.hasErrors('matchFormat')} ? 'is-invalid' : ''"
+                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                    title="Define cuántos jugadores formarán cada equipo">
                                 <option value="" disabled selected>-- Selecciona formato --</option>
                                 <option th:each="format : ${T(com.lugo.teams_fc.domain.model.MatchFormat).values()}"
                                         th:value="${format.name()}"
                                         th:text="${format.displayName}"></option>
                             </select>
-                            <div class="invalid-feedback">Elige un formato válido</div>
+                            <div class="invalid-feedback" th:errors="*{matchFormat}">Elige un formato válido</div>
                         </div>
                     </div>
 
@@ -137,7 +179,9 @@
                     <div class="row mb-4">
                         <div class="col-md-12">
                             <label for="observaciones" class="form-label">Observaciones generales</label>
-                            <textarea id="observaciones" th:field="*{observaciones}" rows="3" class="form-control"></textarea>
+                            <textarea id="observaciones" th:field="*{observaciones}" rows="3" class="form-control"
+                                      data-bs-toggle="tooltip" data-bs-placement="top"
+                                      title="Información adicional para los jugadores"></textarea>
                             <div class="invalid-feedback" th:errors="*{observaciones}"></div>
                         </div>
                     </div>
@@ -148,8 +192,7 @@
 
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="true" id="notificarTodos"
-                                   data-bs-toggle="tooltip"
-                                   data-bs-placement="top"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
                                    title="Envía la invitación a todos los jugadores registrados en la liga.">
                             <label class="form-check-label fw-bold" for="notificarTodos">
                                 A todos los jugadores registrados
@@ -158,8 +201,7 @@
 
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="radio" th:field="*{notificarATodos}" th:value="false" id="notificarSeleccion"
-                                   data-bs-toggle="tooltip"
-                                   data-bs-placement="top"
+                                   data-bs-toggle="tooltip" data-bs-placement="top"
                                    title="Selecciona manualmente los jugadores que recibirán la invitación.">
                             <label class="form-check-label fw-bold" for="notificarSeleccion">
                                 Seleccionar jugadores específicos
@@ -188,7 +230,7 @@
                         <button type="submit" class="btn btn-success"
                                 data-bs-toggle="tooltip"
                                 data-bs-placement="top"
-                                title="Crea el encuentro con los datos ingresados. Se guardará en estado PENDIENTE hasta que lo marques como actual.">
+                                title="Crea el encuentro con los datos ingresados">
                             <i class="bi bi-check-circle"></i> Crear Encuentro
                         </button>
                         <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-secondary ms-2">Cancelar</a>
@@ -221,5 +263,24 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/toasts.js}"></script>
 <script th:src="@{/js/notificaciones-simple.js}"></script>
+<script th:src="@{/js/crear-encuentro.js}"></script>
+<script>
+    // Mostrar/ocultar selector de jugadores según la opción de notificación
+    document.addEventListener('DOMContentLoaded', function() {
+        const radioTodos = document.getElementById('notificarTodos');
+        const radioSeleccion = document.getElementById('notificarSeleccion');
+        const selector = document.getElementById('selectorJugadores');
+        function toggleSelector() {
+            if (radioSeleccion && selector) {
+                selector.style.display = radioSeleccion.checked ? 'block' : 'none';
+            }
+        }
+        if (radioTodos && radioSeleccion) {
+            radioTodos.addEventListener('change', toggleSelector);
+            radioSeleccion.addEventListener('change', toggleSelector);
+            toggleSelector();
+        }
+    });
+</script>
 </body>
 </html>

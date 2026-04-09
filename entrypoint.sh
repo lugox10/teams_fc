@@ -1,10 +1,10 @@
 #!/bin/sh
-if [ -d "/uploads" ]; then
-    echo "Ajustando permisos de /uploads..."
-    chown -R appuser:appgroup /uploads
+if [ -d "/app/uploads" ]; then
+    echo "Ajustando permisos de /app/uploads..."
+    chown -R appuser:appgroup /app/uploads
 else
-    echo "Directorio /uploads no existe, se creará..."
-    mkdir -p /uploads
-    chown -R appuser:appgroup /uploads
+    echo "Directorio /app/uploads no existe, se creará..."
+    mkdir -p /app/uploads
+    chown -R appuser:appgroup /app/uploads
 fi
 exec su -c "java -jar /app/app.jar" appuser

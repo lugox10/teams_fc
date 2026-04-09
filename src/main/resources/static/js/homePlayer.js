@@ -49,15 +49,15 @@ document.addEventListener("DOMContentLoaded", function () {
         let iconHtml;
 
         switch (toastType) {
-            case 'success':
+            case 'Aprovecha y escoge tu posición!':
                 bgColor = 'rgba(40, 167, 69, 0.95)';
                 iconHtml = '✔';
                 break;
-            case 'danger':
+            case ' A tiempo Debe estar tu posicicon':
                 bgColor = 'rgba(220, 53, 69, 0.95)';
                 iconHtml = '✖';
                 break;
-            case 'warning':
+            case 'Casi te quedas sin posición!':
                 bgColor = 'rgba(255, 193, 7, 0.95)';
                 toastDiv.style.color = '#000';
                 iconHtml = '⚠';

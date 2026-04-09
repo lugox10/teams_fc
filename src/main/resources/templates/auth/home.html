@@ -41,10 +41,14 @@
                     <div th:each="match, iterStat : ${partidosDelMes}"
                          th:class="${iterStat.index == 0} ? 'carousel-item active' : 'carousel-item'">
                         <!-- Imagen de fondo con altura fija 500px -->
+                     
+
                         <img th:if="${match.fotoUrl != null}"
                              th:src="@{${match.fotoUrl}}"
+                             loading="lazy"
+                             decoding="async"
                              class="d-block w-100"
-                             style="height: 500px; object-fit: cover; filter: brightness(60%);"
+                             style="height: 500px; object-fit: cover; filter: brightness(90%);"
                              alt="Foto de la cancha"
                              data-bs-toggle="tooltip"
                              data-bs-placement="top"

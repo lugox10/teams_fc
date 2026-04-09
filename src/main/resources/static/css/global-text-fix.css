@@ -630,7 +630,7 @@ body {
 .plan-card.current-plan {
     border-color: #ffd700 !important;
     box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
-    background: rgba(0, 0, 0, 0.7) !important;
+    background: rgba(0, 0, 0, 0.3) !important;
 }
 
 /* Iconos de los planes */
@@ -788,27 +788,29 @@ body {
 }
 
 /* Estilo para mensajes de error de validación */
-.text-danger {
-    background-color: #fff0f0;
-    border-left: 4px solid #dc3545;
-    padding: 8px 12px;
-    border-radius: 6px;
-    font-size: 0.85rem;
-    margin-top: 6px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
 
-.text-danger::before {
-    content: "⚠️";
-    font-size: 0.9rem;
-}
 
 /* Opcional: también para errores de formulario en general */
 
+@media (max-width: 768px) {
+    .carousel-inner img {
+        height: 300px !important;
+    }
+}
 
-.invalid-feedback::before {
-    content: "⚠️";
-    font-size: 0.9rem;
+.carousel-caption {
+    background: transparent !important;
+}
+
+/* Efecto neón en hover para la tarjeta del carrusel */
+.carousel-caption:hover {
+    border-color: #00ffff !important;          /* cian neón */
+    box-shadow: 0 0 20px #00ffff, 0 0 35px #00ffff !important;
+    transition: all 0.3s ease;
+}
+
+/* También puedes usar dorado si prefieres mantener el borde original */
+.carousel-caption:hover {
+    border-color: #ffd700 !important;
+    box-shadow: 0 0 20px #ffd700, 0 0 35px #ffd700 !important;
 }
