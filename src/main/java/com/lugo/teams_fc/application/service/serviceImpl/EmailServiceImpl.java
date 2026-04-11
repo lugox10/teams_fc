@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.service.EmailService;
-import com.lugo.teams_fc.domain.model.Match; // Importación añadida
+import com.lugo.teams_fc.domain.model.Match;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +17,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class EmailServiceImpl implements EmailService {
+
+    private static final String SENDER_EMAIL = "noreply@teams-fc.com";
+    private static final String SENDER_NAME = "TEAMS FC";
 
     private final JavaMailSender mailSender;
 
@@ -55,7 +58,7 @@ public class EmailServiceImpl implements EmailService {
             }
             log.info("✅ Email de recuperación enviado a: {}", toEmail);
         } catch (Exception e) {
-            log.error("❌ Error enviando email a {}: {}", toEmail, e.getMessage());
+            log.error("❌ Error enviando email de recuperación a {}: {}", toEmail, e.getMessage(), e);
         }
     }
 
@@ -70,7 +73,7 @@ public class EmailServiceImpl implements EmailService {
                 destinatario, usuario, password);
 
         if (!emailEnabled || emailUsername == null || emailUsername.isBlank()) {
-            log.warn("📧 Email deshabilitado o no configurado. Las credenciales solo se mostraron en consola.");
+            log.warn("📧 Email deshabilitado. Las credenciales solo se mostraron en consola.");
             return;
         }
 
@@ -82,7 +85,7 @@ public class EmailServiceImpl implements EmailService {
             }
             log.info("✅ Credenciales enviadas a: {}", destinatario);
         } catch (Exception e) {
-            log.error("❌ Error enviando credenciales a {}: {}", destinatario, e.getMessage());
+            log.error("❌ Error enviando credenciales a {}: {}", destinatario, e.getMessage(), e);
         }
     }
 
@@ -90,46 +93,39 @@ public class EmailServiceImpl implements EmailService {
     public void sendTestEmail(String toEmail) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(SENDER_EMAIL);
             message.setTo(toEmail);
             message.setSubject("✅ Prueba de Email - Teams FC");
-            message.setText("""
+            message.setText(String.format("""
                 ¡Hola!
                 
                 Este es un email de prueba desde Teams FC.
-                
-                Si recibes este mensaje, la configuración de email está funcionando correctamente.
+                Si recibes este mensaje, la configuración de email funciona correctamente.
                 
                 Configuración actual:
-                - Servidor: %s
+                - Servidor SMTP: Configurado
                 - Usuario: %s
                 - Base URL: %s
                 
                 Saludos,
                 Equipo de Desarrollo
-                """.formatted(
-                    emailUsername != null ? "Configurado" : "No configurado",
-                    emailUsername != null ? emailUsername : "No configurado",
-                    baseUrl
-            ));
+                """, emailUsername != null ? emailUsername : "No configurado", baseUrl));
             mailSender.send(message);
             log.info("✅ Email de prueba enviado a: {}", toEmail);
         } catch (Exception e) {
-            log.error("❌ Error enviando email de prueba: {}", e.getMessage());
+            log.error("❌ Error enviando email de prueba: {}", e.getMessage(), e);
         }
     }
 
-    // =========================================================================
+    // -------------------------------------------------------------------------
     // NOTIFICACIONES DE ENCUENTROS
-    // =========================================================================
+    // -------------------------------------------------------------------------
 
     @Override
     @Async
     public void sendMatchCreatedEmail(String to, String userName, Match match) {
         log.info("Enviando notificación de nuevo encuentro a {}", to);
-        if (!emailEnabled) {
-            log.warn("Email deshabilitado, no se envió a {}", to);
-            return;
-        }
+        if (!emailEnabled) return;
         try {
             if (htmlEnabled) {
                 sendHtmlMatchCreatedEmail(to, userName, match);
@@ -138,7 +134,7 @@ public class EmailServiceImpl implements EmailService {
             }
             log.info("✅ Notificación de nuevo encuentro enviada a {}", to);
         } catch (Exception e) {
-            log.error("❌ Error enviando notificación de nuevo encuentro a {}: {}", to, e.getMessage());
+            log.error("❌ Error enviando notificación de nuevo encuentro a {}: {}", to, e.getMessage(), e);
         }
     }
 
@@ -155,7 +151,7 @@ public class EmailServiceImpl implements EmailService {
             }
             log.info("✅ Notificación de actualización enviada a {}", to);
         } catch (Exception e) {
-            log.error("❌ Error enviando notificación de actualización a {}: {}", to, e.getMessage());
+            log.error("❌ Error enviando notificación de actualización a {}: {}", to, e.getMessage(), e);
         }
     }
 
@@ -172,7 +168,7 @@ public class EmailServiceImpl implements EmailService {
             }
             log.info("✅ Notificación de cancelación enviada a {}", to);
         } catch (Exception e) {
-            log.error("❌ Error enviando notificación de cancelación a {}: {}", to, e.getMessage());
+            log.error("❌ Error enviando notificación de cancelación a {}: {}", to, e.getMessage(), e);
         }
     }
 
@@ -189,7 +185,7 @@ public class EmailServiceImpl implements EmailService {
             }
             log.info("✅ Notificación de finalización enviada a {}", to);
         } catch (Exception e) {
-            log.error("❌ Error enviando notificación de finalización a {}: {}", to, e.getMessage());
+            log.error("❌ Error enviando notificación de finalización a {}: {}", to, e.getMessage(), e);
         }
     }
 
@@ -207,28 +203,28 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos para envío HTML
+    // Métodos de envío HTML (todos usan el remitente fijo)
     // -------------------------------------------------------------------------
 
-    private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException {
+    private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException, java.io.UnsupportedEncodingException {
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-        helper.setFrom("noreply@teams-fc.com");   // ← FORZAR REMITENTE
+        helper.setFrom(SENDER_EMAIL, SENDER_NAME);   // ← REMITENTE FIJO Y CORRECTO
         helper.setTo(to);
         helper.setSubject(subject);
         helper.setText(htmlContent, true);
         mailSender.send(message);
     }
 
-    private void sendHtmlResetEmail(String toEmail, String resetLink) throws MessagingException {
+    private void sendHtmlResetEmail(String toEmail, String resetLink) throws MessagingException, java.io.UnsupportedEncodingException  {
         String subject = "🔐 Recuperación de Contraseña - Teams FC";
         String content = createHtmlEmailContent(resetLink);
         sendHtmlEmail(toEmail, subject, content);
     }
 
-    private void enviarCredencialesHtml(String destinatario, String usuario, String password) throws MessagingException {
+    private void enviarCredencialesHtml(String destinatario, String usuario, String password) throws MessagingException, java.io.UnsupportedEncodingException {
         String subject = "Bienvenido a Teams FC - Tus credenciales de administrador";
-        String content = """
+        String content = String.format("""
         <!DOCTYPE html>
         <html>
         <head>
@@ -246,22 +242,16 @@ public class EmailServiceImpl implements EmailService {
         </head>
         <body>
             <div class="container">
-                <div class="header">
-                    <h1>Teams FC</h1>
-                </div>
+                <div class="header"><h1>Teams FC</h1></div>
                 <div class="content">
                     <h2>Has sido registrado como administrador</h2>
                     <p>Un administrador de Teams FC te ha asignado el rol de administrador en la liga.</p>
-                    
                     <div class="credenciales">
                         <p><strong>Usuario:</strong> %s</p>
                         <p><strong>Contraseña temporal:</strong> %s</p>
                     </div>
-                    
                     <p>Puedes iniciar sesión en: <a href="%s">%s</a></p>
-                    
                     <p><strong>⚠️ Por seguridad, cambia tu contraseña después del primer inicio de sesión.</strong></p>
-                    
                     <p>Si tienes alguna duda, contacta al administrador que te registró.</p>
                 </div>
                 <div class="footer">
@@ -271,11 +261,11 @@ public class EmailServiceImpl implements EmailService {
             </div>
         </body>
         </html>
-        """.formatted(usuario, password, baseUrl, baseUrl);
+        """, usuario, password, baseUrl, baseUrl);
         sendHtmlEmail(destinatario, subject, content);
     }
 
-    private void sendHtmlMatchCreatedEmail(String to, String userName, Match match) throws MessagingException {
+    private void sendHtmlMatchCreatedEmail(String to, String userName, Match match) throws MessagingException, java.io.UnsupportedEncodingException {
         String subject = "⚽ Nuevo encuentro programado - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
@@ -325,7 +315,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(to, subject, content);
     }
 
-    private void sendHtmlMatchUpdatedEmail(String to, String userName, Match match, String cambios) throws MessagingException {
+    private void sendHtmlMatchUpdatedEmail(String to, String userName, Match match, String cambios) throws MessagingException, java.io.UnsupportedEncodingException {
         String subject = "✏️ Encuentro actualizado - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
@@ -367,7 +357,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(to, subject, content);
     }
 
-    private void sendHtmlMatchCancelledEmail(String to, String userName, Match match) throws MessagingException {
+    private void sendHtmlMatchCancelledEmail(String to, String userName, Match match) throws MessagingException, java.io.UnsupportedEncodingException  {
         String subject = "❌ Encuentro cancelado - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
@@ -414,7 +404,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(to, subject, content);
     }
 
-    private void sendHtmlMatchFinishedEmail(String to, String userName, Match match, String resultado) throws MessagingException {
+    private void sendHtmlMatchFinishedEmail(String to, String userName, Match match, String resultado) throws MessagingException, java.io.UnsupportedEncodingException  {
         String subject = "🏁 Resultados del encuentro - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
@@ -457,12 +447,12 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos para envío en texto plano
+    // Métodos de envío en texto plano (también con remitente fijo)
     // -------------------------------------------------------------------------
 
     private void sendPlainTextEmail(String to, String subject, String text) {
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom("noreply@teams-fc.com");   // ← FORZAR REMITENTE
+        message.setFrom(SENDER_EMAIL);
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
@@ -532,7 +522,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos para generar contenido
+    // Generadores de contenido
     // -------------------------------------------------------------------------
 
     private String createHtmlEmailContent(String resetLink) {
