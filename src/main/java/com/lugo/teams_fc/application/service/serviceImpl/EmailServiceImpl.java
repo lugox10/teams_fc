@@ -14,14 +14,12 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class EmailServiceImpl implements EmailService {
 
     private static final String SENDER_EMAIL = "noreply@teams-fc.com";
-    private static final String SENDER_NAME = "TEAMS FC";
 
     private final JavaMailSender mailSender;
 
@@ -112,6 +110,7 @@ public class EmailServiceImpl implements EmailService {
                 Saludos,
                 Equipo de Desarrollo
                 """, emailUsername != null ? emailUsername : "No configurado", baseUrl));
+            ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
             mailSender.send(message);
             log.info("✅ Email de prueba enviado a: {}", toEmail);
         } catch (Exception e) {
@@ -205,30 +204,30 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos de envío HTML (todos usan el remitente fijo)
+    // Métodos de envío HTML (sin nombre, multipart=false, mail.smtp.from forzado)
     // -------------------------------------------------------------------------
 
-
-    private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException, java.io.UnsupportedEncodingException {
+    private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException {
         MimeMessage message = mailSender.createMimeMessage();
-        // Forzar el remitente en el sobre SMTP
-        ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
-
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-        helper.setFrom(SENDER_EMAIL, SENDER_NAME);
+        // multipart = false para que sea un correo simple como curl
+        MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+        // Solo email, sin nombre
+        helper.setFrom(SENDER_EMAIL);
         helper.setTo(to);
         helper.setSubject(subject);
         helper.setText(htmlContent, true);
+        // Forzar remitente en el sobre SMTP
+        ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
         mailSender.send(message);
     }
 
-    private void sendHtmlResetEmail(String toEmail, String resetLink) throws MessagingException, java.io.UnsupportedEncodingException  {
+    private void sendHtmlResetEmail(String toEmail, String resetLink) throws MessagingException {
         String subject = "🔐 Recuperación de Contraseña - Teams FC";
         String content = createHtmlEmailContent(resetLink);
         sendHtmlEmail(toEmail, subject, content);
     }
 
-    private void enviarCredencialesHtml(String destinatario, String usuario, String password) throws MessagingException, java.io.UnsupportedEncodingException {
+    private void enviarCredencialesHtml(String destinatario, String usuario, String password) throws MessagingException {
         String subject = "Bienvenido a Teams FC - Tus credenciales de administrador";
         String content = String.format("""
         <!DOCTYPE html>
@@ -271,7 +270,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(destinatario, subject, content);
     }
 
-    private void sendHtmlMatchCreatedEmail(String to, String userName, Match match) throws MessagingException, java.io.UnsupportedEncodingException {
+    private void sendHtmlMatchCreatedEmail(String to, String userName, Match match) throws MessagingException {
         String subject = "⚽ Nuevo encuentro programado - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
@@ -321,7 +320,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(to, subject, content);
     }
 
-    private void sendHtmlMatchUpdatedEmail(String to, String userName, Match match, String cambios) throws MessagingException, java.io.UnsupportedEncodingException {
+    private void sendHtmlMatchUpdatedEmail(String to, String userName, Match match, String cambios) throws MessagingException {
         String subject = "✏️ Encuentro actualizado - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
@@ -363,7 +362,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(to, subject, content);
     }
 
-    private void sendHtmlMatchCancelledEmail(String to, String userName, Match match) throws MessagingException, java.io.UnsupportedEncodingException  {
+    private void sendHtmlMatchCancelledEmail(String to, String userName, Match match) throws MessagingException {
         String subject = "❌ Encuentro cancelado - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
@@ -410,7 +409,7 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(to, subject, content);
     }
 
-    private void sendHtmlMatchFinishedEmail(String to, String userName, Match match, String resultado) throws MessagingException, java.io.UnsupportedEncodingException  {
+    private void sendHtmlMatchFinishedEmail(String to, String userName, Match match, String resultado) throws MessagingException {
         String subject = "🏁 Resultados del encuentro - Teams FC";
         String content = String.format("""
         <!DOCTYPE html>
