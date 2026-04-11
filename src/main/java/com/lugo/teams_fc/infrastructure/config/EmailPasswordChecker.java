@@ -17,17 +17,9 @@ public class EmailPasswordChecker implements CommandLineRunner {
     public void run(String... args) {
 
         if (mailPassword.contains(" ")) {
-            log.error("\n" +
-                    "❌❌❌ ERROR CRÍTICO ❌❌❌\n" +
-                    "La contraseña TIENE ESPACIOS.\n" +
-                    "Google te muestra: 'njwa pgqn lxnw nwzc'\n" +
-                    "Pero debes usar: ''\n" +
-                    "\n" +
-                    "SOLUCIÓN:\n" +
-                    "1. Abre application.properties\n" +
-                    "2. Cambia: 'njwa pgqn lxnw nwzc'\n" +
-                    "3. Por: ''\n" +
-                    "4. Reinicia la aplicación");
+            log.error("The email password contains spaces. Please check your configuration.");
+        } else {
+            log.info("Email password looks good.");
         }
     }
 }

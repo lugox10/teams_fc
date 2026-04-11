@@ -16,6 +16,7 @@ services:
   app:
     build: .
     container_name: teamsfc-app
+    entrypoint: ["java", "-jar", "/app/app.jar"]
     depends_on:
       - mariadb
     ports:

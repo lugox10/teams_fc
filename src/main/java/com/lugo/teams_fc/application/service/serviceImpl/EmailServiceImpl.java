@@ -9,9 +9,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+
 
 @Service
 @RequiredArgsConstructor
@@ -42,7 +44,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     @Async
     public void sendPasswordResetEmail(String toEmail, String resetToken) {
-        String resetLink = baseUrl + "/web/auth/reset-password?token=" + resetToken;
+        String resetLink = baseUrl.replaceAll("/$", "") + "/web/auth/reset-password?token=" + resetToken;
         logPasswordResetInfo(toEmail, resetLink);
 
         if (!emailEnabled) {
@@ -206,10 +208,14 @@ public class EmailServiceImpl implements EmailService {
     // Métodos de envío HTML (todos usan el remitente fijo)
     // -------------------------------------------------------------------------
 
+
     private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException, java.io.UnsupportedEncodingException {
         MimeMessage message = mailSender.createMimeMessage();
+        // Forzar el remitente en el sobre SMTP
+        ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
+
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-        helper.setFrom(SENDER_EMAIL, SENDER_NAME);   // ← REMITENTE FIJO Y CORRECTO
+        helper.setFrom(SENDER_EMAIL, SENDER_NAME);
         helper.setTo(to);
         helper.setSubject(subject);
         helper.setText(htmlContent, true);
@@ -456,6 +462,8 @@ public class EmailServiceImpl implements EmailService {
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
+        // Forzar el remitente en el sobre SMTP
+        ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
         mailSender.send(message);
     }
 
