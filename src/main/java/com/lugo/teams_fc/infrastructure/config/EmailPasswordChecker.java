@@ -15,16 +15,6 @@ public class EmailPasswordChecker implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        log.info("\n" +
-                        "╔══════════════════════════════════════════════════════╗\n" +
-                        "║           VERIFICACIÓN DE brevo              ║\n" +
-                        "╠══════════════════════════════════════════════════════╣\n"
-
-
-
-
-
-        );
 
         if (mailPassword.contains(" ")) {
             log.error("\n" +

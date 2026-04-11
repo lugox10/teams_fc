@@ -46,21 +46,19 @@ public class EmailServiceImpl implements EmailService {
         logPasswordResetInfo(toEmail, resetLink);
 
         if (!emailEnabled) {
-            log.warn("Email deshabilitado.");
+            log.warn("Email deshabilitado. Enlace para {}: {}", toEmail, resetLink);
             return;
         }
 
         try {
-            sendPlainTextEmail(
-                    toEmail,
-                    "PRUEBA SIMPLE",
-                    "Hola crack, esto es una prueba sin links ni HTML"
-            );
-
-            log.info("✅ Email de prueba simple enviado a: {}", toEmail);
-
+            if (htmlEnabled) {
+                sendHtmlResetEmail(toEmail, resetLink);
+            } else {
+                sendPlainTextResetEmail(toEmail, resetLink);
+            }
+            log.info("✅ Email de recuperación enviado a: {}", toEmail);
         } catch (Exception e) {
-            log.error("❌ Error enviando email: {}", e.getMessage(), e);
+            log.error("❌ Error enviando email de recuperación a {}: {}", toEmail, e.getMessage(), e);
         }
     }
 
