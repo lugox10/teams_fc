@@ -9,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -110,7 +109,6 @@ public class EmailServiceImpl implements EmailService {
                 Saludos,
                 Equipo de Desarrollo
                 """, emailUsername != null ? emailUsername : "No configurado", baseUrl));
-            ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
             mailSender.send(message);
             log.info("✅ Email de prueba enviado a: {}", toEmail);
         } catch (Exception e) {
@@ -204,7 +202,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos de envío HTML (sin nombre, multipart=false, mail.smtp.from forzado)
+    // Métodos de envío HTML (sin nombre, multipart=false, sin manipulación de sesión)
     // -------------------------------------------------------------------------
 
     private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException {
@@ -216,8 +214,7 @@ public class EmailServiceImpl implements EmailService {
         helper.setTo(to);
         helper.setSubject(subject);
         helper.setText(htmlContent, true);
-        // Forzar remitente en el sobre SMTP
-        ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
+        // La configuración mail.smtp.from se aplica globalmente vía MailConfig
         mailSender.send(message);
     }
 
@@ -452,7 +449,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos de envío en texto plano (también con remitente fijo)
+    // Métodos de envío en texto plano (también con remitente fijo, sin manipulación de sesión)
     // -------------------------------------------------------------------------
 
     private void sendPlainTextEmail(String to, String subject, String text) {
@@ -461,8 +458,7 @@ public class EmailServiceImpl implements EmailService {
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
-        // Forzar el remitente en el sobre SMTP
-        ((JavaMailSenderImpl) mailSender).getSession().getProperties().setProperty("mail.smtp.from", SENDER_EMAIL);
+        // La configuración mail.smtp.from se aplica globalmente vía MailConfig
         mailSender.send(message);
     }
 
