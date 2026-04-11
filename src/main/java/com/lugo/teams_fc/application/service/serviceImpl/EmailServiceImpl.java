@@ -206,13 +206,15 @@ public class EmailServiceImpl implements EmailService {
      * Replica exactamente el comportamiento del curl que funcionó.
      */
     private void sendRawSmtpEmail(String toEmail, String subject, String htmlContent) {
+        Transport transport = null;
         try {
             Properties props = new Properties();
             props.put("mail.smtp.host", "smtp-relay.brevo.com");
             props.put("mail.smtp.port", "2525");
             props.put("mail.smtp.auth", "true");
             props.put("mail.smtp.starttls.enable", "true");
-            props.put("mail.smtp.from", SENDER_EMAIL);   // 🔥 MAIL FROM explícito
+            props.put("mail.smtp.from", SENDER_EMAIL);   // <-- envelope from
+            props.put("mail.debug", "true");             // logs SMTP
 
             Session session = Session.getInstance(props, new Authenticator() {
                 protected PasswordAuthentication getPasswordAuthentication() {
@@ -225,12 +227,20 @@ public class EmailServiceImpl implements EmailService {
             message.setRecipient(Message.RecipientType.TO, new InternetAddress(toEmail));
             message.setSubject(subject);
             message.setContent(htmlContent, "text/html; charset=UTF-8");
+            message.saveChanges();
 
-            Transport.send(message);
+            transport = session.getTransport("smtp");
+            transport.connect("smtp-relay.brevo.com", 2525, emailUsername, emailPassword);
+            transport.sendMessage(message, new Address[]{new InternetAddress(toEmail)});
+
             log.info("✅ Correo raw enviado a: {}", toEmail);
         } catch (MessagingException e) {
             log.error("❌ Error en envío raw a {}: {}", toEmail, e.getMessage(), e);
             throw new RuntimeException("Error enviando correo raw", e);
+        } finally {
+            if (transport != null) {
+                try { transport.close(); } catch (MessagingException ignored) {}
+            }
         }
     }
 
