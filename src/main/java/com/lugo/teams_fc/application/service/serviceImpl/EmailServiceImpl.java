@@ -213,6 +213,7 @@ public class EmailServiceImpl implements EmailService {
     private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException {
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        helper.setFrom("noreply@teams-fc.com");   // ← FORZAR REMITENTE
         helper.setTo(to);
         helper.setSubject(subject);
         helper.setText(htmlContent, true);
@@ -461,6 +462,7 @@ public class EmailServiceImpl implements EmailService {
 
     private void sendPlainTextEmail(String to, String subject, String text) {
         SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom("noreply@teams-fc.com");   // ← FORZAR REMITENTE
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);

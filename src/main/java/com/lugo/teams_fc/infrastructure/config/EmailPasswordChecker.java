@@ -19,15 +19,10 @@ public class EmailPasswordChecker implements CommandLineRunner {
                         "╔══════════════════════════════════════════════════════╗\n" +
                         "║           VERIFICACIÓN DE CONTRASEÑA                 ║\n" +
                         "╠══════════════════════════════════════════════════════╣\n" +
-                        "║ Contraseña cruda: '{}'\n" +
-                        "║ Longitud: {} caracteres\n" +
-                        "║ Tiene espacios: {}\n" +
-                        "║ Sin espacios: '{}'\n" +
-                        "║ Longitud sin espacios: {}\n" +
-                        "╚══════════════════════════════════════════════════════╝",
-                mailPassword,
-                mailPassword.length(),
-                mailPassword.contains(" ") ? "⚠️ SÍ (ERROR!)" : "✅ NO",
+
+
+
+
                 mailPassword.replace(" ", ""),
                 mailPassword.replace(" ", "").length()
         );
