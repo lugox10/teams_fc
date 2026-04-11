@@ -2,7 +2,8 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.service.EmailService;
 import com.lugo.teams_fc.domain.model.Match;
-import jakarta.mail.MessagingException;
+import jakarta.mail.*;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +13,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+
+import java.util.Properties;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +30,9 @@ public class EmailServiceImpl implements EmailService {
 
     @Value("${spring.mail.username:#{null}}")
     private String emailUsername;
+
+    @Value("${spring.mail.password}")   // 🔥 Necesaria para el envío raw
+    private String emailPassword;
 
     @Value("${app.email.enabled:true}")
     private boolean emailEnabled;
@@ -51,7 +57,9 @@ public class EmailServiceImpl implements EmailService {
 
         try {
             if (htmlEnabled) {
-                sendHtmlResetEmail(toEmail, resetLink);
+                String subject = "🔐 Recuperación de Contraseña - Teams FC";
+                String content = createHtmlEmailContent(resetLink);
+                sendRawSmtpEmail(toEmail, subject, content);
             } else {
                 sendPlainTextResetEmail(toEmail, resetLink);
             }
@@ -117,7 +125,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // NOTIFICACIONES DE ENCUENTROS
+    // NOTIFICACIONES DE ENCUENTROS (aún con JavaMailSender)
     // -------------------------------------------------------------------------
 
     @Override
@@ -189,7 +197,45 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // =========================================================================
-    // MÉTODOS PRIVADOS AUXILIARES
+    // NUEVO MÉTODO DE ENVÍO RAW (ESTILO CURL)
+    // =========================================================================
+
+    /**
+     * Envía un correo HTML utilizando directamente la API de JavaMail,
+     * sin depender de la configuración automática de Spring.
+     * Replica exactamente el comportamiento del curl que funcionó.
+     */
+    private void sendRawSmtpEmail(String toEmail, String subject, String htmlContent) {
+        try {
+            Properties props = new Properties();
+            props.put("mail.smtp.host", "smtp-relay.brevo.com");
+            props.put("mail.smtp.port", "2525");
+            props.put("mail.smtp.auth", "true");
+            props.put("mail.smtp.starttls.enable", "true");
+            props.put("mail.smtp.from", SENDER_EMAIL);   // 🔥 MAIL FROM explícito
+
+            Session session = Session.getInstance(props, new Authenticator() {
+                protected PasswordAuthentication getPasswordAuthentication() {
+                    return new PasswordAuthentication(emailUsername, emailPassword);
+                }
+            });
+
+            MimeMessage message = new MimeMessage(session);
+            message.setFrom(new InternetAddress(SENDER_EMAIL));
+            message.setRecipient(Message.RecipientType.TO, new InternetAddress(toEmail));
+            message.setSubject(subject);
+            message.setContent(htmlContent, "text/html; charset=UTF-8");
+
+            Transport.send(message);
+            log.info("✅ Correo raw enviado a: {}", toEmail);
+        } catch (MessagingException e) {
+            log.error("❌ Error en envío raw a {}: {}", toEmail, e.getMessage(), e);
+            throw new RuntimeException("Error enviando correo raw", e);
+        }
+    }
+
+    // =========================================================================
+    // MÉTODOS PRIVADOS AUXILIARES (ORIGINALES)
     // =========================================================================
 
     private void logPasswordResetInfo(String toEmail, String resetLink) {
@@ -202,19 +248,16 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos de envío HTML (sin nombre, multipart=false, sin manipulación de sesión)
+    // Métodos de envío HTML (con JavaMailSender, para el resto de notificaciones)
     // -------------------------------------------------------------------------
 
     private void sendHtmlEmail(String to, String subject, String htmlContent) throws MessagingException {
         MimeMessage message = mailSender.createMimeMessage();
-        // multipart = false para que sea un correo simple como curl
         MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
-        // Solo email, sin nombre
         helper.setFrom(SENDER_EMAIL);
         helper.setTo(to);
         helper.setSubject(subject);
         helper.setText(htmlContent, true);
-        // La configuración mail.smtp.from se aplica globalmente vía MailConfig
         mailSender.send(message);
     }
 
@@ -449,7 +492,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // Métodos de envío en texto plano (también con remitente fijo, sin manipulación de sesión)
+    // Métodos de envío en texto plano
     // -------------------------------------------------------------------------
 
     private void sendPlainTextEmail(String to, String subject, String text) {
@@ -458,7 +501,6 @@ public class EmailServiceImpl implements EmailService {
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
-        // La configuración mail.smtp.from se aplica globalmente vía MailConfig
         mailSender.send(message);
     }
 
