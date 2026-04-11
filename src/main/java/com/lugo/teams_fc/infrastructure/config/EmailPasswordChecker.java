@@ -17,14 +17,13 @@ public class EmailPasswordChecker implements CommandLineRunner {
     public void run(String... args) {
         log.info("\n" +
                         "╔══════════════════════════════════════════════════════╗\n" +
-                        "║           VERIFICACIÓN DE CONTRASEÑA                 ║\n" +
-                        "╠══════════════════════════════════════════════════════╣\n" +
+                        "║           VERIFICACIÓN DE brevo              ║\n" +
+                        "╠══════════════════════════════════════════════════════╣\n"
 
 
 
 
-                mailPassword.replace(" ", ""),
-                mailPassword.replace(" ", "").length()
+
         );
 
         if (mailPassword.contains(" ")) {

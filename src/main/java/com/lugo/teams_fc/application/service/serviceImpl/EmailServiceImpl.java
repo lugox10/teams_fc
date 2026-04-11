@@ -45,20 +45,22 @@ public class EmailServiceImpl implements EmailService {
         String resetLink = baseUrl + "/web/auth/reset-password?token=" + resetToken;
         logPasswordResetInfo(toEmail, resetLink);
 
-        if (!emailEnabled || emailUsername == null || emailUsername.isBlank()) {
-            log.warn("📧 Email deshabilitado o no configurado. Enlace para {}: {}", toEmail, resetLink);
+        if (!emailEnabled) {
+            log.warn("Email deshabilitado.");
             return;
         }
 
         try {
-            if (htmlEnabled) {
-                sendHtmlResetEmail(toEmail, resetLink);
-            } else {
-                sendPlainTextResetEmail(toEmail, resetLink);
-            }
-            log.info("✅ Email de recuperación enviado a: {}", toEmail);
+            sendPlainTextEmail(
+                    toEmail,
+                    "PRUEBA SIMPLE",
+                    "Hola crack, esto es una prueba sin links ni HTML"
+            );
+
+            log.info("✅ Email de prueba simple enviado a: {}", toEmail);
+
         } catch (Exception e) {
-            log.error("❌ Error enviando email de recuperación a {}: {}", toEmail, e.getMessage(), e);
+            log.error("❌ Error enviando email: {}", e.getMessage(), e);
         }
     }
 
@@ -72,8 +74,8 @@ public class EmailServiceImpl implements EmailService {
                         "╚══════════════════════════════════════════════════════╝",
                 destinatario, usuario, password);
 
-        if (!emailEnabled || emailUsername == null || emailUsername.isBlank()) {
-            log.warn("📧 Email deshabilitado. Las credenciales solo se mostraron en consola.");
+        if (!emailEnabled) {
+            log.warn("Email deshabilitado.");
             return;
         }
 
