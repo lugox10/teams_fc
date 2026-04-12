@@ -213,8 +213,10 @@ public class EmailServiceImpl implements EmailService {
             props.put("mail.smtp.port", "2525");
             props.put("mail.smtp.auth", "true");
             props.put("mail.smtp.starttls.enable", "true");
-            props.put("mail.smtp.from", SENDER_EMAIL);   // <-- envelope from
-            props.put("mail.debug", "true");             // logs SMTP
+            props.put("mail.smtp.from", SENDER_EMAIL);
+            // 🔥 Forzar autenticación PLAIN (evita CRAM-MD5 si hubiera problema)
+            props.put("mail.smtp.auth.mechanisms", "PLAIN LOGIN");
+            props.put("mail.debug", "true");
 
             Session session = Session.getInstance(props, new Authenticator() {
                 protected PasswordAuthentication getPasswordAuthentication() {
