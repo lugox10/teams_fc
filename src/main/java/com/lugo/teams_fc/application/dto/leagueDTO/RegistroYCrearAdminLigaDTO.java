@@ -56,32 +56,42 @@ public class RegistroYCrearAdminLigaDTO {
     @Max(1000)
     private Integer maxPlayers = 40;
 
-    // ========== SETTERS PERSONALIZADOS que eliminan espacios al inicio/final ==========
+    // ========== NORMALIZACIÓN DE ESPACIOS ==========
+
+// ========== SETTERS CORREGIDOS (SIN CONFUSIÓN) ==========
+
+    // userName: SIN espacios (ej: "juan perez" -> "juanperez")
     public void setUserName(String userName) {
-        this.userName = (userName != null) ? userName.trim() : null;
+        this.userName = (userName != null) ? userName.trim().replaceAll("\\s+", "") : null;
     }
 
+    // name: CON espacios normales (ej: "Juan   Carlos" -> "Juan Carlos")
     public void setName(String name) {
-        this.name = (name != null) ? name.trim() : null;
+        this.name = (name != null) ? name.trim().replaceAll("\\s+", " ") : null;
     }
 
+    // lastName: CON espacios normales
     public void setLastName(String lastName) {
-        this.lastName = (lastName != null) ? lastName.trim() : null;
+        this.lastName = (lastName != null) ? lastName.trim().replaceAll("\\s+", " ") : null;
     }
 
+    // email: SIN espacios (ej: "juan @ mail.com" -> "juan@mail.com")
     public void setEmail(String email) {
-        this.email = (email != null) ? email.trim() : null;
+        this.email = (email != null) ? email.trim().replaceAll("\\s+", "") : null;
     }
 
+    // password: solo trim extremos (respeta espacios internos)
     public void setPassword(String password) {
         this.password = (password != null) ? password.trim() : null;
     }
 
+    // telefono: SIN espacios (ej: "300 123 456" -> "300123456")
     public void setTelefono(String telefono) {
-        this.telefono = (telefono != null) ? telefono.trim() : null;
+        this.telefono = (telefono != null) ? telefono.trim().replaceAll("\\s+", "") : null;
     }
 
+    // nombreLiga: CON espacios normales (ej: "liga    de    campeones   fc" -> "liga de campeones fc")
     public void setNombreLiga(String nombreLiga) {
-        this.nombreLiga = (nombreLiga != null) ? nombreLiga.trim() : null;
+        this.nombreLiga = (nombreLiga != null) ? nombreLiga.trim().replaceAll("\\s+", " ") : null;
     }
 }

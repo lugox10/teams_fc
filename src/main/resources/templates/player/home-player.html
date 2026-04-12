@@ -308,12 +308,11 @@
         </div>
 
         <!-- ========================= SECCIÓN DE CONFIRMACIÓN ========================= -->
-        <div class="row justify-content-center mt-5">
+        <div th:if="${matchStatus.active}" class="row justify-content-center mt-5">
             <div class="col-md-8">
                 <div class="card fifa-card home-card text-center p-4 border-success">
                     <h5 class="mb-3 fw-bold text-success">💪 ¿Estás listo para romperla?</h5>
                     <div class="d-grid gap-3">
-                        <!-- CORREGIDO: se eliminó el segundo data-bs-toggle -->
                         <button type="button" class="fifa-btn fifa-btn-primary btn-lg fw-bold py-3"
                                 data-bs-toggle="modal" data-bs-target="#confirmarModal"
                                 data-bs-placement="top"
@@ -327,6 +326,19 @@
                             <i class="bi bi-x-circle-fill me-2"></i> Cancelar mi participación
                         </button>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Caso 2: Partido NO activo (PENDIENTE o inexistente) -> mensaje informativo -->
+        <div th:unless="${matchStatus.active}" class="row justify-content-center mt-5">
+            <div class="col-md-8">
+                <div class="alert alert-warning text-center p-4 border-warning" role="alert">
+                    <i class="bi bi-info-circle-fill me-2 fs-3"></i>
+                    <h5 class="alert-heading">Partido no activo</h5>
+                    <p th:text="${matchStatus.mensajeInformativo}">Mensaje</p>
+                    <hr>
+                    <p class="mb-0">Cuando el administrador active el encuentro, podrás confirmar tu asistencia aquí.</p>
                 </div>
             </div>
         </div>

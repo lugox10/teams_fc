@@ -44,4 +44,5 @@ public interface MatchRepository {
     List<Match> findByLeagueIdOrderByFechaDesc(Long leagueId);
 
 
+    Optional<Match> findTopByEstadoAndLeagueIdOrderByFechaAsc(EstadoEncuentro estadoEncuentro, Long leagueId);
 }

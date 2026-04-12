@@ -1130,4 +1130,27 @@ public class MatchServiceImpl implements MatchService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public CurrentMatchStatusDTO getCurrentMatchStatus(Long leagueId) {
+        // Buscar ACTUAL
+        Optional<Match> actualOpt = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
+        if (actualOpt.isPresent()) {
+            Match m = actualOpt.get();
+            return new CurrentMatchStatusDTO(true, m.getEstado(), m.getId(),
+                    "Partido activo. Puedes confirmar tu asistencia.");
+        }
+
+        // Buscar el PENDIENTE más próximo
+        Optional<Match> pendienteOpt = matchRepo.findTopByEstadoAndLeagueIdOrderByFechaAsc(EstadoEncuentro.PENDIENTE, leagueId);
+        if (pendienteOpt.isPresent()) {
+            Match m = pendienteOpt.get();
+            return new CurrentMatchStatusDTO(false, m.getEstado(), m.getId(),
+                    "El partido está pendiente de activación. Podrás confirmar cuando el administrador lo active.");
+        }
+
+        // No hay partido
+        return new CurrentMatchStatusDTO(false, null, null,
+                "No hay ningún partido programado en este momento.");
+    }
+
 }

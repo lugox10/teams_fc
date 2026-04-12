@@ -65,6 +65,8 @@ public interface MatchService {
 
     Optional<Long> findLeagueIdByMatchId(Long matchId);
 
+    CurrentMatchStatusDTO getCurrentMatchStatus(Long leagueId);
+
 
 }
 

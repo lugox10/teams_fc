@@ -65,189 +65,157 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
         }
 
 
-        @GetMapping("/home")
-        public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user,
-                                 HttpServletRequest request,
-                                 Model model) {
+    @GetMapping("/home")
+    public String homePlayer(@AuthenticationPrincipal UserDetailsImpl user,
+                             HttpServletRequest request,
+                             Model model) {
 
-            // --- DEBUG: leer flash attributes de forma segura ---
-            Map<String, ?> flashMap = RequestContextUtils.getInputFlashMap(request);
-            System.out.println("FLASH MAP (homePlayer) = " + flashMap);
+        manejarFlashAttributes(request, model);
 
-            if (flashMap != null) {
-                Object fm = flashMap.get("alertMessage");
-                if (fm != null) model.addAttribute("alertMessage", String.valueOf(fm));
+        model.addAttribute("userName", user.getUsername());
+        model.addAttribute("rol", "JUGADOR");
+        model.addAttribute("player", playerService.findByUsername(user.getUsername()));
 
-                Object ft = flashMap.get("alertType");
-                model.addAttribute("alertType", ft != null ? String.valueOf(ft) : "info");
+        Long leagueId = activeLeagueService.getCurrentLeagueId();
+        CurrentMatchStatusDTO statusDTO = matchService.getCurrentMatchStatus(leagueId);
+        model.addAttribute("matchStatus", statusDTO);
 
-                boolean fShow = Boolean.TRUE.equals(flashMap.get("showToast"))
-                        || "true".equalsIgnoreCase(String.valueOf(flashMap.get("showToast")));
-                model.addAttribute("showToast", fShow);
-
-                boolean fModal = Boolean.TRUE.equals(flashMap.get("openConfirmModal"))
-                        || "true".equalsIgnoreCase(String.valueOf(flashMap.get("openConfirmModal")));
-                model.addAttribute("openConfirmModal", fModal);
-            } else {
-                model.addAttribute("showToast", false);
-                model.addAttribute("openConfirmModal", false);
-                model.addAttribute("alertType", "info");
-            }
-
-            // ... continúa con el resto de tu lógica (player, match, etc.)
-
-
-
-
-
-            model.addAttribute("userName", user.getUsername());
-            model.addAttribute("rol", "JUGADOR");
-            model.addAttribute("player", playerService.findByUsername(user.getUsername()));
-
-            Optional<Match> optionalMatch = matchService.verEncuentroSegunCrud();
-
-            if (optionalMatch.isPresent()) {
-                Match match = optionalMatch.get();
-                model.addAttribute("match", match);
-
-                // Jugadores confirmados
-                List<JugadorParaRegistroDTO> jugadoresConfirmados = matchService.listarConfirmadosDelEncuentroActual();
-                model.addAttribute("jugadoresConfirmados", jugadoresConfirmados);
-
-                // Posiciones disponibles
-                List<PositionDisponibilidadDTO> posicionesDisponibles = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
-                model.addAttribute("posicionesDisponibles", posicionesDisponibles);
-                model.addAttribute("participacion", new ParticipationConfirmationDTO());
-
-                // Totales
-                int totalCupos = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
-                int totalOcupados = posicionesDisponibles.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
-                model.addAttribute("totalCupos", totalCupos);
-                model.addAttribute("totalOcupados", totalOcupados);
-
-                // Semáforo
-                int porcentajeOcupados = totalCupos > 0 ? (int) ((totalOcupados * 100.0) / totalCupos) : 0;
-                String ocupacionNivel = porcentajeOcupados < 50 ? "success" : porcentajeOcupados < 80 ? "warning" : "danger";
-                model.addAttribute("ocupacionNivel", ocupacionNivel);
-
-                // --- PROTECCIÓN: solo llamar al paymentService si match.getId() != null
-                MatchPaymentDTO matchPayment = null;
-                if (match.getId() != null) {
-                    try {
-                        matchPayment = paymentService.getPaymentStatus(match.getId());
-                    } catch (Exception e) {
-                        // loguear y crear uno vacío para no romper la UI
-                        logger.warn("No se pudo obtener MatchPaymentDTO para matchId {}: {}", match.getId(), e.getMessage());
-                        matchPayment = new MatchPaymentDTO();
-                        matchPayment.setMatchId(match.getId());
-                        matchPayment.setJugadores(Collections.emptyList());
-                    }
-                } else {
-                    // match existe pero no tiene id persistido
-                    logger.warn("Match obtenido sin id (match no persistido). Se omite llamada a paymentService.");
-                    matchPayment = new MatchPaymentDTO();
-                    matchPayment.setMatchId(NO_MATCH_ID);
-                    matchPayment.setJugadores(Collections.emptyList());
-                }
-                model.addAttribute("matchPayment", matchPayment);
-
-                // --- Buscar el estado de pago del usuario logueado (miPago)
-                MatchPaymentDTO.PlayerPaymentDTO miPago = null;
-                if (matchPayment.getJugadores() != null) {
-                    for (MatchPaymentDTO.PlayerPaymentDTO p : matchPayment.getJugadores()) {
-                        if (p.getUserName() != null && p.getUserName().equalsIgnoreCase(user.getUsername())) {
-                            miPago = p;
-                            break;
-                        }
-                    }
-                }
-                model.addAttribute("miPago", miPago);
-
-            } else {
-                // No hay encuentro: valores por defecto seguros
-                model.addAttribute("match", null);
-                model.addAttribute("jugadoresConfirmados", Collections.emptyList());
-                model.addAttribute("posicionesDisponibles", Collections.emptyList());
-                model.addAttribute("totalCupos", 0);
-                model.addAttribute("totalOcupados", 0);
-                model.addAttribute("ocupacionNivel", "secondary");
-
-                // agregar matchPayment vacío con id señal -1 para que Thymeleaf no rompa
-                MatchPaymentDTO matchPayment = new MatchPaymentDTO();
-                matchPayment.setMatchId(NO_MATCH_ID);
-                matchPayment.setJugadores(Collections.emptyList());
-                model.addAttribute("matchPayment", matchPayment);
-
-                model.addAttribute("miPago", null);
-            }
-
-            try {
-                PlayerStatsDTO stats = statsService.obtenerStatsPorUsername(user.getUsername());
-
-                // 🟢 Aquí obtenemos el estado de participación del jugador
-                ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(user.getUsername());
-                stats.setParticipationStatus(estado);
-
-                model.addAttribute("stats", stats);
-            } catch (Exception e) {
-                model.addAttribute("stats", new PlayerStatsDTO());
-            }
-
-// --- QR global (normalizar ruta para Thymeleaf)
-            // --- QR de la liga (específico, no global)
-            String qrPath = null;
-            LocalDateTime qrUpdatedAt = null;
-            try {
-                Long leagueId = activeLeagueService.getCurrentLeagueId();
-                if (leagueId != null) {
-                    qrPath = qrStorageService.getQrPathForLeague(leagueId);
-                    qrUpdatedAt = qrStorageService.getQrUpdatedAtForLeague(leagueId);
-                }
-            } catch (Exception ex) {
-                logger.debug("No se pudo obtener QR de la liga: {}", ex.getMessage());
-            }
-// Normalizar para Thymeleaf
-            if (qrPath != null && !qrPath.startsWith("http") && !qrPath.startsWith("/")) {
-                qrPath = "/uploads/" + qrPath;
-            }
-            model.addAttribute("qrWebPath", qrPath);
-            model.addAttribute("qrUpdatedAt", qrUpdatedAt);
-
-            boolean yaConfirmado =
-                    participationService.obtenerEstadoDetalladoParticipacion(user.getUsername())
-                            .isConfirmado();
-            model.addAttribute("yaConfirmado", yaConfirmado);
-
-
-
-            List<ParticipationPlayerDTO> deudasPendientes = participationService.findDeudasPendientes(user.getUsername());
-            model.addAttribute("deudasPendientes", deudasPendientes);
-
-            // Después de obtener optionalMatch y antes del return
-            LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
-            List<MatchResumenDTO> todosLosPartidos = info.getMatches();
-
-// Separar el partido actual (si existe) de los demás
-            MatchResumenDTO matchActual = null;
-            List<MatchResumenDTO> otrosPartidos = new ArrayList<>();
-            for (MatchResumenDTO partido : todosLosPartidos) {
-                if (partido.getEstado() == EstadoEncuentro.ACTUAL) {
-                    matchActual = partido;
-                } else {
-                    otrosPartidos.add(partido);
-                }
-            }
-
-            model.addAttribute("matchActual", matchActual);
-            model.addAttribute("otrosPartidos", otrosPartidos);
-            model.addAttribute("partidosDelMes", todosLosPartidos);
-            model.addAttribute("participacion", new ParticipationConfirmationDTO());// opcional
-            return "player/home-player";
+        if (statusDTO.isActive()) {
+            cargarDatosPartidoActivo(model, user.getUsername());
+        } else {
+            cargarDatosPartidoNoActivo(model);
         }
 
+        cargarDatosComunes(model, user.getUsername(), leagueId);
+
+        return "player/home-player";
+    }
+
+    private void manejarFlashAttributes(HttpServletRequest request, Model model) {
+        Map<String, ?> flashMap = RequestContextUtils.getInputFlashMap(request);
+        if (flashMap != null) {
+            Object alertMessage = flashMap.get("alertMessage");
+            model.addAttribute("alertMessage", alertMessage != null ? alertMessage.toString() : null);
+
+            Object alertType = flashMap.get("alertType");
+            model.addAttribute("alertType", alertType != null ? alertType.toString() : "info");
+
+            Object showToast = flashMap.get("showToast");
+            model.addAttribute("showToast", Boolean.valueOf(String.valueOf(showToast)));
+
+            Object openConfirmModal = flashMap.get("openConfirmModal");
+            model.addAttribute("openConfirmModal", Boolean.valueOf(String.valueOf(openConfirmModal)));
+        } else {
+            model.addAttribute("showToast", false);
+            model.addAttribute("openConfirmModal", false);
+            model.addAttribute("alertType", "info");
+        }
+    }
+
+    private void cargarDatosPartidoActivo(Model model, String username) {
+        Match match = matchService.verEncuentroSegunCrud().orElse(null);
+        model.addAttribute("match", match);
+        model.addAttribute("jugadoresConfirmados", matchService.listarConfirmadosDelEncuentroActual());
+
+        List<PositionDisponibilidadDTO> posiciones = participationService.obtenerPosicionesDisponiblesDelEncuentroActual();
+        model.addAttribute("posicionesDisponibles", posiciones);
+        model.addAttribute("participacion", new ParticipationConfirmationDTO());
+
+        int totalCupos = posiciones.stream().mapToInt(PositionDisponibilidadDTO::getTotal).sum();
+        int totalOcupados = posiciones.stream().mapToInt(PositionDisponibilidadDTO::getOcupados).sum();
+        model.addAttribute("totalCupos", totalCupos);
+        model.addAttribute("totalOcupados", totalOcupados);
+
+        int porcentajeOcupados = totalCupos > 0 ? (int) ((totalOcupados * 100.0) / totalCupos) : 0;
+        String ocupacionNivel = porcentajeOcupados < 50 ? "success" : porcentajeOcupados < 80 ? "warning" : "danger";
+        model.addAttribute("ocupacionNivel", ocupacionNivel);
+
+        cargarDatosPago(model, match, username);
+    }
+
+    private void cargarDatosPartidoNoActivo(Model model) {
+        model.addAttribute("match", null);
+        model.addAttribute("jugadoresConfirmados", Collections.emptyList());
+        model.addAttribute("posicionesDisponibles", Collections.emptyList());
+        model.addAttribute("totalCupos", 0);
+        model.addAttribute("totalOcupados", 0);
+        model.addAttribute("ocupacionNivel", "secondary");
+
+        MatchPaymentDTO matchPayment = new MatchPaymentDTO();
+        matchPayment.setMatchId(NO_MATCH_ID);
+        matchPayment.setJugadores(Collections.emptyList());
+        model.addAttribute("matchPayment", matchPayment);
+        model.addAttribute("miPago", null);
+    }
+
+    private void cargarDatosPago(Model model, Match match, String username) {
+        MatchPaymentDTO matchPayment = null;
+        if (match != null && match.getId() != null) {
+            try {
+                matchPayment = paymentService.getPaymentStatus(match.getId());
+            } catch (Exception e) {
+                logger.warn("No se pudo obtener MatchPaymentDTO para matchId {}: {}", match.getId(), e.getMessage());
+                matchPayment = new MatchPaymentDTO();
+                matchPayment.setMatchId(match.getId());
+                matchPayment.setJugadores(Collections.emptyList());
+            }
+        } else {
+            matchPayment = new MatchPaymentDTO();
+            matchPayment.setMatchId(NO_MATCH_ID);
+            matchPayment.setJugadores(Collections.emptyList());
+        }
+        model.addAttribute("matchPayment", matchPayment);
+
+        MatchPaymentDTO.PlayerPaymentDTO miPago = null;
+        if (matchPayment.getJugadores() != null) {
+            miPago = matchPayment.getJugadores().stream()
+                    .filter(p -> username.equalsIgnoreCase(p.getUserName()))
+                    .findFirst().orElse(null);
+        }
+        model.addAttribute("miPago", miPago);
+    }
+
+    private void cargarDatosComunes(Model model, String username, Long leagueId) {
+        try {
+            PlayerStatsDTO stats = statsService.obtenerStatsPorUsername(username);
+            ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(username);
+            stats.setParticipationStatus(estado);
+            model.addAttribute("stats", stats);
+        } catch (Exception e) {
+            model.addAttribute("stats", new PlayerStatsDTO());
+        }
+
+        String qrPath = null;
+        LocalDateTime qrUpdatedAt = null;
+        try {
+            qrPath = qrStorageService.getQrPathForLeague(leagueId);
+            qrUpdatedAt = qrStorageService.getQrUpdatedAtForLeague(leagueId);
+        } catch (Exception ex) {
+            logger.debug("No se pudo obtener QR de la liga: {}", ex.getMessage());
+        }
+        if (qrPath != null && !qrPath.startsWith("http") && !qrPath.startsWith("/")) {
+            qrPath = "/uploads/" + qrPath;
+        }
+        model.addAttribute("qrWebPath", qrPath);
+        model.addAttribute("qrUpdatedAt", qrUpdatedAt);
+
+        boolean yaConfirmado = participationService.obtenerEstadoDetalladoParticipacion(username).isConfirmado();
+        model.addAttribute("yaConfirmado", yaConfirmado);
+
+        model.addAttribute("deudasPendientes", participationService.findDeudasPendientes(username));
+
+        LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
+        List<MatchResumenDTO> partidos = info.getMatches();
+        model.addAttribute("partidosDelMes", partidos);
+        model.addAttribute("matchActual", partidos.stream().filter(p -> p.getEstado() == EstadoEncuentro.ACTUAL).findFirst().orElse(null));
+        model.addAttribute("otrosPartidos", partidos.stream().filter(p -> p.getEstado() != EstadoEncuentro.ACTUAL).toList());
+        model.addAttribute("participacion", new ParticipationConfirmationDTO());
+    }
 
 
-        @PostMapping("/actualizarFoto")
+
+
+    @PostMapping("/actualizarFoto")
         public String actualizarFotoWeb(
                 @RequestParam("file") MultipartFile archivo,
                 @AuthenticationPrincipal UserDetails userDetails,
@@ -329,7 +297,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             PlayerDTO player = playerService.findByUsername(user.getUsername());
             PlayerEditProfileDTO dto = playerServiceImpl.mapearAEditProfile(player);
             model.addAttribute("jugador", dto);
-            return "/player/editarPerfil"; // asegúrate de tener esta vista HTML en templates/web/player/
+            return "player/editarPerfil";
         }
 
         @GetMapping("/stats")
@@ -369,10 +337,8 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             model.addAttribute("estadoParticipacion", estado);
             model.addAttribute("posicionesDisponibles", posicionesDisponibles);
             model.addAttribute("participacion", new ParticipationConfirmationDTO());
-            // No se agrega estadoPago aquí porque solo aplica para admin/estadísticas avanzadas
 
-            // Al final del método, antes del return
-            // QR de la liga
+
             String qrPath = null;
             try {
                 Long leagueId = activeLeagueService.getCurrentLeagueId();
@@ -388,5 +354,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             model.addAttribute("qrWebPath", qrPath);
             return "player/player-stats";
         }
+
+
 
     }

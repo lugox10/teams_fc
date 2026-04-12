@@ -343,42 +343,47 @@ public class EmailServiceImpl implements EmailService {
 
     private void sendHtmlMatchCreatedEmail(String to, String userName, Match match) throws MessagingException {
         String subject = "⚽ Nuevo encuentro programado - Teams FC";
+        String matchUrl = baseUrl.replaceAll("/$", "") + "/web/player/match/" + match.getId();
         String content = String.format("""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background-color: #28a745; color: white; padding: 20px; text-align: center; }
-                .content { padding: 20px; background-color: #f9f9f9; }
-                .details { background-color: #e9ecef; padding: 15px; border-radius: 5px; margin: 15px 0; }
-                .footer { margin-top: 30px; color: #666; font-size: 14px; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header"><h2>⚽ Nuevo Encuentro</h2></div>
-                <div class="content">
-                    <p>Hola <strong>%s</strong>,</p>
-                    <p>Se ha programado un nuevo encuentro en tu liga:</p>
-                    <div class="details">
-                        <p><strong>Jornada:</strong> %s</p>
-                        <p><strong>Fecha:</strong> %s</p>
-                        <p><strong>Hora:</strong> %s</p>
-                        <p><strong>Ubicación:</strong> %s</p>
-                        <p><strong>Equipos:</strong> %s vs %s</p>
-                    </div>
-                    <p>Puedes confirmar tu asistencia desde la plataforma.</p>
-                    <p><a href="%s/web/player/home">Ir a Teams FC</a></p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background-color: #28a745; color: white; padding: 20px; text-align: center; }
+            .content { padding: 20px; background-color: #f9f9f9; }
+            .details { background-color: #e9ecef; padding: 15px; border-radius: 5px; margin: 15px 0; }
+            .button { display: inline-block; padding: 12px 24px; background-color: #28a745; 
+                     color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .footer { margin-top: 30px; color: #666; font-size: 14px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header"><h2>⚽ Nuevo Encuentro</h2></div>
+            <div class="content">
+                <p>Hola <strong>%s</strong>,</p>
+                <p>Se ha programado un nuevo encuentro en tu liga:</p>
+                <div class="details">
+                    <p><strong>Jornada:</strong> %s</p>
+                    <p><strong>Fecha:</strong> %s</p>
+                    <p><strong>Hora:</strong> %s</p>
+                    <p><strong>Ubicación:</strong> %s</p>
+                    <p><strong>Equipos:</strong> %s vs %s</p>
                 </div>
-                <div class="footer">
-                    <p>Este es un mensaje automático, por favor no respondas.</p>
-                </div>
+                <p>Confirma tu asistencia y consulta los detalles en la plataforma.</p>
+                <p style="text-align: center;">
+                    <a href="%s" class="button">Ver Encuentro</a>
+                </p>
             </div>
-        </body>
-        </html>
-        """,
+            <div class="footer">
+                <p>Este es un mensaje automático, por favor no respondas.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """,
                 userName,
                 match.getJornada(),
                 match.getFecha().toString(),
@@ -386,142 +391,156 @@ public class EmailServiceImpl implements EmailService {
                 match.getUbicacion(),
                 match.getEquipoA().getNombre(),
                 match.getEquipoB().getNombre(),
-                baseUrl
+                matchUrl
         );
-        sendHtmlEmail(to, subject, content);
+        sendRawSmtpEmail(to, subject, content);
     }
 
     private void sendHtmlMatchUpdatedEmail(String to, String userName, Match match, String cambios) throws MessagingException {
         String subject = "✏️ Encuentro actualizado - Teams FC";
+        String matchUrl = baseUrl.replaceAll("/$", "") + "/web/player/match/" + match.getId();
         String content = String.format("""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background-color: #ffc107; color: #333; padding: 20px; text-align: center; }
-                .content { padding: 20px; background-color: #f9f9f9; }
-                .changes { background-color: #fff3cd; border: 1px solid #ffeeba; padding: 15px; border-radius: 5px; margin: 15px 0; }
-                .footer { margin-top: 30px; color: #666; font-size: 14px; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header"><h2>✏️ Encuentro Actualizado</h2></div>
-                <div class="content">
-                    <p>Hola <strong>%s</strong>,</p>
-                    <p>El encuentro <strong>%s</strong> ha sido modificado:</p>
-                    <div class="changes">
-                        %s
-                    </div>
-                    <p>Revisa los detalles en la plataforma.</p>
-                    <p><a href="%s/web/player/home">Ir a Teams FC</a></p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background-color: #ffc107; color: #333; padding: 20px; text-align: center; }
+            .content { padding: 20px; background-color: #f9f9f9; }
+            .changes { background-color: #fff3cd; border: 1px solid #ffeeba; padding: 15px; border-radius: 5px; margin: 15px 0; }
+            .button { display: inline-block; padding: 12px 24px; background-color: #ffc107; 
+                     color: #333; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .footer { margin-top: 30px; color: #666; font-size: 14px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header"><h2>✏️ Encuentro Actualizado</h2></div>
+            <div class="content">
+                <p>Hola <strong>%s</strong>,</p>
+                <p>El encuentro <strong>%s</strong> ha sido modificado.</p>
+                <div class="changes">
+                    <p><strong>Cambios realizados:</strong></p>
+                    <p>%s</p>
                 </div>
-                <div class="footer">
-                    <p>Este es un mensaje automático, por favor no respondas.</p>
-                </div>
+                <p>Revisa los nuevos detalles en la plataforma.</p>
+                <p style="text-align: center;">
+                    <a href="%s" class="button">Ver Encuentro Actualizado</a>
+                </p>
             </div>
-        </body>
-        </html>
-        """,
+            <div class="footer">
+                <p>Este es un mensaje automático, por favor no respondas.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """,
                 userName,
                 match.getJornada(),
                 cambios,
-                baseUrl
+                matchUrl
         );
-        sendHtmlEmail(to, subject, content);
+        sendRawSmtpEmail(to, subject, content);
     }
 
     private void sendHtmlMatchCancelledEmail(String to, String userName, Match match) throws MessagingException {
         String subject = "❌ Encuentro cancelado - Teams FC";
+        String homeUrl = baseUrl.replaceAll("/$", "") + "/web/player/home";
         String content = String.format("""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background-color: #dc3545; color: white; padding: 20px; text-align: center; }
-                .content { padding: 20px; background-color: #f9f9f9; }
-                .details { background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 15px; border-radius: 5px; margin: 15px 0; }
-                .footer { margin-top: 30px; color: #666; font-size: 14px; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header"><h2>❌ Encuentro Cancelado</h2></div>
-                <div class="content">
-                    <p>Hola <strong>%s</strong>,</p>
-                    <p>El encuentro <strong>%s</strong> ha sido cancelado.</p>
-                    <div class="details">
-                        <p><strong>Fecha:</strong> %s</p>
-                        <p><strong>Hora:</strong> %s</p>
-                        <p><strong>Ubicación:</strong> %s</p>
-                        <p><strong>Equipos:</strong> %s vs %s</p>
-                    </div>
-                    <p>Ante cualquier duda, contacta al administrador.</p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background-color: #dc3545; color: white; padding: 20px; text-align: center; }
+            .content { padding: 20px; background-color: #f9f9f9; }
+            .details { background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 15px; border-radius: 5px; margin: 15px 0; }
+            .footer { margin-top: 30px; color: #666; font-size: 14px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header"><h2>❌ Encuentro Cancelado</h2></div>
+            <div class="content">
+                <p>Hola <strong>%s</strong>,</p>
+                <p>Lamentamos informarte que el siguiente encuentro ha sido <strong>cancelado</strong>:</p>
+                <div class="details">
+                    <p><strong>Jornada:</strong> %s</p>
+                    <p><strong>Fecha:</strong> %s</p>
+                    <p><strong>Hora:</strong> %s</p>
+                    <p><strong>Ubicación:</strong> %s</p>
+                    <p><strong>Equipos:</strong> %s vs %s</p>
                 </div>
-                <div class="footer">
-                    <p>Este es un mensaje automático.</p>
-                </div>
+                <p>Ante cualquier duda, contacta al administrador de la liga.</p>
+                <p><a href="%s">Ir a Teams FC</a></p>
             </div>
-        </body>
-        </html>
-        """,
+            <div class="footer">
+                <p>Este es un mensaje automático.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """,
                 userName,
                 match.getJornada(),
                 match.getFecha().toString(),
                 match.getHoraInicio().toString(),
                 match.getUbicacion(),
                 match.getEquipoA().getNombre(),
-                match.getEquipoB().getNombre()
+                match.getEquipoB().getNombre(),
+                homeUrl
         );
-        sendHtmlEmail(to, subject, content);
+        sendRawSmtpEmail(to, subject, content);
     }
 
     private void sendHtmlMatchFinishedEmail(String to, String userName, Match match, String resultado) throws MessagingException {
         String subject = "🏁 Resultados del encuentro - Teams FC";
+        String matchUrl = baseUrl.replaceAll("/$", "") + "/web/player/match/" + match.getId();
         String content = String.format("""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background-color: #17a2b8; color: white; padding: 20px; text-align: center; }
-                .content { padding: 20px; background-color: #f9f9f9; }
-                .result { background-color: #d1ecf1; border: 1px solid #bee5eb; padding: 15px; border-radius: 5px; margin: 15px 0; font-size: 1.2em; }
-                .footer { margin-top: 30px; color: #666; font-size: 14px; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header"><h2>🏁 Resultado Final</h2></div>
-                <div class="content">
-                    <p>Hola <strong>%s</strong>,</p>
-                    <p>El encuentro <strong>%s</strong> ha finalizado con el siguiente resultado:</p>
-                    <div class="result">
-                        <h3 style="text-align: center;">%s</h3>
-                    </div>
-                    <p>Puedes ver las estadísticas completas en la plataforma.</p>
-                    <p><a href="%s/web/player/home">Ir a Teams FC</a></p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background-color: #17a2b8; color: white; padding: 20px; text-align: center; }
+            .content { padding: 20px; background-color: #f9f9f9; }
+            .result { background-color: #d1ecf1; border: 1px solid #bee5eb; padding: 15px; border-radius: 5px; margin: 15px 0; font-size: 1.2em; }
+            .button { display: inline-block; padding: 12px 24px; background-color: #17a2b8; 
+                     color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .footer { margin-top: 30px; color: #666; font-size: 14px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header"><h2>🏁 Resultado Final</h2></div>
+            <div class="content">
+                <p>Hola <strong>%s</strong>,</p>
+                <p>El encuentro <strong>%s</strong> ha finalizado con el siguiente resultado:</p>
+                <div class="result">
+                    <h3 style="text-align: center;">%s</h3>
                 </div>
-                <div class="footer">
-                    <p>Este es un mensaje automático.</p>
-                </div>
+                <p>Puedes ver las estadísticas completas en la plataforma.</p>
+                <p style="text-align: center;">
+                    <a href="%s" class="button">Ver Detalles del Partido</a>
+                </p>
             </div>
-        </body>
-        </html>
-        """,
+            <div class="footer">
+                <p>Este es un mensaje automático.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """,
                 userName,
                 match.getJornada(),
                 resultado,
-                baseUrl
+                matchUrl
         );
-        sendHtmlEmail(to, subject, content);
+        sendRawSmtpEmail(to, subject, content);
     }
-
     // -------------------------------------------------------------------------
     // Métodos de envío en texto plano
     // -------------------------------------------------------------------------
@@ -652,4 +671,6 @@ public class EmailServiceImpl implements EmailService {
             Este es un email automático, por favor no respondas.
             """.formatted(resetLink);
     }
+
+
 }
