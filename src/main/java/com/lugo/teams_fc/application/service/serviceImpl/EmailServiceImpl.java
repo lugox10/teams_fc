@@ -223,14 +223,9 @@ public class EmailServiceImpl implements EmailService {
                 }
             });
 
-            // Redirigir depuración SMTP a archivo para análisis
-            try {
-                PrintStream debugOut = new PrintStream(new FileOutputStream("/tmp/javamail-debug.log"));
-                session.setDebug(true);
-                session.setDebugOut(debugOut);
-            } catch (java.io.FileNotFoundException e) {
-                log.error("No se pudo crear archivo de debug: {}", e.getMessage());
-            }
+            // Activar debug SMTP en consola (opcional)
+            session.setDebug(true);
+            session.setDebugOut(System.out);
 
             MimeMessage message = new MimeMessage(session);
             message.setFrom(new InternetAddress(SENDER_EMAIL));
@@ -241,7 +236,8 @@ public class EmailServiceImpl implements EmailService {
 
             transport = session.getTransport("smtp");
             transport.connect("smtp-relay.brevo.com", 2525, emailUsername, emailPassword);
-            transport.sendMessage(message, message.getAllRecipients(), new InternetAddress(SENDER_EMAIL));
+            // Enviar sin especificar envelope from, confiando en mail.smtp.from
+            transport.sendMessage(message, message.getAllRecipients());
 
             log.info("✅ Correo raw enviado a: {}", toEmail);
         } catch (MessagingException e) {
@@ -253,7 +249,6 @@ public class EmailServiceImpl implements EmailService {
             }
         }
     }
-
     // =========================================================================
     // MÉTODOS PRIVADOS AUXILIARES
     // =========================================================================
