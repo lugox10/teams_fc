@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+      th:replace="~{layout :: layout('Panel de Administración - Teams FC', ~{::section})}">
 
 <head>
-    <title th:fragment="titulo">Panel de Administración</title>
+    <title th:fragment="titulo">Panel de Administración - Teams FC</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
@@ -125,12 +125,16 @@
                                     <i class="bi bi-info-circle"></i> Ver detalle
                                 </a>
 
-                                <!-- Botón para reservar cancha con datos del partido (precargado) -->
-                                <a th:href="@{${reservsBaseUrl} + '/venues?fecha=' + ${#temporals.format(matchItem.fecha, 'yyyy-MM-dd')} + '&hora=' + ${#temporals.format(matchItem.horaInicio, 'HH:mm')} + '&duracion=' + ${matchItem.duracion} + '&equipoA=' + ${matchItem.equipoA.nombre} + '&equipoB=' + ${matchItem.equipoB.nombre} + '&jugadores=' + ${matchItem.jugadoresConfirmados}}"
+                                <!-- Botón para reservar cancha con datos del partido (precargado)
+                                <a th:href="@{${reservsBaseUrl} + '/venues?fecha=' +
+                                 ${#temporals.format(matchItem.fecha, 'yyyy-MM-dd')} + '&hora=' +
+                                  ${#temporals.format(matchItem.horaInicio, 'HH:mm')} + '&duracion=' +
+                                   ${matchItem.duracion} + '&equipoA=' + ${matchItem.equipoA.nombre} +
+                                   '&equipoB=' + ${matchItem.equipoB.nombre} + '&jugadores=' + ${matchItem.jugadoresConfirmados}}"
                                    class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto"
                                    target="_blank">
                                     <i class="bi bi-calendar-plus me-1"></i> Proximamente ⚠️ Reservar cancha
-                                </a>
+                                </a>-->
 
                                 <form th:if="${matchItem.estado != null and matchItem.estado.name() == 'PENDIENTE'}"
                                       th:action="@{'/web/adminHome/admin/partido/' + ${matchItem.id} + '/set-actual'}"
@@ -190,13 +194,13 @@
                 ✏️ Editar Equipos
             </a>
 
-            <!-- Botón simple: solo ir a Reservs -->
+            <!-- Botón simple: solo ir a Reservs
             <a th:href="${reservsBaseUrl} + '/venues'"
                class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto"
                target="_blank">
                 <i class="bi bi-building me-1"></i> Ir a Teams Reservs
             </a>
-        </div>
+        </div>-->
 
         <!-- GESTIÓN DE LA LIGA -->
         <div class="row my-4 border-top border-secondary pt-4">

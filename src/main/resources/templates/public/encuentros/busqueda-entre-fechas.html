@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::title}, ~{::content})}">
+      th:replace="~{layout :: layout('Buscar Encuentros', ~{::content})}">
 <head>
-    <title>Buscar Encuentros</title>
+
+    <title th:fragment="titulo">Buscar Encuentros</title>
 </head>
 <body>
 <section th:fragment="content">

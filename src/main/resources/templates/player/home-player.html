@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout('Inicio del Jugador', ~{::section})}">
+      th:replace="~{layout :: layout('Inicio del Crack', ~{::section})}">
 <head>
     <title th:fragment="titulo">Player Crack</title>
 </head>
@@ -140,7 +140,7 @@
                             <strong class="mb-0">QR de Pago</strong>
                         </div>
                         <small class="opacity-75"><i class="bi bi-info-circle me-1"></i>Escanea para pagar</small>
-                        <!-- Badge en la esquina superior derecha del header -->
+
                         <span class="position-absolute top-0 end-0 badge rounded-pill me-1 mt-1"
                               style="pointer-events:none;"
                               th:classappend="${qrWebPath != null} ? ' bg-success' : ' bg-warning'"
@@ -333,12 +333,14 @@
         <!-- Caso 2: Partido NO activo (PENDIENTE o inexistente) -> mensaje informativo -->
         <div th:unless="${matchStatus.active}" class="row justify-content-center mt-5">
             <div class="col-md-8">
-                <div class="alert alert-warning text-center p-4 border-warning" role="alert">
-                    <i class="bi bi-info-circle-fill me-2 fs-3"></i>
-                    <h5 class="alert-heading">Partido no activo</h5>
-                    <p th:text="${matchStatus.mensajeInformativo}">Mensaje</p>
-                    <hr>
-                    <p class="mb-0">Cuando el administrador active el encuentro, podrás confirmar tu asistencia aquí.</p>
+                <div class="card neon-card text-center p-4">
+                    <div class="golden-message">
+                        <i class="bi bi-info-circle-fill me-2 fs-1"></i>
+                        <h5 class="fw-bold">⚠️ Partido no activo</h5>
+                        <p th:text="${matchStatus.mensajeInformativo}" class="lead">Mensaje</p>
+                        <hr class="golden-hr">
+                        <p class="mb-0 small">Cuando el administrador active el encuentro, podrás confirmar tu asistencia aquí.</p>
+                    </div>
                 </div>
             </div>
         </div>

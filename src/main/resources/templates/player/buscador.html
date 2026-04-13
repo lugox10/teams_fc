@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:insert="~{layout :: layout(~{::title}, ~{::section})}">
+      th:insert="~{layout :: layout('Resultados de búsqueda - Teams FC', ~{::section})}">
 
 
 <head>
@@ -85,8 +85,6 @@
 
     </div>
 
-    <!-- Scripts -->
-    <!-- Scripts -->
     <script th:inline="javascript">
         /*<![CDATA[*/
             window.jugadores = /*[[${resultadosJson}]]*/ [];

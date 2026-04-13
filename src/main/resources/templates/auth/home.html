@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+      th:replace="~{layout :: layout('Home de Liga', ~{::section})}">
+
 
 <head>
-    <title th:fragment="titulo">Home de la Liga</title>
+    <title th:fragment="titulo">Home de la Liga - Teams FC</title>
 </head>
 
 <body>

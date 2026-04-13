@@ -43,13 +43,12 @@ public class PlayerServiceImpl implements PlayerService {
     private final ParticipationPlayerRepository participationPlayerRepository;
     private final ActiveLeagueService activeLeagueService;
     private final UserLeagueRepository userLeagueRepository;
-    // Nuevas dependencias
+
     private final LeagueRepository leagueRepository;
     private final PlayerStatsRepository playerStatsRepository;
     private final SubscriptionService subscriptionService;
     private final LeagueService leagueService;
 
-    // ======================== MÉTODOS PRIVADOS DE VALIDACIÓN ========================
 
     private void validateUniqueFieldsForCreate(PlayerDTO dto) {
         if (existsByUsername(dto.getUserName())) {
@@ -109,7 +108,6 @@ public class PlayerServiceImpl implements PlayerService {
         }
     }
 
-    // ======================== CRUD ========================
 
     @Override
     @Transactional
@@ -140,7 +138,7 @@ public class PlayerServiceImpl implements PlayerService {
 
         return playerRepository.findById(id)
                 .map(existing -> {
-                    // Conservar leagueId original (no se puede cambiar por este medio)
+
                     Player updated = PlayerMapper.toEntity(dto, existing.getLeagueId());
                     updated.setId(id);
 
@@ -459,12 +457,14 @@ public class PlayerServiceImpl implements PlayerService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes modificar el perfil de otro usuario.");
         }
 
+        // Actualizar campos básicos
         player.setName(dto.getName());
         player.setLastName(dto.getLastName());
         if (dto.getPlayingPosition() != null) {
             player.setPlayingPosition(dto.getPlayingPosition());
         }
 
+        // Datos personales
         PersonalData data = player.getPersonalData();
         if (data == null) {
             data = new PersonalData();
@@ -477,6 +477,7 @@ public class PlayerServiceImpl implements PlayerService {
         data.setEdad(dto.getEdad());
         data.setEps(dto.getEps());
 
+        // Email (si cambia, validar unicidad)
         if (dto.getEmail() != null && !dto.getEmail().isBlank() &&
                 !dto.getEmail().equalsIgnoreCase(data.getEmail())) {
             if (existsByEmail(dto.getEmail())) {
@@ -486,15 +487,16 @@ public class PlayerServiceImpl implements PlayerService {
             data.setEmail(dto.getEmail());
         }
 
+        // Contraseña (si se proporciona nueva)
         if (dto.getNuevaPassword() != null && !dto.getNuevaPassword().isBlank()) {
             data.setPassword(passwordEncoder.encode(dto.getNuevaPassword()));
         }
+
+        // Manejo de la foto: igual que en guardarFotoJugador
         if (nuevaFoto != null && !nuevaFoto.isEmpty()) {
             try {
-                // Obtén el leagueId del jugador (si tiene liga) o de la liga activa
                 Long leagueId = player.getLeagueId();
                 if (leagueId == null) {
-                    // Si el jugador no tiene liga, puedes usar un valor por defecto o lanzar error
                     leagueId = activeLeagueService.getCurrentLeagueId();
                 }
                 String rutaRelativa = fileStorageService.guardarArchivo(
@@ -503,13 +505,15 @@ public class PlayerServiceImpl implements PlayerService {
                         "players",
                         username + "_foto"
                 );
-                player.setPhoto(rutaRelativa); // Guardamos solo la ruta relativa (sin "/uploads/")
+                String rutaCompleta = "/uploads/" + rutaRelativa; // ← PREFIJO AGREGADO
+                player.setPhoto(rutaCompleta);
             } catch (IOException e) {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                         "Error al guardar la nueva foto", e);
             }
         } else {
-            player.setPhoto(dto.getPhoto()); // dto.getPhoto() también debe ser una ruta relativa
+            // Si no se sube nueva foto, mantener la ruta existente (que ya debería tener el prefijo)
+            player.setPhoto(dto.getPhoto());
         }
 
         playerRepository.save(player);

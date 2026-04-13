@@ -354,7 +354,4 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             model.addAttribute("qrWebPath", qrPath);
             return "player/player-stats";
         }
-
-
-
     }

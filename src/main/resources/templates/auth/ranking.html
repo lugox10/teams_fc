@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout :: layout(~{::titulo}, ~{::section})}">
+      th:replace="~{layout :: layout('Ranking de Cracks', ~{::section})}">
 <head>
-    <title>Ranking de Cracks — Teams FC</title>
-    <link th:href="@{/css/ranking.css}" rel="stylesheet">
+
+    <title th:fragment="titulo">Ranking de Cracks — Teams FC</title>
+
 </head>
 <body>
 
