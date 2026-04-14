@@ -1,4 +1,4 @@
-version: '3.9'
+
 
 services:
   mariadb:
@@ -24,7 +24,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Base de datos
-      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/teams_fc2
+      SPRING_DATASOURCE_URL: jdbc:mariadb://maria-db:3306/teams_fc2
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       # JWT
