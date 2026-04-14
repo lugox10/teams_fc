@@ -29,12 +29,6 @@ pipeline {
             }
         }
 
-    stage('📤 Push to Docker Hub') {
-        steps {
-            sh 'docker push ${DOCKER_IMAGE}:${DOCKER_TAG}'
-            sh 'docker push ${DOCKER_IMAGE}:latest'
-        }
-    }
 
         stage('🚀 Deploy to Production') {
             steps {
