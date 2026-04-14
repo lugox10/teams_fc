@@ -2,7 +2,6 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
         DOCKER_IMAGE = 'andrexluqo/teams-fc'
         DOCKER_TAG = "${env.BUILD_NUMBER}"
         APP_DIR = '/opt/teams_fc'
@@ -29,7 +28,6 @@ pipeline {
             }
         }
 
-
         stage('🚀 Deploy to Production') {
             steps {
                 script {
@@ -39,17 +37,14 @@ pipeline {
                     sh """
                         cd ${APP_DIR}
 
-                        echo '🔄 Descargando nueva imagen...'
-                        docker-compose pull app
-
                         echo '🛑 Deteniendo contenedor actual...'
                         docker-compose stop app
 
                         echo '🗑️ Eliminando contenedor viejo...'
                         docker-compose rm -f app
 
-                        echo '🚀 Creando nuevo contenedor...'
-                        docker-compose up -d app
+                        echo '🚀 Reconstruyendo y desplegando...'
+                        docker-compose up -d --build app
                     """
 
                     // Health check progresivo

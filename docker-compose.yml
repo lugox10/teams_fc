@@ -3,7 +3,6 @@ services:
   mariadb:
     image: mariadb:10.11
     container_name: teamsfc-db
-    restart: always
     environment:
       MYSQL_DATABASE: teams_fc2
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
