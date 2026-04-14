@@ -3,7 +3,7 @@ pipeline {
 
     environment {
         DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
-        DOCKER_IMAGE = 'lugox10/teams-fc'
+        DOCKER_IMAGE = 'andrexluqo/teams-fc'
         DOCKER_TAG = "${env.BUILD_NUMBER}"
         APP_DIR = '/opt/teams_fc'
         HEALTH_URL = 'http://localhost:8080/teams-fc/'
