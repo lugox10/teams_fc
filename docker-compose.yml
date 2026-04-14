@@ -14,9 +14,9 @@ services:
       - teamsfc_network
 
   app:
-    build: .
+    image: andrexluqo/teams-fc:latest
     container_name: teamsfc-app
-    entrypoint: ["java", "-jar", "/app/app.jar"]
+    pull_policy: always
     depends_on:
       - mariadb
     ports:
