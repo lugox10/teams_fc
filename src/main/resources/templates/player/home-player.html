@@ -41,14 +41,19 @@
                              style="height: 500px; object-fit: cover; filter: brightness(90%);"
                              alt="Foto de la cancha">
                         <img th:if="${match.fotoUrl == null}"
-                             th:src="@{/images/canchaLiga.jpg}"
+                             th:src="@{/images/champions.jpg}"
                              class="d-block w-100"
                              style="height: 500px; object-fit: cover; filter: brightness(60%);"
                              alt="Foto por defecto">
 
                         <!-- Overlay con información (card negra) - MÁS ALTA Y MÁS TRANSPARENTE -->
                         <div class="carousel-caption position-absolute top-50 start-50 translate-middle text-white text-center p-4 p-md-5"
-                             style="background: rgba(0, 0, 0, 0.4); border-radius: 1.5rem; width: 94%; max-width: 750px; backdrop-filter: blur(4px); border: 2px solid #ffd700; min-height: 340px; display: flex; flex-direction: column; justify-content: center;">
+                             style="background: rgba(0, 0, 0, 0.1);
+                              border-radius: 1.5rem; width: 94%;
+                               max-width: 750px; backdrop-filter:
+                               blur(1px); border: 2px solid #ffd700;
+                                min-height: 340px; display: flex;
+                                 flex-direction: column; justify-content: center;">
 
                             <h2 class="h5 fw-bold mb-3">⚽ Jornada: <span th:text="${match.jornada}">Jornada 1</span></h2>
 
@@ -330,20 +335,41 @@
             </div>
         </div>
 
-        <!-- Caso 2: Partido NO activo (PENDIENTE o inexistente) -> mensaje informativo -->
+        <!-- Caso 2: Partido NO activo - Estilo mejorado -->
         <div th:unless="${matchStatus.active}" class="row justify-content-center mt-5">
             <div class="col-md-8">
-                <div class="card neon-card text-center p-4">
-                    <div class="golden-message">
-                        <i class="bi bi-info-circle-fill me-2 fs-1"></i>
-                        <h5 class="fw-bold">⚠️ Partido no activo</h5>
-                        <p th:text="${matchStatus.mensajeInformativo}" class="lead">Mensaje</p>
+                <div class="card bg-transparent border-0 text-center p-4"
+                     style="
+             background: rgba(255, 255, 255, 0.08) !important;
+             backdrop-filter: blur(4px);
+             -webkit-backdrop-filter: blur(10px);
+             border: 1px solid rgba(255, 215, 0, 0.28) !important;
+             border-radius: 1.5rem;
+             box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+             color: #fff;
+             ">
+
+                    <div class="golden-message" style="background: transparent !important;">
+                        <i class="bi bi-shield-slash-fill me-2 fs-1"></i>
+
+                        <h5 class="fw-bold mb-3">⚽ Partido no activo</h5>
+
+                        <p th:text="${matchStatus.mensajeInformativo}" class="lead mb-3">
+                            Mensaje
+                        </p>
+
                         <hr class="golden-hr">
-                        <p class="mb-0 small">Cuando el administrador active el encuentro, podrás confirmar tu asistencia aquí.</p>
+
+                        <p class="mb-0 small">
+                            <i class="bi bi-clock-history me-1"></i>
+                            Cuando el administrador active el encuentro, podrás confirmar tu asistencia aquí.
+                        </p>
                     </div>
+
                 </div>
             </div>
         </div>
+
 
         <!-- ========================= SECCIÓN FINAL (ENLACES) ========================= -->
         <div class="row justify-content-center mt-5">

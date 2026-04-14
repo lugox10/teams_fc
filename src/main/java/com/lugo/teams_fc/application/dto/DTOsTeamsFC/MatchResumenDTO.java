@@ -59,5 +59,10 @@ public class MatchResumenDTO {
     private String clima; // opcional
     private MatchFormat matchFormat; // 5v5, 7v7, etc.
 
+    private String fotoUrlThumb;   // 400px
+    private String fotoUrlMedium;  // 800px
+    private String fotoUrlLarge;   // 1200px
+    private String fotoUrlXlarge;  // 1920px
+
 
 }

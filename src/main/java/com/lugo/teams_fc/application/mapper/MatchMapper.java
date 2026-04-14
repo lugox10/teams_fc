@@ -124,6 +124,11 @@ public class MatchMapper {
             dto.setFotoCancha(null);
         }
 
+        dto.setFotoUrlThumb(match.getFotoUrlThumb());
+        dto.setFotoUrlMedium(match.getFotoUrlMedium());
+        dto.setFotoUrlLarge(match.getFotoUrlLarge());
+        dto.setFotoUrlXlarge(match.getFotoUrlXlarge());
+
         // Asignación simple de equipos (ahora TeamMapper hace el trabajo completo)
         dto.setEquipoA(teamMapper.toDTO(match.getEquipoA()));
         dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
@@ -169,18 +174,24 @@ public class MatchMapper {
         dto.setEquipoB(teamMapper.toDTO(match.getEquipoB()));
         dto.setJugadoresConfirmados(confirmados);
         dto.setObservaciones(match.getObservaciones());
-        dto.setEstadisticas(null); // o calcular si quieres
+        dto.setEstadisticas(null);
 
-        // Nuevos campos
+        // Nuevos campos básicos
         dto.setUbicacion(match.getUbicacion());
         dto.setHoraInicio(match.getHoraInicio());
         dto.setDuracion(match.getDuracion());
         dto.setTipoDeCancha(match.getTipoDeCancha());
         dto.setClima(match.getClima());
         dto.setMatchFormat(match.getMatchFormat());
-        // si aún lo quieres mantener
 
-        // Calcular URL de la foto
+        // ========== NUEVAS ASIGNACIONES PARA LAS VARIANTES DE IMAGEN ==========
+        dto.setFotoUrlThumb(match.getFotoUrlThumb());
+        dto.setFotoUrlMedium(match.getFotoUrlMedium());
+        dto.setFotoUrlLarge(match.getFotoUrlLarge());
+        dto.setFotoUrlXlarge(match.getFotoUrlXlarge());
+        // =====================================================================
+
+        // Calcular URL de la foto (campo antiguo, por compatibilidad)
         String foto = match.getFotoCancha();
         if (foto != null && !foto.isBlank()) {
             dto.setFotoUrl(foto.startsWith("/") ? foto : "/uploads/" + foto);
@@ -190,6 +201,7 @@ public class MatchMapper {
 
         return dto;
     }
+
     public static MatchAdminViewDTO toAdminView(Match match) {
         MatchAdminViewDTO dto = new MatchAdminViewDTO();
         dto.setId(match.getId());
@@ -202,9 +214,5 @@ public class MatchMapper {
         );
         return dto;
     }
-
-
-
-
 
 }

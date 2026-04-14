@@ -55,7 +55,7 @@
                              data-bs-placement="top"
                              title="Cancha donde se jugará el partido">
                         <img th:if="${match.fotoUrl == null}"
-                             th:src="@{/images/canchaLiga.jpg}"
+                             th:src="@{/images/balon2.jpg}"
                              class="d-block w-100"
                              style="height: 500px; object-fit: cover; filter: brightness(60%);"
                              alt="Foto por defecto de la cancha"
@@ -64,8 +64,12 @@
                              title="Cancha donde se jugará el partido">
 
                         <!-- Overlay con información (card negra) con estilo FIFA mejorado (más neón) -->
-                        <div class="carousel-caption position-absolute top-50 start-50 translate-middle text-white text-center p-4 p-md-5"
-                             style="background: rgba(0, 0, 0, 0.7); border-radius: 1.5rem; width: 94%; max-width: 750px; backdrop-filter: blur(4px); border: 2px solid #ffd700; box-shadow: 0 0 25px #ffd700, 0 0 40px #ffd700; min-height: 340px; display: flex; flex-direction: column; justify-content: center;">
+                        <div class="carousel-caption position-absolute top-50 start-50 translate-middle
+                                    text-white text-center p-4 p-md-5"
+                             style="background: rgba(0, 0, 0, 0.2); border-radius: 1.5rem; width: 94%;
+                             max-width: 750px; backdrop-filter: blur(1px); border: 2px solid #ffd700;
+                             box-shadow: 0 0 25px #ffd700, 0 0 40px #ffd700; min-height: 340px;
+                             display: flex; flex-direction: column; justify-content: center;">
 
                             <h2 class="h5 fw-bold mb-3 text-gold">⚽ Jornada: <span th:text="${match.jornada}">Jornada 1</span></h2>
 

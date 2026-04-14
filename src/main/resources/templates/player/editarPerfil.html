@@ -69,13 +69,13 @@
                         <!-- DIRECCIÓN Y BARRIO -->
                         <div class="row mb-3">
                             <div class="col">
-                                <label for="direccion" class="form-label">Dirección</label>
+                                <label for="direccion" class="form-label">Dirección *</label>
                                 <input type="text" th:field="*{direccion}" id="direccion" class="form-control"
                                        data-bs-toggle="tooltip" data-bs-placement="top"
                                        title="Opcional: tu dirección de residencia">
                             </div>
                             <div class="col">
-                                <label for="barrioResidencia" class="form-label">Barrio</label>
+                                <label for="barrioResidencia" class="form-label">Barrio *</label>
                                 <input type="text" th:field="*{barrioResidencia}" id="barrioResidencia" class="form-control"
                                        data-bs-toggle="tooltip" data-bs-placement="top"
                                        title="Opcional: barrio donde vives">
@@ -127,13 +127,23 @@
 
                         <div class="mb-3">
                             <label for="nuevaPassword" class="form-label">Nueva contraseña (opcional)</label>
-                            <input type="password" th:field="*{nuevaPassword}" id="nuevaPassword" class="form-control"
-                                   th:classappend="${#fields.hasErrors('nuevaPassword')} ? 'is-invalid'"
-                                   minlength="4" maxlength="20"
-                                   data-bs-toggle="tooltip" data-bs-placement="top"
-                                   title="Déjalo vacío si no deseas cambiar la contraseña. Mínimo 4 caracteres.">
-                            <div class="invalid-feedback" th:errors="*{nuevaPassword}"></div>
-                        </div>
+                                <div class="input-group">
+                                    <input type="password"
+                                           th:field="*{nuevaPassword}"
+                                           id="nuevaPassword"
+                                           class="form-control"
+                                           minlength="4"
+                                           maxlength="20"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="Déjalo vacío si no deseas cambiar la contraseña. Mínimo 4 caracteres.">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary toggle-password"
+                                            data-target="#nuevaPassword">
+                                        <i class="bi bi-eye-slash"></i>
+                                    </button>
+                                </div>
+
 
                         <!-- BOTONES -->
                         <div class="d-flex justify-content-between mt-4">
@@ -184,6 +194,7 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/toggle-password.js}"></script>
 </section>
 </body>
 </html>

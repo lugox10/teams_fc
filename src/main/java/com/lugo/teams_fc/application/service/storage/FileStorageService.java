@@ -55,7 +55,7 @@ public class FileStorageService {
         String original = Optional.ofNullable(file.getOriginalFilename()).orElse("file");
         String extension = original.contains(".") ? original.substring(original.lastIndexOf(".")) : ".jpg";
         String extLower = extension.toLowerCase();
-        if (!extLower.matches("\\.(jpg|jpeg|png|webp)")) {
+        if (!extLower.matches("\\.(jpg|jpeg|png|webp|avif)")) {
             throw new IllegalArgumentException("Formato no permitido. Solo JPG, JPEG, PNG o WEBP");
         }
 

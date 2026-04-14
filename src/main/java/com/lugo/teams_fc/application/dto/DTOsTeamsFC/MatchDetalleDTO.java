@@ -59,5 +59,10 @@ public class MatchDetalleDTO {
 
     private MatchFormat matchFormat;
 
+    private String fotoUrlThumb;
+    private String fotoUrlMedium;
+    private String fotoUrlLarge;
+    private String fotoUrlXlarge;
+
 
 }
