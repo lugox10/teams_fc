@@ -14,9 +14,6 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-import java.io.FileOutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 @Service
@@ -129,7 +126,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     // -------------------------------------------------------------------------
-    // NOTIFICACIONES DE ENCUENTROS (aún con JavaMailSender)
+    // NOTIFICACIONES DE ENCUENTROS
     // -------------------------------------------------------------------------
 
     @Override
@@ -223,7 +220,6 @@ public class EmailServiceImpl implements EmailService {
                 }
             });
 
-            // Activar debug SMTP en consola (opcional)
             session.setDebug(true);
             session.setDebugOut(System.out);
 
@@ -236,7 +232,6 @@ public class EmailServiceImpl implements EmailService {
 
             transport = session.getTransport("smtp");
             transport.connect("smtp-relay.brevo.com", 2525, emailUsername, emailPassword);
-            // Enviar sin especificar envelope from, confiando en mail.smtp.from
             transport.sendMessage(message, message.getAllRecipients());
 
             log.info("✅ Correo raw enviado a: {}", toEmail);
@@ -249,6 +244,7 @@ public class EmailServiceImpl implements EmailService {
             }
         }
     }
+
     // =========================================================================
     // MÉTODOS PRIVADOS AUXILIARES
     // =========================================================================
@@ -316,7 +312,7 @@ public class EmailServiceImpl implements EmailService {
         </body>
         </html>
         """, usuario, password, baseUrl, baseUrl);
-        sendHtmlEmail(destinatario, subject, content);
+        sendRawSmtpEmail(destinatario, subject, content);
     }
 
     private void enviarCredencialesTextoPlano(String destinatario, String usuario, String password) {
@@ -338,8 +334,13 @@ public class EmailServiceImpl implements EmailService {
                 """,
                 usuario, password, baseUrl
         );
-        sendPlainTextEmail(destinatario, subject, text);
+        String htmlContent = text.replace("\n", "<br>");
+        sendRawSmtpEmail(destinatario, subject, htmlContent);
     }
+
+    // =========================================================================
+    // NOTIFICACIONES HTML DE ENCUENTROS (todas usan sendRawSmtpEmail)
+    // =========================================================================
 
     private void sendHtmlMatchCreatedEmail(String to, String userName, Match match) throws MessagingException {
         String subject = "⚽ Nuevo encuentro programado - Teams FC";
@@ -396,8 +397,11 @@ public class EmailServiceImpl implements EmailService {
         sendRawSmtpEmail(to, subject, content);
     }
 
+    /**
+     * Envía correo de actualización con asunto dinámico según los cambios.
+     */
     private void sendHtmlMatchUpdatedEmail(String to, String userName, Match match, String cambios) throws MessagingException {
-        String subject = "✏️ Encuentro actualizado - Teams FC";
+        String subject = generateUpdateSubject(cambios);
         String matchUrl = baseUrl.replaceAll("/$", "") + "/web/player/match/" + match.getId();
         String content = String.format("""
     <!DOCTYPE html>
@@ -442,6 +446,32 @@ public class EmailServiceImpl implements EmailService {
                 matchUrl
         );
         sendRawSmtpEmail(to, subject, content);
+    }
+
+    /**
+     * Genera un asunto específico según el tipo de cambio detectado.
+     */
+    private String generateUpdateSubject(String cambios) {
+        if (cambios == null || cambios.isEmpty()) {
+            return "✏️ Encuentro actualizado - Teams FC";
+        }
+        if (cambios.contains("📅 Fecha:")) {
+            return "📅 Cambio de fecha - Teams FC";
+        } else if (cambios.contains("⏰ Hora:")) {
+            return "⏰ Cambio de hora - Teams FC";
+        } else if (cambios.contains("📍 Ubicación:")) {
+            return "📍 Cambio de ubicación - Teams FC";
+        } else if (cambios.contains("📌 Jornada:")) {
+            return "📌 Cambio de jornada - Teams FC";
+        } else if (cambios.contains("🏟️ Tipo de cancha:")) {
+            return "🏟️ Cambio de cancha - Teams FC";
+        } else if (cambios.contains("⏱️ Duración:")) {
+            return "⏱️ Cambio de duración - Teams FC";
+        } else if (cambios.contains("📝 Observaciones:")) {
+            return "📝 Cambio de observaciones - Teams FC";
+        } else {
+            return "✏️ Encuentro actualizado - Teams FC";
+        }
     }
 
     private void sendHtmlMatchCancelledEmail(String to, String userName, Match match) throws MessagingException {
@@ -541,8 +571,9 @@ public class EmailServiceImpl implements EmailService {
         );
         sendRawSmtpEmail(to, subject, content);
     }
+
     // -------------------------------------------------------------------------
-    // Métodos de envío en texto plano
+    // Métodos de envío en texto plano (se mantienen para compatibilidad)
     // -------------------------------------------------------------------------
 
     private void sendPlainTextEmail(String to, String subject, String text) {
@@ -570,7 +601,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private void sendPlainTextMatchUpdatedEmail(String to, String userName, Match match, String cambios) {
-        String subject = "✏️ Encuentro actualizado - Teams FC";
+        String subject = generateUpdateSubject(cambios);  // también mejora el asunto en texto plano
         String text = String.format(
                 "Hola %s,\n\nEl encuentro %s ha sido modificado. Los cambios son:\n%s\n\nRevisa los detalles en la plataforma.\n\n%s",
                 userName, match.getJornada(), cambios, baseUrl + "/web/player/home");
@@ -671,6 +702,4 @@ public class EmailServiceImpl implements EmailService {
             Este es un email automático, por favor no respondas.
             """.formatted(resetLink);
     }
-
-
 }
