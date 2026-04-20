@@ -121,8 +121,12 @@
                                     <!-- Botón Ver liga - SOLO para ligas PÚBLICAS -->
                                     <th:block th:if="${#strings.equals(liga.visibility, 'PUBLIC')}">
                                         <a th:href="@{'/web/leagues/public/' + ${liga.id}}"
-                                           class="fifa-btn fifa-btn-outline btn-sm flex-fill">
-                                            Ver liga
+                                           class="fifa-btn fifa-btn-outline btn-sm flex-fill"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="Aqui puedes ver los detalles de esta liga,
+                                            sus partidos, Rankin y registro.">
+                                            <i class="bi bi-box-arrow-in-right me-1"></i> Ver liga
                                         </a>
                                     </th:block>
 
