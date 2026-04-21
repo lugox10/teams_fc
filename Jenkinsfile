@@ -5,11 +5,13 @@ pipeline {
         DOCKER_IMAGE = 'andrexluqo/teams-fc'
         DOCKER_TAG = "${env.BUILD_NUMBER}"
         APP_DIR = '/opt/teams_fc'
-      HEALTH_URL = 'http://localhost:8080/health'
+        HEALTH_URL = 'http://localhost:8080/health'
         HEALTH_TIMEOUT = '60'
+        COMPOSE = '/usr/local/bin/docker-compose'
     }
 
     stages {
+
         stage('🔨 Build JAR') {
             steps {
                 sh 'chmod +x gradlew'
@@ -31,62 +33,87 @@ pipeline {
         stage('🚀 Deploy to Production') {
             steps {
                 script {
-                    // Guardar contenedor actual para rollback
-                    def oldContainerId = sh(script: "docker ps -q --filter 'name=teamsfc-app'", returnStdout: true).trim()
+
+                    // Verificar docker-compose disponible
+                    sh """
+                        echo '🔍 Verificando docker-compose...'
+                        which ${COMPOSE}
+                        ${COMPOSE} --version
+                    """
+
+                    // Guardar contenedor actual
+                    def oldContainerId = sh(
+                        script: "docker ps -q --filter 'name=teamsfc-app'",
+                        returnStdout: true
+                    ).trim()
 
                     sh """
                         cd ${APP_DIR}
 
                         echo '🛑 Deteniendo contenedor actual...'
-                        docker-compose stop app
+                        ${COMPOSE} stop app || true
 
                         echo '🗑️ Eliminando contenedor viejo...'
-                        docker-compose rm -f app
+                        ${COMPOSE} rm -f app || true
 
-                        echo '🚀 Reconstruyendo y desplegando...'
-                        docker-compose up -d --build app
+                        echo '🚀 Desplegando nueva versión (${DOCKER_TAG})...'
+                        ${COMPOSE} up -d --build app
                     """
 
-                    // Health check progresivo
+                    // =========================
+                    // HEALTH CHECK
+                    // =========================
                     def maxRetries = (HEALTH_TIMEOUT.toInteger() / 5)
                     def healthy = false
 
                     for (int i = 0; i < maxRetries; i++) {
                         sleep 5
-                        def httpCode = sh(script: "curl -s -o /dev/null -w '%{http_code}' ${HEALTH_URL} --connect-timeout 3", returnStdout: true).trim()
 
-                        if (httpCode == '200' || httpCode == '302' || httpCode == '301') {
+                        def httpCode = sh(
+                            script: "curl -s -o /dev/null -w '%{http_code}' ${HEALTH_URL} --connect-timeout 3",
+                            returnStdout: true
+                        ).trim()
+
+                        if (httpCode == '200') {
                             healthy = true
                             echo "✅ App saludable (HTTP ${httpCode}) - ${(i+1)*5}s"
                             break
                         }
+
                         echo "⏳ Esperando respuesta... (${(i+1)*5}/${HEALTH_TIMEOUT}s) - HTTP ${httpCode}"
                     }
 
+                    // =========================
+                    // ROLLBACK
+                    // =========================
                     if (!healthy) {
                         echo "❌ Health check falló"
 
                         if (oldContainerId) {
                             sh """
                                 cd ${APP_DIR}
-                                echo '🔄 Ejecutando rollback...'
-                                docker-compose up -d app
-                                echo '✅ Rollback completado'
+                                echo '🔄 Intentando rollback...'
+                                ${COMPOSE} up -d app
                             """
                         }
+
                         error("Deployment failed - Health check timeout")
                     }
 
-                    // Limpieza y verificación final
+                    // =========================
+                    // CLEANUP + STATUS
+                    // =========================
                     sh """
                         cd ${APP_DIR}
+
                         echo '🧹 Limpiando imágenes antiguas...'
                         docker image prune -af --filter "until=24h" || true
 
                         echo '📊 Estado final:'
-                        docker-compose ps
+                        ${COMPOSE} ps
+
                         echo '📝 Últimos logs:'
-                        docker-compose logs --tail=15 app
+                        ${COMPOSE} logs --tail=20 app
                     """
                 }
             }
@@ -97,6 +124,7 @@ pipeline {
         always {
             cleanWs()
         }
+
         success {
             echo """
                 ┌─────────────────────────────────────┐
@@ -108,6 +136,7 @@ pipeline {
                 └─────────────────────────────────────┘
             """
         }
+
         failure {
             echo """
                 ┌─────────────────────────────────────┐
