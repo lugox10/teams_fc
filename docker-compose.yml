@@ -1,4 +1,3 @@
-
 services:
   mariadb:
     image: mariadb:10.11
@@ -12,28 +11,22 @@ services:
       - teamsfc_network
 
   app:
-    image: andrexluqo/teams-fc:latest
+    image: andrexluqo/teams-fc:${APP_IMAGE_TAG:-latest}
     container_name: teamsfc-app
-    pull_policy: always
     depends_on:
       - mariadb
     ports:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      # Base de datos
       SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/teams_fc2
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      # JWT
       JWT_SECRET: ${JWT_SECRET}
-      # URL base
       APP_BASE_URL: ${APP_BASE_URL}
-      # ePayco
       EPAYCO_PUBLIC_KEY: ${EPAYCO_PUBLIC_KEY}
       EPAYCO_PRIVATE_KEY: ${EPAYCO_PRIVATE_KEY}
       EPAYCO_API_URL: ${EPAYCO_API_URL}
-      # Correo (Brevo)
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
