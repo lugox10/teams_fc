@@ -5,7 +5,7 @@ pipeline {
         DOCKER_IMAGE = 'andrexluqo/teams-fc'
         DOCKER_TAG = "${env.BUILD_NUMBER}"
         APP_DIR = '/opt/teams_fc'
-        HEALTH_URL = 'http://localhost:8080/teams-fc/'
+      HEALTH_URL = 'http://localhost:8080/health'
         HEALTH_TIMEOUT = '60'
     }
 
@@ -13,7 +13,7 @@ pipeline {
         stage('🔨 Build JAR') {
             steps {
                 sh 'chmod +x gradlew'
-                sh './gradlew clean bootJar -x test'
+                sh './gradlew clean bootJar -x test --no-daemon'
             }
             post {
                 success { echo '✅ JAR construido' }

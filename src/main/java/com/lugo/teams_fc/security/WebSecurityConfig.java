@@ -29,6 +29,7 @@ public class WebSecurityConfig {
                 .securityMatcher("/web/**", "/login", "/registro", "/logout", "/")
                 .authorizeHttpRequests(auth -> auth
                         // Rutas públicas
+                        .requestMatchers("/", "/health").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/web/public/**",
@@ -43,6 +44,8 @@ public class WebSecurityConfig {
                                 "/images/**",
                                 "/uploads/**"
                         ).permitAll()
+
+
 
                         .requestMatchers("/web/league/api/**").permitAll()
                         // Rutas que requieren autenticación

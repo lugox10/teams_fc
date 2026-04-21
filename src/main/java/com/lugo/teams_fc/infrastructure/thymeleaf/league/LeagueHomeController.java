@@ -5,6 +5,7 @@ import com.lugo.teams_fc.application.service.LeagueService;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -44,5 +45,10 @@ public class LeagueHomeController {
         }
 
         return "leagues/home-leagues";
+    }
+
+    @GetMapping("/health")
+    public ResponseEntity<String> health() {
+        return ResponseEntity.ok("OK");
     }
 }
