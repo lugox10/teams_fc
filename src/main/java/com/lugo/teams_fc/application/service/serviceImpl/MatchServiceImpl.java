@@ -1153,4 +1153,16 @@ public class MatchServiceImpl implements MatchService {
                 "No hay ningún partido programado en este momento.");
     }
 
+    @Override
+    public List<MatchResumenDTO> getLastNMatches(Long leagueId, int n) {
+        // Obtener los últimos N partidos ordenados por fecha descendente
+        List<Match> matches = matchRepo.findTopNByLeagueIdOrderByFechaDesc(leagueId, n);
+        return matches.stream()
+                .map(match -> {
+                    int confirmados = (int) participationRepo.countByEncuentroIdAndAsistenciaConfirmadaTrue(match.getId());
+                    return matchMapper.toResumenDTO(match, confirmados);
+                })
+                .collect(Collectors.toList());
+    }
+
 }

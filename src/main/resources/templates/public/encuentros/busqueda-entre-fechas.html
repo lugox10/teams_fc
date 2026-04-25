@@ -13,30 +13,18 @@
                 <h4>📅 Buscar Encuentros Entre Fechas</h4>
             </div>
             <div class="card-body p-4">
-                <form method="get"
-                      th:action="@{/web/public/encuentros/entre-fechas}"
-                      class="row g-3 justify-content-center mb-5">
-
+                <form method="get" th:action="@{/web/public/encuentros/entre-fechas}" class="row g-3 mb-5">
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">Desde:</label>
-                        <input type="date" name="desde" class="form-control"
-                               th:value="${desde}" required
-                               data-bs-toggle="tooltip" data-bs-placement="top"
-                               title="Fecha de inicio del rango de búsqueda">
+                        <label>Desde:</label>
+                        <input type="date" name="desde" th:value="${desde}" class="form-control">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">Hasta:</label>
-                        <input type="date" name="hasta" class="form-control"
-                               th:value="${hasta}" required
-                               data-bs-toggle="tooltip" data-bs-placement="top"
-                               title="Fecha de fin del rango de búsqueda">
+                        <label>Hasta:</label>
+                        <input type="date" name="hasta" th:value="${hasta}" class="form-control">
                     </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-success w-100"
-                                data-bs-toggle="tooltip" data-bs-placement="top"
-                                title="Mostrar los encuentros entre las fechas seleccionadas">
-                            Buscar
-                        </button>
+                    <div class="col-md-2">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary w-100">Buscar</button>
                     </div>
                 </form>
 

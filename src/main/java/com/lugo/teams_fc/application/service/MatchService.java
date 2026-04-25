@@ -68,5 +68,6 @@ public interface MatchService {
     CurrentMatchStatusDTO getCurrentMatchStatus(Long leagueId);
 
 
+    List<MatchResumenDTO> getLastNMatches(Long leagueId, int i);
 }
 

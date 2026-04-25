@@ -40,12 +40,14 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -295,49 +297,69 @@ public class AdminPanelController {
         }
 
         if (playerId != null) {
-            procesarComprobante(row, matchId, playerId);
+            procesarComprobante(row, matchId, playerId, userName);
         } else {
-            row.put("hasPaymentProof", false);
+            // Intentar igual con userName aunque playerId sea null
+            procesarComprobante(row, matchId, null, userName);
         }
 
         return row;
     }
 
     private Long obtenerPlayerIdPorUsername(String userName) {
+        if (userName == null || userName.isBlank()) return null;
         try {
             PlayerDTO pDto = playerService.findByUsername(userName);
             if (pDto != null) {
-                try {
-                    Method idM = pDto.getClass().getMethod("getId");
-                    Object idVal = idM.invoke(pDto);
-                    if (idVal instanceof Number) {
-                        return ((Number) idVal).longValue();
-                    }
-                } catch (NoSuchMethodException ignored) {}
+                log.info("✅ PlayerDTO encontrado para {} con ID: {}", userName, pDto.getId());
+                return pDto.getId();
+            } else {
+                log.warn("⚠️ No se encontró PlayerDTO para username: {}", userName);
             }
         } catch (Exception ex) {
-            log.debug("fallback playerService.findByUsername fallo para {}: {}", userName, ex.getMessage());
+            log.error("❌ Error en obtenerPlayerIdPorUsername para {}: {}", userName, ex.getMessage());
         }
         return null;
     }
 
-    private void procesarComprobante(Map<String, Object> row, Long matchId, Long playerId) {
+    private void procesarComprobante(Map<String, Object> row, Long matchId, Long playerId, String userName) {
         try {
-            Optional<PaymentProofEntity> proofOpt = paymentProofRepository.findFirstByMatchIdAndPlayerIdAndActiveTrue(matchId, playerId);
+            Optional<PaymentProofEntity> proofOpt = Optional.empty();
+            if (playerId != null) {
+                proofOpt = paymentProofRepository.findFirstByMatchIdAndPlayerIdAndActiveTrue(matchId, playerId);
+            }
+            if (proofOpt.isEmpty() && playerId != null) {
+                proofOpt = paymentProofRepository.findFirstByPlayerIdAndActiveTrue(playerId);
+            }
+            if (proofOpt.isEmpty() && userName != null && !userName.isBlank()) {
+                Long idPorUsername = obtenerPlayerIdPorUsername(userName);
+                if (idPorUsername != null) {
+                    proofOpt = paymentProofRepository.findFirstByPlayerIdAndActiveTrue(idPorUsername);
+                }
+            }
+
             if (proofOpt.isPresent()) {
                 PaymentProofEntity proof = proofOpt.get();
-                String path = proof.getImagePath();
-                if (path != null && !path.startsWith("/") && !path.startsWith("http")) {
-                    path = "/uploads/" + path;
+                String rawPath = proof.getImagePath();
+
+                // 🔥 Construir ruta pública ABSOLUTA (la que usará el <img>)
+                String publicPath = rawPath != null ? ("/uploads/" + rawPath) : null;
+                // Evitar duplicación si rawPath ya empezaba con /uploads/
+                if (publicPath != null && publicPath.startsWith("/uploads//uploads/")) {
+                    publicPath = publicPath.replace("/uploads//uploads/", "/uploads/");
                 }
+
                 row.put("hasPaymentProof", true);
-                row.put("paymentProofPath", path);
+                row.put("paymentProofPath", publicPath);
                 row.put("paymentProofUploadedAt", proof.getUploadedAt());
+                row.put("proofId", proof.getId());
+                row.put("proofMatchId", proof.getMatchId());
+                log.info("✅ Ruta pública para {}: {}", userName, publicPath);
             } else {
                 row.put("hasPaymentProof", false);
             }
         } catch (Exception ex) {
-            log.error("Error al consultar comprobante para matchId={}, playerId={}", matchId, playerId, ex);
+            log.error("Error en procesarComprobante: {}", ex.getMessage(), ex);
             row.put("hasPaymentProof", false);
         }
     }
@@ -523,28 +545,42 @@ public class AdminPanelController {
     private Long extractPlayerId(Object r) {
         if (r == null) return null;
         try {
-            for (String mName : new String[]{"getJugador", "getPlayer", "getUser", "getUserDto"}) {
+            // Lista de posibles nombres de getters para el jugador o su ID
+            String[] playerGetters = {"getJugador", "getPlayer", "getUser", "getUserDto"};
+            for (String getter : playerGetters) {
                 try {
-                    Method m = r.getClass().getMethod(mName);
+                    Method m = r.getClass().getMethod(getter);
                     Object playerObj = m.invoke(r);
-                    if (playerObj == null) continue;
-                    try {
-                        Method idM = playerObj.getClass().getMethod("getId");
-                        Object idVal = idM.invoke(playerObj);
-                        if (idVal instanceof Number) return ((Number) idVal).longValue();
-                    } catch (NoSuchMethodException ignored) {}
-                    if (playerObj instanceof Number) return ((Number) playerObj).longValue();
+                    if (playerObj != null) {
+                        // Si es un objeto, intenta obtener su ID
+                        try {
+                            Method idMethod = playerObj.getClass().getMethod("getId");
+                            Object idVal = idMethod.invoke(playerObj);
+                            if (idVal instanceof Number) return ((Number) idVal).longValue();
+                        } catch (NoSuchMethodException ignored) {}
+                        // Si directamente es un número (por si acaso)
+                        if (playerObj instanceof Number) return ((Number) playerObj).longValue();
+                    }
                 } catch (NoSuchMethodException ignored) {}
             }
-            for (String idGetter : new String[]{"getJugadorId","getPlayerId","getUserId","getId"}) {
+            // Buscar campos directos que sean ID de jugador
+            String[] idGetters = {"getJugadorId", "getPlayerId", "getUserId", "getId"};
+            for (String idGetter : idGetters) {
                 try {
                     Method m = r.getClass().getMethod(idGetter);
                     Object val = m.invoke(r);
                     if (val instanceof Number) return ((Number) val).longValue();
                 } catch (NoSuchMethodException ignored) {}
             }
+            // Último recurso: buscar campos públicos o usar reflexión de campo (menos seguro)
+            try {
+                Field field = r.getClass().getDeclaredField("playerId");
+                field.setAccessible(true);
+                Object val = field.get(r);
+                if (val instanceof Number) return ((Number) val).longValue();
+            } catch (NoSuchFieldException | IllegalAccessException ignored) {}
         } catch (Exception e) {
-            log.debug("extractPlayerId fallo: {}", e.getMessage());
+            log.warn("extractPlayerId falló para clase {}: {}", r.getClass().getSimpleName(), e.getMessage());
         }
         return null;
     }
@@ -1062,10 +1098,25 @@ public class AdminPanelController {
     @GetMapping("/public/encuentros/entre-fechas")
     public String verEncuentrosEntreFechas(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
-            LocalDate hasta,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             Model model) {
+
         if (desde != null && hasta != null) {
-            List<MatchResumenDTO> encuentros = matchService.obtenerEncuentrosEntreFechas(desde, hasta);
+            // 🔐 VALIDACIÓN DE SEGURIDAD: rango máximo de 365 días
+            if (ChronoUnit.DAYS.between(desde, hasta) > 365) {
+                model.addAttribute("error", "El rango de fechas no puede superar 1 año.");
+                return "public/encuentros/busqueda-entre-fechas";
+            }
+
+            // ✅ Usar el método que trae TODOS los partidos (sin límite de semana)
+            List<MatchResumenDTO> encuentros = matchService.obtenerEncuentrosEntreFechasConParticipaciones(desde, hasta);
+
+            // 🔐 LIMITAR resultados a 500 por seguridad (evita sobrecarga)
+            if (encuentros.size() > 30) {
+                encuentros = encuentros.subList(0, 30);
+                model.addAttribute("warning", "Demasiados resultados. Se muestran los primeros 500.");
+            }
+
             model.addAttribute("encuentros", encuentros);
         }
         return "public/encuentros/busqueda-entre-fechas";

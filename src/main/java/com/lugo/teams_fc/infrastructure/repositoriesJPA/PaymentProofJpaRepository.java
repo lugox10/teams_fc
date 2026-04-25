@@ -19,4 +19,5 @@ public interface PaymentProofJpaRepository extends JpaRepository<PaymentProofEnt
     List<PaymentProofEntity> findByLeagueId(Long leagueId);
 
 
+    Optional<PaymentProofEntity> findFirstByPlayerIdAndActiveTrue(Long playerId);
 }

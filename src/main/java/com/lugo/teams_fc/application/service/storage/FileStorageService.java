@@ -47,45 +47,48 @@ public class FileStorageService {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("El archivo está vacío");
         }
+
         if (file.getSize() > DEFAULT_MAX_BYTES) {
             throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido (" + DEFAULT_MAX_BYTES + " bytes)");
         }
 
-        // Validar extensión (solo imágenes, sin PDF ni GIF)
+        // Validar extensión permitida
         String original = Optional.ofNullable(file.getOriginalFilename()).orElse("file");
         String extension = original.contains(".") ? original.substring(original.lastIndexOf(".")) : ".jpg";
         String extLower = extension.toLowerCase();
+
         if (!extLower.matches("\\.(jpg|jpeg|png|webp|avif)")) {
-            throw new IllegalArgumentException("Formato no permitido. Solo JPG, JPEG, PNG o WEBP");
+            throw new IllegalArgumentException("Formato no permitido. Solo JPG, JPEG, PNG, WEBP o AVIF");
         }
 
-        // Generar nombre final con extensión .jpg (convertimos todo a JPG para optimizar)
-        String nombreFinal = nombreDeseado + "_" + UUID.randomUUID().toString() + ".jpg";
+        // Normalizar subcarpeta
+        String carpeta = (subcarpeta == null || subcarpeta.isBlank()) ? "misc" : subcarpeta.trim();
 
-        // Rutas (igual que original)
+        // Base del nombre
+        String baseName = nombreDeseado + "_" + UUID.randomUUID();
+
+        // Rutas
         Path destinoDir;
         String rutaRelativa;
+
         if (leagueId == null) {
-            destinoDir = Paths.get(baseDir, subcarpeta).toAbsolutePath().normalize();
-            rutaRelativa = subcarpeta + "/" + nombreFinal;
+            destinoDir = Paths.get(baseDir, carpeta).toAbsolutePath().normalize();
         } else {
-            destinoDir = Paths.get(baseDir, "ligas", String.valueOf(leagueId), subcarpeta).toAbsolutePath().normalize();
-            rutaRelativa = "ligas/" + leagueId + "/" + subcarpeta + "/" + nombreFinal;
+            destinoDir = Paths.get(baseDir, "ligas", String.valueOf(leagueId), carpeta).toAbsolutePath().normalize();
         }
 
         Files.createDirectories(destinoDir);
-        Path destinoFinal = destinoDir.resolve(nombreFinal);
 
-        // Leer bytes una sola vez
         byte[] fileBytes = file.getBytes();
 
-        // Optimizar imagen (convertir a JPG, redimensionar, comprimir)
+        // Intentar convertir/optimizar a JPG si ImageIO lo soporta
         try (ByteArrayInputStream bais = new ByteArrayInputStream(fileBytes)) {
             BufferedImage originalImage = ImageIO.read(bais);
-            if (originalImage == null) {
-                // Fallback: guardar original sin optimizar
-                Files.write(destinoFinal, fileBytes);
-            } else {
+
+            if (originalImage != null) {
+                String nombreFinal = baseName + ".jpg";
+                Path destinoFinal = destinoDir.resolve(nombreFinal);
+
                 int originalWidth = originalImage.getWidth();
                 int originalHeight = originalImage.getHeight();
                 int targetWidth = Math.min(originalWidth, 1920);
@@ -97,20 +100,42 @@ public class FileStorageService {
                         .outputQuality(0.85)
                         .toFile(destinoFinal.toFile());
 
-                log.info("Imagen optimizada: {}x{} -> {}x{} (aprox), calidad 85%, guardada en {}",
-                        originalWidth, originalHeight, targetWidth,
-                        (targetWidth * originalHeight / originalWidth), destinoFinal);
+                if (leagueId == null) {
+                    rutaRelativa = carpeta + "/" + nombreFinal;
+                } else {
+                    rutaRelativa = "ligas/" + leagueId + "/" + carpeta + "/" + nombreFinal;
+                }
+
+                log.info("Imagen optimizada y convertida a JPG: {}x{} -> width={} guardada en {}",
+                        originalWidth, originalHeight, targetWidth, destinoFinal);
+
+                return rutaRelativa;
             }
         } catch (Exception e) {
-            // Fallback: guardar original
-            log.error("Error al optimizar imagen, guardando original: {}", e.getMessage());
-            Files.write(destinoFinal, fileBytes);
+            log.warn("No se pudo convertir la imagen a JPG, se guardará en formato original: {}", e.getMessage());
         }
 
-        log.info("Archivo guardado correctamente: {}", destinoFinal);
+        // Fallback robusto: guardar el archivo original con su extensión real
+        String nombreFinalOriginal = baseName + extLower;
+        Path destinoFinalOriginal = destinoDir.resolve(nombreFinalOriginal);
+
+        Files.write(
+                destinoFinalOriginal,
+                fileBytes,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.WRITE
+        );
+
+        if (leagueId == null) {
+            rutaRelativa = carpeta + "/" + nombreFinalOriginal;
+        } else {
+            rutaRelativa = "ligas/" + leagueId + "/" + carpeta + "/" + nombreFinalOriginal;
+        }
+
+        log.info("Archivo guardado en formato original sin conversión: {}", destinoFinalOriginal);
         return rutaRelativa;
     }
-
     /**
      * Método de compatibilidad para archivos globales (sin liga).
      */

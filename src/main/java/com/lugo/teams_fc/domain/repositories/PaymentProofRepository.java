@@ -12,5 +12,6 @@ public interface PaymentProofRepository {
 
     PaymentProofEntity save(PaymentProofEntity paymentProofEntity);
     List<PaymentProofEntity> findByLeagueId(Long leagueId);
+    Optional<PaymentProofEntity> findFirstByPlayerIdAndActiveTrue(Long playerId);
 
 }

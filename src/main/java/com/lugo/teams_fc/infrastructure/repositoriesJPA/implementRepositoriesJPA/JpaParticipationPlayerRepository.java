@@ -143,4 +143,9 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
         return springDataRepo.findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(jugadorId, leagueId);
     }
 
+    @Override
+    public Object countByEncuentroIdAndAsistenciaConfirmadaTrue(Long id) {
+        return springDataRepo.countByEncuentroIdAndAsistenciaConfirmadaTrue(id);
+    }
+
 }

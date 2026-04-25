@@ -70,4 +70,5 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
 
     List<ParticipationPlayer> findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(Long jugadorId, Long leagueId);
 
+    Object countByEncuentroIdAndAsistenciaConfirmadaTrue(Long id);
 }

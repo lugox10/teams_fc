@@ -161,13 +161,13 @@
                         <h3 class="h5 mt-3 text-gold">Encuentros anteriores</h3>
                         <p class="text-white-50 small">Revisá los detalles de los encuentros anteriores</p>
                         <a th:href="@{/web/public/encuentros/entre-fechas(
-                        desde=${#temporals.format(#temporals.createNow().minusDays(30), 'yyyy-MM-dd')},
+                        desde=${#temporals.format(#temporals.createNow().minusDays(60), 'yyyy-MM-dd')},
                         hasta=${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')},
                         ligaId=${ligaId})}"
                            class="fifa-btn fifa-btn-outline mt-3 w-100"
                            data-bs-toggle="tooltip"
                            data-bs-placement="top"
-                           title="Ver los partidos de los últimos 30 días">
+                           title="Ver los partidos de los últimos 60 días">
                             Ver Encuentros
                         </a>
                     </div>

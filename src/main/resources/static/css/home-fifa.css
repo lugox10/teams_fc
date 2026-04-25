@@ -6,7 +6,7 @@
    /* ---------- FONDO DE PÁGINA (PLAYER) ---------- */
    .home-page-section-home {
        min-height: 100vh;
-       background-image: url('/teams-fc/images/cancha3.png');
+       background-image: url('/images/cancha3.png');
        background-size: cover;
        background-position: center;
        background-repeat: no-repeat;
@@ -34,7 +34,7 @@
      /* ---------- FONDO DE PÁGINA (PLAYER) ---------- */
       .perfil-page-section {
           min-height: 100vh;
-          background-image: url('/teams-fc/images/cancha3.png');
+          background-image: url('/images/cancha3.png');
           background-size: cover;
           background-position: center;
           background-repeat: no-repeat;
@@ -65,7 +65,7 @@
    .home-page-section-home,
    .home-page-section-player {
        min-height: 100vh;
-       background-image: url('/teams-fc/images/cancha3.png');
+       background-image: url('/images/cancha3.png');
        background-size: cover;
        background-position: center;
        background-repeat: no-repeat;
@@ -99,7 +99,7 @@
 /* ---------- FONDO DE PÁGINA (PLAYER) ---------- */
 .home-page-section-player {
     min-height: 100vh;
-    background-image: url('/teams-fc/images/cancha3.png');
+    background-image: url('/images/cancha3.png');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -131,7 +131,7 @@
 /* ---------- FONDO DE PÁGINA ---------- */
 .home-page-section {
     min-height: 100vh;
-    background-image: url('/teams-fc/images/cancha3.png');
+    background-image: url('/images/cancha3.png');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -162,7 +162,7 @@
 /* ---------- FONDO DE PÁGINA (detalle ncuentro ) ---------- */
 .detalle-encuentro-section {
     min-height: 100vh;
-    background-image: url('/teams-fc/images/cancha11.jpg');
+    background-image: url('/images/cancha11.jpg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

@@ -34,4 +34,9 @@ public class PaymentProofRepositoryAdapter implements PaymentProofRepository {
     public List<PaymentProofEntity> findByLeagueId(Long leagueId) {
         return jpaRepository.findByLeagueId(leagueId);
     }
+
+    @Override
+    public Optional<PaymentProofEntity> findFirstByPlayerIdAndActiveTrue(Long playerId) {
+        return jpaRepository.findFirstByPlayerIdAndActiveTrue(playerId);
+    }
 }

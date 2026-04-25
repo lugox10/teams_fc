@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -141,8 +143,8 @@ public class DetalleEncuentroActualController {
     }
 
     // =========================================================================
-    // 3. BÚSQUEDA DE ENCUENTROS POR RANGO DE FECHAS (público)
-    // =========================================================================
+// BÚSQUEDA DE ENCUENTROS POR RANGO DE FECHAS (público)
+// =========================================================================
     @GetMapping("/encuentros/entre-fechas")
     public String verEncuentrosEntreFechas(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
@@ -150,25 +152,74 @@ public class DetalleEncuentroActualController {
             @RequestParam(required = false) Long ligaId,
             Model model) {
 
-        if (desde == null) desde = LocalDate.now().minusDays(30);
-        if (hasta == null) hasta = LocalDate.now();
+        // 1. Determinar la liga: si no viene en parámetro, obtener del usuario autenticado (solo si está logueado)
+        Long leagueId = ligaId;
+        if (leagueId == null) {
+            try {
+                leagueId = activeLeagueService.getCurrentLeagueId();
+            } catch (RuntimeException e) {
+                // Usuario anónimo o sin liga
+                leagueId = null;
+            }
+        }
+
+        // Si no hay liga ni parámetro, mostrar error
+        if (leagueId == null) {
+            model.addAttribute("error", "No se pudo identificar la liga. Por favor, inicia sesión o especifica una liga.");
+            model.addAttribute("encuentros", Collections.emptyList());
+            return "public/encuentros/busqueda-entre-fechas";
+        }
 
         List<MatchResumenDTO> encuentros;
-        if (ligaId != null) {
-            encuentros = matchService.obtenerEncuentrosEntreFechasConParticipaciones(desde, hasta, ligaId);
+
+        // 2. Si no se proporcionan fechas → mostrar los 2 últimos encuentros
+        if (desde == null && hasta == null) {
+            encuentros = matchService.getLastNMatches(leagueId, 2);
+            model.addAttribute("modo", "ultimos");
         } else {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            boolean isAuthenticated = auth != null && auth.isAuthenticated()
-                    && !"anonymousUser".equals(auth.getPrincipal());
-            encuentros = isAuthenticated
-                    ? matchService.obtenerEncuentrosEntreFechasConParticipaciones(desde, hasta)
-                    : Collections.emptyList();
+            // 3. Si hay fechas, validar rango máximo (1 año)
+            if (desde == null) desde = LocalDate.now().minusDays(30);
+            if (hasta == null) hasta = LocalDate.now();
+
+            if (ChronoUnit.DAYS.between(desde, hasta) > 365) {
+                model.addAttribute("error", "El rango de fechas no puede superar 1 año.");
+                model.addAttribute("encuentros", Collections.emptyList());
+                return "public/encuentros/busqueda-entre-fechas";
+            }
+
+            // 4. Buscar todos los partidos en el rango
+            encuentros = matchService.obtenerEncuentrosEntreFechasConParticipaciones(desde, hasta, leagueId);
+
+            // 5. Límite de seguridad (máximo 500)
+            final int MAX_RESULTADOS = 500;
+            if (encuentros.size() > MAX_RESULTADOS) {
+                encuentros = encuentros.subList(0, MAX_RESULTADOS);
+                model.addAttribute("warning", "Demasiados resultados. Se muestran los primeros " + MAX_RESULTADOS + ".");
+            }
+            model.addAttribute("modo", "busqueda");
+        }
+
+        // 6. Ordenar por fecha descendente (el más reciente primero)
+        // 🔥 Convertir a lista mutable si es inmutable (por si acaso)
+        if (encuentros.isEmpty()) {
+            encuentros = new ArrayList<>();
+        } else {
+            // Asegurar que sea mutable
+            if (!(encuentros instanceof ArrayList)) {
+                encuentros = new ArrayList<>(encuentros);
+            }
+        }
+        encuentros.sort(Comparator.comparing(MatchResumenDTO::getFecha).reversed());
+
+        // 7. Destacar el último encuentro (el primero de la lista)
+        if (!encuentros.isEmpty()) {
+            model.addAttribute("ultimoEncuentro", encuentros.get(0));
         }
 
         model.addAttribute("encuentros", encuentros);
         model.addAttribute("desde", desde);
         model.addAttribute("hasta", hasta);
-        model.addAttribute("ligaId", ligaId);
+        model.addAttribute("ligaId", leagueId);
         return "public/encuentros/busqueda-entre-fechas";
     }
 

@@ -19,7 +19,7 @@
 
 .league-detail-section {
     /* Asegúrate de usar la nueva imagen de alta calidad aquí */
-    background-image: url('/teams-fc/images/cancha2.jpg');
+    background-image: url('/images/cancha2.jpg');
 }
 
 .league-detail-section .container {
@@ -48,7 +48,7 @@
 
 .detalle-encuentro-section {
     /* Asegúrate de usar la nueva imagen de alta calidad aquí */
-    background-image: url('/teams-fc/images/cancha11.jpg');
+    background-image: url('/images/cancha11.jpg');
 }
 
 .detalle-encuentro-section .container {

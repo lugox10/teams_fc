@@ -566,7 +566,11 @@
                                                     class="btn btn-sm btn-outline-info btn-ver-comprobante"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalPaymentProof"
-                                                    th:attr="data-username=${j.userName}, data-img=${j.paymentProofPath}, data-date=${#temporals.format(j.paymentProofUploadedAt, 'dd/MM/yyyy HH:mm')}, data-match-id=${match.id}">
+                                                    th:attr="data-username=${j.userName},
+                                                       data-img=${j.paymentProofPath},
+                                                       data-date=${#temporals.format(j.paymentProofUploadedAt, 'dd/MM/yyyy HH:mm')},
+                                                       data-match-id=${j.proofMatchId},
+                                                       data-proof-id=${j.proofId}">
                                                 👁 Ver capture
                                             </button>
                                         </td>
@@ -879,61 +883,61 @@
         </div>
     </div>
 
-    <!-- MODAL COMPROBANTE -->
-    <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content fifa-modal">
-                <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title">🧾 Comprobante de Pago</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="text-center mb-4">
-                        <div class="d-flex align-items-center justify-content-center mb-2">
-                            <span class="badge bg-primary me-2">👤</span>
-                            <h5 class="mb-0" id="pp-username">--</h5>
-                        </div>
-                        <p class="text-warning small mb-0">
-                            <i class="bi bi-calendar me-1"></i>
-                            Subido el <span id="pp-date">--</span>
-                        </p>
+        <!-- MODAL COMPROBANTE -->
+        <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content fifa-modal">
+
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title">🧾 Comprobante de Pago</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
 
-                    <div class="image-container mb-4">
-                        <div id="image-loading" class="text-center d-none">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Cargando imagen...</span>
+                    <div class="modal-body">
+
+                        <div class="text-center mb-4">
+                            <div class="d-flex align-items-center justify-content-center mb-2">
+                                <span class="badge bg-primary me-2">👤</span>
+                                <h5 class="mb-0" id="pp-username">--</h5>
                             </div>
-                            <p class="mt-2 text-muted">Cargando comprobante...</p>
+                            <p class="text-warning small mb-0">
+                                <i class="bi bi-calendar me-1"></i>
+                                Subido el <span id="pp-date">--</span>
+                            </p>
                         </div>
 
-                        <div id="image-loaded" class="d-none">
-                            <img id="pp-image" src="" class="img-fluid rounded shadow-lg border" alt="Comprobante de pago" style="max-height: 400px;">
-                        </div>
+                        <div class="image-container mb-4">
 
-                        <div id="no-image" class="text-center d-none">
-                            <div class="alert alert-warning mb-0">
-                                <i class="bi bi-exclamation-triangle me-2"></i>
-                                No hay comprobante disponible
+                            <div id="image-loading" class="text-center d-none">
+                                <div class="spinner-border text-primary"></div>
+                                <p class="mt-2 text-muted">Cargando comprobante...</p>
                             </div>
+
+                            <div id="image-loaded" class="d-none">
+                                <img id="pp-image"
+                                     class="img-fluid rounded shadow-lg border"
+                                     style="max-height: 400px;">
+                            </div>
+
+                            <div id="no-image" class="text-center d-none">
+                                <div class="alert alert-warning mb-0">
+                                    No hay comprobante disponible
+                                </div>
+                            </div>
+
                         </div>
                     </div>
-                </div>
 
-                <div class="modal-footer justify-content-between">
-                    <form id="confirmPaymentForm" method="post" class="d-inline">
-                        <input type="hidden" name="username" id="pp-username-input"/>
-                        <button type="submit" class="fifa-btn fifa-btn-primary" id="confirm-btn">
-                            <i class="bi bi-check-circle me-2"></i> Confirmar pago
+                    <!-- 🔒 FORM SEGURO -->
+                    <div class="modal-footer justify-content-end">
+                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">
+                            Cerrar
                         </button>
-                    </form>
-                    <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">
-                        <i class="bi bi-x-circle me-2"></i> Cerrar
-                    </button>
+                    </div>
+
                 </div>
             </div>
         </div>
-    </div>
 
     <!-- GUÍA DE AYUDA -->
     <div id="pageGuideContent" style="display: none;">

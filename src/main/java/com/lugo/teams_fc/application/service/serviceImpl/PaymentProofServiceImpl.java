@@ -5,8 +5,10 @@ import com.lugo.teams_fc.application.service.PaymentProofService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.storage.FileStorageService;
 import com.lugo.teams_fc.application.service.storage.PaymentService;
+import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.PaymentProofEntity;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
+import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.infrastructure.repositoriesJPA.PaymentProofJpaRepository;
 import org.slf4j.Logger;
@@ -33,6 +35,7 @@ public class PaymentProofServiceImpl implements PaymentProofService {
     private final PaymentProofJpaRepository paymentProofJpaRepository;
     private final ParticipationPlayerRepository participationPlayerRepository;
     private final ActiveLeagueService activeLeagueService;
+    private final MatchRepository matchRepository;
 
     @Override
     @Transactional
@@ -45,15 +48,13 @@ public class PaymentProofServiceImpl implements PaymentProofService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "matchId es obligatorio.");
         }
 
-        // Obtener la participación (el método de PaymentService debería verificar que el match pertenezca a la liga activa)
+        // Obtener la participación
         ParticipationPlayer pp = paymentService.getParticipationOrThrow(matchId, username);
 
-        // Verificar adicionalmente que la liga de la participación coincida con la liga activa (por si acaso)
-        Long leagueId = activeLeagueService.getCurrentLeagueId();
-        if (!pp.getLeagueId().equals(leagueId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "El encuentro no pertenece a tu liga activa.");
-        }
+        // Obtener el partido para saber su liga (en lugar de usar ActiveLeagueService)
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partido no encontrado"));
+        Long leagueId = match.getLeague().getId();   // La liga a la que pertenece el partido
 
         // Validar reglas de negocio (pago inmediato, etc.)
         paymentService.validateCanUploadProof(pp);
@@ -100,7 +101,7 @@ public class PaymentProofServiceImpl implements PaymentProofService {
         PaymentProofEntity newProof = PaymentProofEntity.builder()
                 .matchId(matchId)
                 .playerId(playerId)
-                .leagueId(leagueId)   // ← NUEVO: asignar liga activa
+                .leagueId(leagueId)
                 .imagePath(rutaGuardada)
                 .uploadedAt(LocalDateTime.now())
                 .active(true)

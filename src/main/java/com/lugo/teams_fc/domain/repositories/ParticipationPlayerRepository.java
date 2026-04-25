@@ -57,4 +57,6 @@ public interface ParticipationPlayerRepository {
     long countDistinctEncuentrosByLeagueId(Long leagueId);
     List<ParticipationPlayer> findByJugadorIdAndLeagueIdAndCanceladaFalse(Long jugadorId, Long leagueId);
     List<ParticipationPlayer> findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(Long jugadorId, Long leagueId);
+
+    Object countByEncuentroIdAndAsistenciaConfirmadaTrue(Long id);
 }

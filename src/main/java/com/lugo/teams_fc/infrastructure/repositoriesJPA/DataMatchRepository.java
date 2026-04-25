@@ -80,4 +80,8 @@ public interface DataMatchRepository extends JpaRepository<Match, Long> {
     List<Match> findByLeagueIdOrderByFechaDesc(Long leagueId);
 
     Optional<Match> findTopByEstadoAndLeagueIdOrderByFechaAsc(EstadoEncuentro estadoEncuentro, Long leagueId);
+
+    @Query(value = "SELECT * FROM match m WHERE m.league_id = :leagueId ORDER BY m.fecha DESC LIMIT :n", nativeQuery = true)
+    List<Match> findTopNByLeagueIdOrderByFechaDesc(@Param("leagueId") Long leagueId, @Param("n") int n);
+
 }
