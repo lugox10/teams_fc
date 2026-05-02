@@ -62,7 +62,7 @@
                             <span th:if="${currentUserLeague != null}" class="badge bg-info ms-2" th:text="${currentUserLeague}"></span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarAdmin">
-                            <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/crear-encuentro}">👤 Admin</a></li>
+                            <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/panel}">👤 Admin</a></li>
                             <li>
                                 <a class="dropdown-item" th:if="${match != null}"
                                    th:href="@{/web/adminHome/admin/editar-encuentro}">⚙ Editar encuentro</a>
@@ -72,10 +72,12 @@
                             <li><a class="dropdown-item" th:href="@{/web/adminHome/admin/crear-encuentro}">➕ Crear Encuentro</a></li>
                             <li>
                                 <a class="dropdown-item" th:if="${match != null}"
-                                   th:href="@{/web/adminHome/admin/match-teams-edit}">⚙ Editar Equipos</a>
+                                   th:href="@{/web/adminHome/admin/match/{id}/teams/edit(id=${match.id})}">⚙ Editar Equipos</a>
+
                                 <span th:if="${match == null}" class="text-muted">⚙ Editar Equipos</span>
                             </li>
                             <li><a class="dropdown-item" th:href="@{/web/public/ranking(ligaId=${currentUserLeagueId})}">🏆 Ranking</a></li>
+
                         </ul>
                     </li>
 

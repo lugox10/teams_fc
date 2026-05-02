@@ -1,7 +1,5 @@
-<!-- detalle-partido.html-->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
-
       th:replace="~{layout :: layout('Inicio - Teams FC', ~{::section})}">
 <head>
     <title th:fragment="titulo">Detalle del Partido</title>
@@ -13,65 +11,35 @@
 
         <!-- ========== ENCABEZADO DEL PARTIDO ========== -->
         <div class="text-center mb-5">
-            <h2 class="fw-bold text-warning mb-4"
-                th:text="'⚽ ' + ${detalle.jornada}">
-                Jornada</h2>
-
-
+            <h2 class="fw-bold text-warning mb-4" th:text="'⚽ ' + ${detalle.jornada}">Jornada</h2>
             <div class="position-relative text-white">
-                <!-- Foto de la cancha (con fallback) -->
                 <img th:if="${detalle.fotoCancha != null}"
                      th:src="@{${detalle.fotoCancha}}"
-                     class="w-100"
-                     style="height: 400px; object-fit: cover;"
+                     class="w-100" style="height: 400px; object-fit: cover;"
                      alt="Foto de la cancha">
                 <img th:if="${detalle.fotoCancha == null}"
                      th:src="@{/images/default.jpg}"
-                     class="w-100"
-                     style="height: 400px; object-fit: cover;"
+                     class="w-100" style="height: 400px; object-fit: cover;"
                      alt="Foto por defecto">
-
-                <!-- Overlay con información básica -->
                 <div class="position-absolute top-0 start-0 w-100 h-100
                             d-flex flex-column justify-content-center align-items-center
                             px-4 text-center"
                      style="background: linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(0,0,0,0.8));">
-                    <p th:if="${detalle.observaciones != null}"
-                       class="fst-italic mb-2"
-                       th:text="'📝 ' + ${detalle.observaciones}">
-                    </p>
-                    <p class="mb-1">
-                        <i class="bi bi-geo-alt-fill text-danger"></i>
-                        <span th:text="${detalle.ubicacion}">Ubicación</span>
-                    </p>
-                    <p class="mb-1">
-                        <i class="bi bi-calendar-event-fill text-primary"></i>
-                        <span th:text="${#temporals.format(detalle.fecha, 'dd/MM/yyyy')}">Fecha</span>
-                    </p>
-                    <p class="mb-1">
-                        <i class="bi bi-clock-fill text-success"></i>
-                        <span th:text="${detalle.horaInicio} + ' (' + ${detalle.duracion} + ' min)'">Hora</span>
-                    </p>
-                    <p class="mb-1">
-                        <i class="bi bi-grid-1x2-fill text-info"></i>
-                        <span th:text="${detalle.tipoDeCancha}">Tipo de cancha</span>
-                    </p>
-                    <p>
-                        <i class="bi bi-cloud-sun-fill text-warning"></i>
-                        <span th:text="${detalle.clima}">Clima</span>
-                    </p>
+                    <p th:if="${detalle.observaciones != null}" class="fst-italic mb-2" th:text="'📝 ' + ${detalle.observaciones}"></p>
+                    <p class="mb-1"><i class="bi bi-geo-alt-fill text-danger"></i> <span th:text="${detalle.ubicacion}">Ubicación</span></p>
+                    <p class="mb-1"><i class="bi bi-calendar-event-fill text-primary"></i> <span th:text="${#temporals.format(detalle.fecha, 'dd/MM/yyyy')}">Fecha</span></p>
+                    <p class="mb-1"><i class="bi bi-clock-fill text-success"></i> <span th:text="${detalle.horaInicio} + ' (' + ${detalle.duracion} + ' min)'">Hora</span></p>
+                    <p class="mb-1"><i class="bi bi-grid-1x2-fill text-info"></i> <span th:text="${detalle.tipoDeCancha}">Tipo de cancha</span></p>
+                    <p><i class="bi bi-cloud-sun-fill text-warning"></i> <span th:text="${detalle.clima}">Clima</span></p>
                 </div>
             </div>
-
             <div class="mt-4">
-                <span class="badge bg-secondary me-2"
-                      th:text="'Estado: ' + ${detalle.estado}">Estado</span>
-                <span class="badge bg-success"
-                      th:text="'Confirmados: ' + ${detalle.jugadoresConfirmados}">0 jugadores</span>
+                <span class="badge bg-secondary me-2" th:text="'Estado: ' + ${detalle.estado}">Estado</span>
+                <span class="badge bg-success" th:text="'Confirmados: ' + ${detalle.jugadoresConfirmados}">0 jugadores</span>
             </div>
         </div>
 
-        <!-- ========== DISTRIBUCIÓN POR POSICIÓN (OCUPADOS) ========== -->
+        <!-- DISTRIBUCIÓN POR POSICIÓN -->
         <div class="card mb-4">
             <div class="card-header bg-info text-white text-center">
                 <h5 class="mb-0">📊 Distribución por Posición (Ocupados)</h5>
@@ -79,235 +47,169 @@
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table table-sm table-striped text-center">
-                        <thead>
-
-                        <th>Posición</th>
-                        <th>Ocupados</th>
-                        </thead>
+                        <thead><th>Posición</th><th>Ocupados</th></thead>
                         <tbody>
                         <tr th:each="pos : ${posicionesDisponibles}">
                             <td th:text="${pos.posicion}">DELANTERO</td>
                             <td th:text="${pos.ocupados}">1</td>
                         </tr>
                         </tbody>
-                        <tfoot>
-
-                        <th>Total</th>
-                        <th th:text="${totalOcupados}">3</th>
-                        </tfoot>
+                        <tfoot><th>Total</th><th th:text="${totalOcupados}">3</th></tfoot>
                     </table>
                 </div>
             </div>
         </div>
 
-        <!-- ========== EQUIPOS Y JUGADORES ========== -->
+        <!-- EQUIPOS Y JUGADORES -->
         <div class="row g-4">
-            <!-- Equipo A -->
+            <!-- EQUIPO A -->
             <div class="col-md-6" th:if="${detalle.equipoA != null}">
-                <div class="card h-100 border-0 shadow-sm">
-                    <div class="card-header bg-dark text-white text-center">
+                <div class="card h-100 border-0 shadow-lg rounded-4">
+                    <div class="card-header bg-dark text-white text-center rounded-top-4">
                         <h3 class="h5 mb-0" th:text="${detalle.equipoA.nombre}">Equipo A</h3>
                     </div>
                     <div class="card-body">
-                        <!-- Observaciones del equipo -->
-                        <div th:if="${detalle.equipoA.observacionesTeam != null}" class="alert alert-light py-1 mb-2">
-                            <small class="fst-italic text-muted" th:text="'📋 ' + ${detalle.equipoA.observacionesTeam}"></small>
+                        <div th:if="${detalle.equipoA.observacionesTeam != null}" class="alert alert-light py-1 mb-3">
+                            <small class="fst-italic text-danger" th:text="'📋 ' + ${detalle.equipoA.observacionesTeam}"></small>
                         </div>
-                        <!-- Lista de jugadores del equipo A -->
                         <ul class="list-group list-group-flush">
-                            <li class="list-group-item d-flex justify-content-between align-items-center"
+                            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center py-2"
                                 th:each="jugador : ${detalle.jugadores}"
                                 th:if="${jugador.equipoId == detalle.equipoA.id}">
-                                <div>
-                                    <strong th:text="${jugador.nombreJugador}">Jugador</strong>
-                                    <span class="badge bg-secondary ms-2"
-                                          th:text="${jugador.posicionDeJuego}">Posición</span>
+                                <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2">
+                                    <strong class="text-warning" th:text="${jugador.nombreJugador}">Jugador</strong>
+                                    <span class="badge bg-danger" th:text="${jugador.posicionDeJuego}">Posición</span>
                                 </div>
-                                <div class="text-end">
+                                <div class="d-flex flex-wrap gap-3 mt-2 mt-sm-0">
+                                    <!-- Goles con emoji y texto explícito -->
                                     <span th:if="${jugador.golesMarcados != null and jugador.golesMarcados > 0}"
-                                          class="badge bg-success me-1"
-                                          data-bs-toggle="tooltip" data-bs-placement="top"
-                                          th:title="'Goles marcados: ' + ${jugador.golesMarcados}">
-                                        <i class="bi bi-star-fill"></i> <span th:text="${jugador.golesMarcados}">0</span>
+                                          class="badge bg-success d-flex align-items-center gap-1 px-3 py-2">
+                                        ⚽ Goles: <strong th:text="${jugador.golesMarcados}">0</strong>
                                     </span>
+                                    <!-- Asistencias con emoji y texto explícito -->
                                     <span th:if="${jugador.asistencias != null and jugador.asistencias > 0}"
-                                          class="badge bg-primary"
-                                          data-bs-toggle="tooltip" data-bs-placement="top"
-                                          th:title="'Asistencias: ' + ${jugador.asistencias}">
-                                        <i class="bi bi-arrow-up-right-circle-fill"></i> <span th:text="${jugador.asistencias}">0</span>
+                                          class="badge bg-primary d-flex align-items-center gap-1 px-3 py-2">
+                                        🎯 Asistencias: <strong th:text="${jugador.asistencias}">0</strong>
                                     </span>
+                                    <span th:if="${(jugador.golesMarcados == null or jugador.golesMarcados == 0) and (jugador.asistencias == null or jugador.asistencias == 0)}"
+                                          class="text-muted small">Sin estadísticas</span>
                                 </div>
                             </li>
                         </ul>
-                        <!-- Total de goles del equipo -->
-                        <p class="mt-3 fw-bold text-center">
-                            ⚽ Goles totales: <span th:text="${detalle.equipoA.totalGolesMarcados}">0</span>
+                        <p class="mt-3 fw-bold text-center fs-5">
+                            ⚽ Goles totales: <strong th:text="${detalle.equipoA.totalGolesMarcados}">0</strong>
                         </p>
                     </div>
                 </div>
             </div>
 
-            <!-- Equipo B -->
+            <!-- EQUIPO B -->
             <div class="col-md-6" th:if="${detalle.equipoB != null}">
-                <div class="card h-100 border-0 shadow-sm">
-                    <div class="card-header bg-dark text-white text-center">
+                <div class="card h-100 border-0 shadow-lg rounded-4">
+                    <div class="card-header bg-dark text-white text-center rounded-top-4">
                         <h3 class="h5 mb-0" th:text="${detalle.equipoB.nombre}">Equipo B</h3>
                     </div>
                     <div class="card-body">
-                        <!-- Observaciones del equipo -->
-                        <div th:if="${detalle.equipoB.observacionesTeam != null}" class="alert alert-light py-1 mb-2">
-                            <small class="fst-italic text-muted" th:text="'📋 ' + ${detalle.equipoB.observacionesTeam}"></small>
+                        <div th:if="${detalle.equipoB.observacionesTeam != null}" class="alert alert-light py-1 mb-3">
+                            <small class="fst-italic text-danger" th:text="'📋 ' + ${detalle.equipoB.observacionesTeam}"></small>
                         </div>
-                        <!-- Lista de jugadores del equipo B -->
                         <ul class="list-group list-group-flush">
-                            <li class="list-group-item d-flex justify-content-between align-items-center"
+                            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center py-2"
                                 th:each="jugador : ${detalle.jugadores}"
                                 th:if="${jugador.equipoId == detalle.equipoB.id}">
-                                <div>
-                                    <strong th:text="${jugador.nombreJugador}">Jugador</strong>
-                                    <span class="badge bg-secondary ms-2"
-                                          th:text="${jugador.posicionDeJuego}">Posición</span>
+                                <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2">
+                                    <strong class="text-primary" th:text="${jugador.nombreJugador}">Jugador</strong>
+                                    <span class="badge bg-danger" th:text="${jugador.posicionDeJuego}">Posición</span>
                                 </div>
-                                <div class="text-end">
+                                <div class="d-flex flex-wrap gap-3 mt-2 mt-sm-0">
                                     <span th:if="${jugador.golesMarcados != null and jugador.golesMarcados > 0}"
-                                          class="badge bg-success me-1"
-                                          data-bs-toggle="tooltip" data-bs-placement="top"
-                                          th:title="'Goles marcados: ' + ${jugador.golesMarcados}">
-                                        <i class="bi bi-star-fill"></i> <span th:text="${jugador.golesMarcados}">0</span>
+                                          class="badge bg-success d-flex align-items-center gap-1 px-3 py-2">
+                                        ⚽ Goles: <strong th:text="${jugador.golesMarcados}">0</strong>
                                     </span>
                                     <span th:if="${jugador.asistencias != null and jugador.asistencias > 0}"
-                                          class="badge bg-primary"
-                                          data-bs-toggle="tooltip" data-bs-placement="top"
-                                          th:title="'Asistencias: ' + ${jugador.asistencias}">
-                                        <i class="bi bi-arrow-up-right-circle-fill"></i> <span th:text="${jugador.asistencias}">0</span>
+                                          class="badge bg-primary d-flex align-items-center gap-1 px-3 py-2">
+                                        🎯 Asistencias: <strong th:text="${jugador.asistencias}">0</strong>
                                     </span>
+                                    <span th:if="${(jugador.golesMarcados == null or jugador.golesMarcados == 0) and (jugador.asistencias == null or jugador.asistencias == 0)}"
+                                          class="text-muted small">Sin estadísticas</span>
                                 </div>
                             </li>
                         </ul>
-                        <!-- Total de goles del equipo -->
-                        <p class="mt-3 fw-bold text-center">
-                            ⚽ Goles totales: <span th:text="${detalle.equipoB.totalGolesMarcados}">0</span>
+                        <p class="mt-3 fw-bold text-center fs-5">
+                            ⚽ Goles totales: <strong th:text="${detalle.equipoB.totalGolesMarcados}">0</strong>
                         </p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ========== RESULTADO FINAL (solo si el partido está finalizado) ========== -->
+        <!-- RESULTADO FINAL -->
         <div th:if="${detalle.estado != null and detalle.estado.name() == 'FINALIZADO'}"
-             class="alert alert-success text-center mt-4 shadow">
+             class="alert alert-success text-center mt-5 shadow-lg rounded-4">
             <strong>Resultado final:</strong>
             <span th:text="${detalle.equipoA.nombre}">Equipo A</span>
             <span th:text="${detalle.golesEquipoA} + ' - ' + ${detalle.golesEquipoB}">0 - 0</span>
             <span th:text="${detalle.equipoB.nombre}">Equipo B</span>
             <span th:if="${detalle.golesEquipoA != null and detalle.golesEquipoB != null and detalle.golesEquipoA > detalle.golesEquipoB}">
-        🏆 Ganador: <span th:text="${detalle.equipoA.nombre}">Equipo A</span>
-    </span>
+                🏆 Ganador: <span th:text="${detalle.equipoA.nombre}">Equipo A</span>
+            </span>
             <span th:if="${detalle.golesEquipoA != null and detalle.golesEquipoB != null and detalle.golesEquipoB > detalle.golesEquipoA}">
-        🏆 Ganador: <span th:text="${detalle.equipoB.nombre}">Equipo B</span>
-    </span>
+                🏆 Ganador: <span th:text="${detalle.equipoB.nombre}">Equipo B</span>
+            </span>
             <span th:if="${detalle.golesEquipoA != null and detalle.golesEquipoB != null and detalle.golesEquipoA == detalle.golesEquipoB}">
-        ⚖️ Empate
-    </span>
+                ⚖️ Empate
+            </span>
         </div>
 
-        <!-- ========== RESUMEN DE ESTADÍSTICAS ========== -->
-        <div class="card mt-5 shadow">
-            <div class="card-header bg-warning text-dark text-center">
+        <!-- RESUMEN DE ESTADÍSTICAS -->
+        <div class="card mt-5 shadow-lg rounded-4">
+            <div class="card-header bg-warning text-dark text-center rounded-top-4">
                 <h5 class="mb-0">📈 Resumen de estadísticas</h5>
             </div>
             <div class="card-body text-center">
                 <div class="row">
                     <div class="col-md-6">
-                        <p><i class="bi bi-soccer-ball text-success"></i> Goles totales: <strong th:text="${totalGoles}">0</strong></p>
-                        <p><i class="bi bi-person-hearts text-info"></i> Asistencias totales: <strong th:text="${totalAsistencias}">0</strong></p>
+                        <p><span class="fs-4">⚽</span> Goles totales: <strong th:text="${totalGoles}">0</strong></p>
+                        <p><span class="fs-4">🎯</span> Asistencias totales: <strong th:text="${totalAsistencias}">0</strong></p>
                     </div>
                     <div class="col-md-6">
                         <p th:if="${maxGoleador != null}">
-                            <i class="bi bi-trophy text-warning"></i> Máx. goleador:
+                            🏆 Máx. goleador:
                             <strong th:text="${maxGoleador.nombreJugador}">Jugador</strong>
                             (<span th:text="${maxGoleador.golesMarcados}">0</span>)
                         </p>
                         <p th:if="${maxAsistidor != null}">
-                            <i class="bi bi-hand-thumbs-up-fill text-primary"></i> Máx. asistidor:
+                            💎 Máx. asistidor:
                             <strong th:text="${maxAsistidor.nombreJugador}">Jugador</strong>
                             (<span th:text="${maxAsistidor.asistencias}">0</span>)
                         </p>
                     </div>
                 </div>
             </div>
-
-            <!-- Goles por equipo (lectura) -->
-            <div class="row mb-3 text-center">
-                <div class="col" th:if="${detalle.equipoA != null}">
-                    <label class="fw-bold">⚽ <span th:text="${detalle.equipoA.nombre}">Equipo A</span></label>
-                    <p class="form-control-plaintext" th:text="${detalle.equipoA.totalGolesMarcados}">0</p>
-                </div>
-                <div class="col" th:if="${detalle.equipoB != null}">
-                    <label class="fw-bold">⚽ <span th:text="${detalle.equipoB.nombre}">Equipo B</span></label>
-                    <p class="form-control-plaintext" th:text="${detalle.equipoB.totalGolesMarcados}">0</p>
-                </div>
-            </div>
-
-            <!-- Botón para ver detalle completo de posiciones -->
-            <div class="text-center mt-3">
-                <button class="btn btn-outline-primary" type="button"
-                        onclick="document.getElementById('posicionesDetalle').classList.toggle('d-none')"
-                        data-bs-toggle="tooltip" data-bs-placement="top"
-                        title="Mostrar/ocultar la distribución detallada de ocupación por posición">
-                    <i class="bi bi-eye"></i> Ver disponibilidad por posición
-                </button>
-            </div>
-
-            <!-- Detalle de posiciones (colapsable) -->
-            <div id="posicionesDetalle" class="mt-3 d-none">
-                <div class="px-2 px-sm-3">
-                    <ul class="list-group" th:if="${!#lists.isEmpty(posicionesDisponibles)}">
-                        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center"
-                            th:each="pos : ${posicionesDisponibles}">
-                            <span th:text="${pos.posicion}">DELANTERO</span>
-                            <span class="mt-1 mt-sm-0">
-                                <span class="badge bg-danger me-1">Ocup: <span th:text="${pos.ocupados}">0</span></span>
-                                <span class="badge bg-success me-1">Disp: <span th:text="${pos.disponibles}">4</span></span>
-                                <span class="badge bg-info">Total: <span th:text="${pos.total}">4</span></span>
-                            </span>
-                        </li>
-                    </ul>
-                    <div class="mt-3 text-end">
-                        <p><strong>Total ocupados:</strong> <span th:text="${totalOcupados}">3</span></p>
-                        <p><strong>Total cupos:</strong> <span th:text="${totalCupos}">18</span></p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Botón volver -->
-            <div class="text-center mt-4">
-                <a class="nav-link" href="javascript:history.back()"
-                   data-bs-toggle="tooltip" data-bs-placement="top"
-                   title="Regresar a la página anterior">
-                    <i class="bi bi-arrow-left-circle me-1"></i> Atrás
-                </a>
-            </div>
         </div>
+
+        <!-- Botón volver -->
+        <div class="text-center mt-5">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left-circle me-1"></i> Volver
+            </a>
+        </div>
+
     </div>
 
-    <!-- Guía de ayuda específica de la página -->
+    <!-- Guía de ayuda -->
     <div id="pageGuideContent" style="display: none;">
         <h6>📋 Detalle del Partido</h6>
         <p>Información completa del encuentro: equipos, jugadores confirmados, goles, asistencias y estadísticas.</p>
         <ul>
-            <li><strong>Cabecera:</strong> Muestra la foto de la cancha (si se subió) y los datos generales (fecha, hora, ubicación, clima).</li>
-            <li><strong>Distribución por posición:</strong> Cantidad de jugadores confirmados en cada posición.</li>
-            <li><strong>Equipos:</strong> Lista de jugadores con su posición y, si ya se jugó, los goles y asistencias individuales.</li>
-            <li><strong>Resultado final:</strong> Solo visible si el partido está finalizado. Indica ganador o empate.</li>
-            <li><strong>Resumen de estadísticas:</strong> Goles totales, asistencias, máximo goleador y máximo asistidor.</li>
-            <li><strong>Ver disponibilidad:</strong> Botón que muestra/oculta el detalle de cupos por posición (ocupados, disponibles, total).</li>
-            <li><strong>Atrás:</strong> Vuelve a la pantalla anterior (historial del navegador).</li>
+            <li><strong>Cabecera:</strong> Datos generales del partido.</li>
+            <li><strong>Posiciones:</strong> Cantidad de jugadores por puesto.</li>
+            <li><strong>Equipos:</strong> Cada jugador muestra su posición (rojo) y sus goles/asistencias con emojis y texto.</li>
+            <li><strong>Resultado final:</strong> Solo si el partido está finalizado.</li>
+            <li><strong>Resumen:</strong> Totales y máximos individuales.</li>
         </ul>
-        <p class="small text-muted">Si ves datos incompletos, es probable que el partido aún no haya sido finalizado por el administrador.</p>
     </div>
 </section>
-
 <div th:replace="~{fragments/toast :: toast}"></div>
 </body>
 </html>

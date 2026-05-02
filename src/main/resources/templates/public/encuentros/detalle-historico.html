@@ -77,16 +77,16 @@
                                       th:text="${jugador.posicionDeJuego}">Posición</span>
                             </div>
                             <div class="text-end">
-                                <span th:if="${jugador.golesMarcados != null && jugador.golesMarcados > 0}"
-                                      class="badge bg-success me-1">
-                                    <i class="bi bi-star-fill"></i>
-                                    <span th:text="${jugador.golesMarcados}">0</span> gol(es)
-                                </span>
+                            <span th:if="${jugador.golesMarcados != null && jugador.golesMarcados > 0}"
+                                  class="badge bg-success me-1">
+    <i class="bi bi-soccer-ball"></i>
+    <span th:text="${jugador.golesMarcados}">0</span>
+</span>
                                 <span th:if="${jugador.asistencias != null && jugador.asistencias > 0}"
                                       class="badge bg-primary">
-                                    <i class="bi bi-arrow-up-right-circle-fill"></i>
-                                    <span th:text="${jugador.asistencias}">0</span> asist.
-                                </span>
+    <i class="bi bi-bullseye"></i>
+    <span th:text="${jugador.asistencias}">0</span>
+</span>
                                 <span th:if="${(jugador.golesMarcados == null || jugador.golesMarcados == 0) && (jugador.asistencias == null || jugador.asistencias == 0)}"
                                       class="text-muted">—</span>
                             </div>

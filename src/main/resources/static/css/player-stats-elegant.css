@@ -5,7 +5,7 @@
 /* ===== FONDO DE PÁGINA ESTADÍSTICAS ===== */
 .stats-page-section {
     min-height: 100vh;
-    background-image: url('/teams-fc/images/cancha2.jpg'); /* Ajusta la ruta */
+    background-image: url('/images/cancha2.jpg'); /* Ajusta la ruta */
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -35,7 +35,7 @@
 
 .stats-page-section-ranking {
     min-height: 100vh;
-    background-image: url('/teams-fc/images/cancha2.jpg'); /* Ajusta la ruta */
+    background-image: url('/images/cancha2.jpg'); /* Ajusta la ruta */
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
