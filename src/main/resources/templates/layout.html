@@ -17,9 +17,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/tactical-board.css}">
 
-
     <link th:href="@{/css/fifa-guide.css}" rel="stylesheet">
     <!-- Base unificada -->
+    <link rel="stylesheet" th:href="@{/css/spinner-global.css}">
     <link rel="stylesheet" th:href="@{/css/panel-admin.css}">
     <link rel="stylesheet" th:href="@{/css/home-fifa.css}">
     <link rel="stylesheet" th:href="@{/css/toast-fifa.css}">
@@ -38,6 +38,7 @@
 <header th:replace="~{fragments/navbar :: navbar}"></header>
 <th:block th:replace="~{fragments/guide :: guide}"></th:block>
 <div th:replace="~{fragments/toast :: toast}"></div>
+<div th:replace="~{fragments/spinner :: spinner}"></div>
 
 
 <main class="flex-fill">
