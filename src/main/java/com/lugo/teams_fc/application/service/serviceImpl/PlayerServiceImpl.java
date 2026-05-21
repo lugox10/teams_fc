@@ -5,9 +5,9 @@ import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
 import com.lugo.teams_fc.application.dto.leagueDTO.RegistroYCrearAdminLigaDTO; // Ajusta el package según tu estructura
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
-import com.lugo.teams_fc.application.service.LeagueService;
-import com.lugo.teams_fc.application.service.PlayerService;
-import com.lugo.teams_fc.application.service.SubscriptionService;
+import com.lugo.teams_fc.application.service.services.LeagueService;
+import com.lugo.teams_fc.application.service.services.PlayerService;
+import com.lugo.teams_fc.application.service.services.SubscriptionService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.storage.FileStorageService;
 import com.lugo.teams_fc.domain.model.*;

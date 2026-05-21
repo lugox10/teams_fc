@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationConfirmationDTO;
-import com.lugo.teams_fc.application.service.ParticipationService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;

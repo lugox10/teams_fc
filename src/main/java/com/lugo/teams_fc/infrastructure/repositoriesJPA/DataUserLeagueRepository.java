@@ -44,4 +44,6 @@ public interface DataUserLeagueRepository extends JpaRepository<UserLeague, User
 
 
     boolean existsByPlayerId(Long id);
+
+    Optional<UserLeague> findFirstByPlayerIdAndRole(Long playerId, String role);
 }

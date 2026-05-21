@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.pagos;
 
-import com.lugo.teams_fc.application.service.PlanLimitsService;
+import com.lugo.teams_fc.application.service.services.PlanLimitsService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.LeagueRepository;
 import com.lugo.teams_fc.domain.repositories.ProcessedPaymentRepository;

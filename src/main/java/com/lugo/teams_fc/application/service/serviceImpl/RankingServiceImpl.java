@@ -2,7 +2,7 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
 
-import com.lugo.teams_fc.application.service.RankingService;
+import com.lugo.teams_fc.application.service.services.RankingService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.PlayerStats;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;

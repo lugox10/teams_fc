@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.league;
 
 import com.lugo.teams_fc.application.dto.leagueDTO.LeagueDTO;
-import com.lugo.teams_fc.application.service.LeagueService;
+import com.lugo.teams_fc.application.service.services.LeagueService;
 import com.lugo.teams_fc.security.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

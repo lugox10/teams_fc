@@ -3,7 +3,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchDetalleDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.MatchStatsDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
-import com.lugo.teams_fc.application.service.MatchService;
+import com.lugo.teams_fc.application.service.services.MatchService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;

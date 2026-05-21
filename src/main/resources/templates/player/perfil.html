@@ -146,21 +146,28 @@
                         </div>
 
                         <!-- Botones de acción -->
-                        <div class="text-end mt-3">
-                            <a th:href="@{/web/player/stats}"
-                               class="fifa-btn fifa-btn-outline btn-sm me-2"
-                               data-bs-toggle="tooltip"
-                               data-bs-placement="top"
-                               title="Accede a tus estadísticas detalladas">
-                                Ver estadísticas completas
-                            </a>
-                            <a th:href="@{/web/player/home}"
-                               class="fifa-btn fifa-btn-outline btn-sm"
-                               data-bs-toggle="tooltip"
-                               data-bs-placement="top"
-                               title="Regresa al inicio del jugador">
-                                ← Volver
-                            </a>
+                        <!-- ... después de las estadísticas ... -->
+
+                        <!-- ACCIONES ADICIONALES -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mt-4">
+                            <div>
+                                <a th:href="@{/web/player/stats}" class="fifa-btn fifa-btn-outline btn-sm me-2">
+                                    Ver estadísticas completas
+                                </a>
+                                <a th:href="@{/web/player/home}" class="fifa-btn fifa-btn-outline btn-sm">
+                                    ← Volver
+                                </a>
+                            </div>
+
+                            <!-- Botón Mercado de Cracks (condicional) -->
+                            <div th:if="${hasLeague}">
+                                <a th:href="@{/player-market/apply}" class="fifa-btn fifa-btn-primary btn-sm">
+                                    <i class="bi bi-person-badge me-1"></i> Postularme al mercado
+                                </a>
+                            </div>
+                            <div th:unless="${hasLeague}" class="text-end">
+                                <span class="badge bg-secondary">🔒 Postulación al mercado disponible solo para miembros de una liga</span>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -25,4 +25,6 @@ public interface UserLeagueRepository {
     boolean existsAdminByEmailAndLeagueId(Long leagueId, String email);
     boolean existsByPlayerId(Long id);
 
+
+    Optional<UserLeague> findFirstByPlayerIdAndRole(Long playerId, String role);
 }

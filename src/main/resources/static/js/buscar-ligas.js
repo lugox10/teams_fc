@@ -7,6 +7,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const searchButton = document.getElementById('searchButton');
     const spinner = document.getElementById('searchSpinner');
 
+    // Si los elementos no existen, salimos sin errores
+    if (!searchInput || !searchButton || !spinner) {
+        console.log('Script buscar-ligas.js: elementos no encontrados en esta página');
+        return;
+    }
+
     // Función para quitar resaltados previos
     function clearHighlights() {
         document.querySelectorAll('.league-card-item').forEach(card => {
@@ -20,7 +26,6 @@ document.addEventListener('DOMContentLoaded', function() {
         clearHighlights();
 
         if (term === '') {
-            // Si el campo está vacío, solo limpiamos resaltados
             return;
         }
 
@@ -36,14 +41,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.length === 0) {
                     alert('No se encontraron ligas con ese nombre');
                 } else {
-                    // Resaltar cada liga encontrada
                     data.forEach(liga => {
                         const card = document.querySelector(`.league-card-item[data-id="${liga.id}"]`);
                         if (card) {
                             card.classList.add('highlight-card');
                         }
                     });
-                    // Hacer scroll a la primera resaltada
                     const firstCard = document.querySelector('.league-card-item.highlight-card');
                     if (firstCard) {
                         firstCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -59,7 +62,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
 
-    // Eventos
+    // Eventos (ahora seguros)
     searchButton.addEventListener('click', (e) => {
         e.preventDefault();
         performSearch();

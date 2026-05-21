@@ -1,8 +1,8 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.suscriptionDTO.MatchQuotaInfo;
-import com.lugo.teams_fc.application.service.PlanLimitsService;
-import com.lugo.teams_fc.application.service.SubscriptionService;
+import com.lugo.teams_fc.application.service.services.PlanLimitsService;
+import com.lugo.teams_fc.application.service.services.SubscriptionService;
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentGatewayFacade;
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentRequest;
 import com.lugo.teams_fc.application.service.pasarelaEpayco.PaymentResponse;
@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;

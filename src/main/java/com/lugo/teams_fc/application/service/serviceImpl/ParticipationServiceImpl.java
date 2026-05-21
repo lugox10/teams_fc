@@ -2,8 +2,8 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
-import com.lugo.teams_fc.application.service.ParticipationService;
-import com.lugo.teams_fc.application.service.PlayerStatsService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
+import com.lugo.teams_fc.application.service.services.PlayerStatsService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;

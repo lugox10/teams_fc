@@ -2,16 +2,17 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
     import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
     import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
-    import com.lugo.teams_fc.application.service.MatchService;
-    import com.lugo.teams_fc.application.service.ParticipationService;
-    import com.lugo.teams_fc.application.service.PlayerService;
-    import com.lugo.teams_fc.application.service.PlayerStatsService;
+    import com.lugo.teams_fc.application.service.services.MatchService;
+    import com.lugo.teams_fc.application.service.services.ParticipationService;
+    import com.lugo.teams_fc.application.service.services.PlayerService;
+    import com.lugo.teams_fc.application.service.services.PlayerStatsService;
     import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
     import com.lugo.teams_fc.application.service.serviceImpl.PlayerServiceImpl;
     import com.lugo.teams_fc.application.service.storage.PaymentService;
     import com.lugo.teams_fc.application.service.storage.QrStorageService;
     import com.lugo.teams_fc.domain.model.EstadoEncuentro;
     import com.lugo.teams_fc.domain.model.Match;
+    import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
     import com.lugo.teams_fc.security.UserDetailsImpl;
     import jakarta.servlet.http.HttpServletRequest;
     import org.springframework.web.servlet.support.RequestContextUtils;
@@ -28,7 +29,6 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import org.springframework.web.multipart.MultipartFile;
     import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-    import java.time.LocalDate;
     import java.time.LocalDateTime;
     import java.util.*;
 
@@ -46,6 +46,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
         private final PaymentService paymentService; // <- nueva dependencia
         private final QrStorageService qrStorageService;
     private final ActiveLeagueService activeLeagueService;
+    private final UserLeagueRepository userLeagueRepository;
 
 
         public HomePlayerController(PlayerServiceImpl playerServiceImpl,
@@ -53,7 +54,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                                     PlayerStatsService statsService,
                                     MatchService matchService,
                                     ParticipationService participationService,
-                                    PaymentService paymentService, QrStorageService qrStorageService, ActiveLeagueService activeLeagueService) { // inyectar
+                                    PaymentService paymentService, QrStorageService qrStorageService, ActiveLeagueService activeLeagueService, UserLeagueRepository userLeagueRepository) { // inyectar
             this.playerServiceImpl = playerServiceImpl;
             this.playerService = playerService;
             this.statsService = statsService;
@@ -62,6 +63,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             this.paymentService = paymentService;
             this.qrStorageService = qrStorageService;
             this.activeLeagueService = activeLeagueService;
+            this.userLeagueRepository = userLeagueRepository;
         }
 
 
@@ -236,7 +238,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
         public String perfilPlayer(@AuthenticationPrincipal UserDetailsImpl user, Model model) {
             PlayerDTO player = playerService.findByUsername(user.getUsername());
 
-            //  Evita NullPointer en la vista Thymeleaf si no hay datos personales aún
+            // Evita NullPointer en la vista Thymeleaf si no hay datos personales aún
             if (player.getPersonalData() == null) {
                 player.setPersonalData(new PersonalDataDTO());
             }
@@ -248,6 +250,11 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             } catch (Exception e) {
                 model.addAttribute("stats", new PlayerStatsDTO());
             }
+
+            // ✅ NUEVO: Verificar si el jugador pertenece a alguna liga
+            Long playerId = user.getPlayer().getId();  // El UserDetailsImpl tiene el Player original con ID
+            boolean hasLeague = userLeagueRepository.existsByPlayerId(playerId);
+            model.addAttribute("hasLeague", hasLeague);
 
             return "player/perfil";
         }

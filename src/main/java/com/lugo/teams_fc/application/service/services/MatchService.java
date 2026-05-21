@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service;
+package com.lugo.teams_fc.application.service.services;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;

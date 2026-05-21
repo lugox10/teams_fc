@@ -2,7 +2,7 @@ package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerStatsDTO;
-import com.lugo.teams_fc.application.service.PlayerStatsService;
+import com.lugo.teams_fc.application.service.services.PlayerStatsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;

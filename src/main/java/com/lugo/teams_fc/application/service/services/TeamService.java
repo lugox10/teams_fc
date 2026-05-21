@@ -1,9 +1,8 @@
-package com.lugo.teams_fc.application.service;
+package com.lugo.teams_fc.application.service.services;
 
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.model.Player;
-import com.lugo.teams_fc.domain.model.Team;
 
 public interface TeamService {
 

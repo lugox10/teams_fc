@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
 import com.lugo.teams_fc.application.dto.leagueDTO.LeagueDTO;
-import com.lugo.teams_fc.application.service.LeagueService;
+import com.lugo.teams_fc.application.service.services.LeagueService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

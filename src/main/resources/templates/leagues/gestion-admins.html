@@ -92,7 +92,7 @@
                                 <a class="page-link" th:href="@{?page=${currentPage - 1}&size=${size}}">Anterior</a>
                             </li>
                             <li th:each="i : ${#numbers.sequence(0, totalPages - 1)}" class="page-item" th:classappend="${i == currentPage} ? 'active' : ''">
-                                <a class="page-link" th:href="@{?page=${i}&size=${size}}" th:text="${i + 1}">1</a>
+                                <a class="page-link" th:href="@{/web/league/admin/gestion(page=${i}, size=${size})}">1</a>
                             </li>
                             <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled' : ''">
                                 <a class="page-link" th:href="@{?page=${currentPage + 1}&size=${size}}">Siguiente</a>

@@ -1,4 +1,4 @@
-package com.lugo.teams_fc.application.service;
+package com.lugo.teams_fc.application.service.services;
 
 import org.springframework.web.multipart.MultipartFile;
 

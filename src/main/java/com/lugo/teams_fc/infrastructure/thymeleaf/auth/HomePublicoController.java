@@ -2,7 +2,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.SeeCurrentMeetingDTO;
 import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
-import com.lugo.teams_fc.application.service.MatchService;
+import com.lugo.teams_fc.application.service.services.MatchService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;

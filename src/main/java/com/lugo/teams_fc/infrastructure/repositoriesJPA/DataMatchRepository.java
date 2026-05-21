@@ -84,4 +84,7 @@ public interface DataMatchRepository extends JpaRepository<Match, Long> {
     @Query(value = "SELECT * FROM match m WHERE m.league_id = :leagueId ORDER BY m.fecha DESC LIMIT :n", nativeQuery = true)
     List<Match> findTopNByLeagueIdOrderByFechaDesc(@Param("leagueId") Long leagueId, @Param("n") int n);
 
+    List<Match> findByLeagueIdAndEstado(Long ligaId, EstadoEncuentro estadoEncuentro);
+    @Query("SELECT m FROM Match m WHERE m.leagueId = :leagueId AND m.estado IN :estados")
+    List<Match> findByLeagueIdAndEstadoIn(@Param("leagueId") Long leagueId, @Param("estados") List<EstadoEncuentro> estados);
 }

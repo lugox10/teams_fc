@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
-import com.lugo.teams_fc.application.service.PaymentProofService;
+import com.lugo.teams_fc.application.service.services.PaymentProofService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;

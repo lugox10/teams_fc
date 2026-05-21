@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Convocatoria Teams FC</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #0a1922; color: #fff; padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: #0f2a36; border-radius: 15px; padding: 20px; border: 1px solid #ffd700; }
+        .btn { display: inline-block; padding: 10px 20px; margin: 10px; border-radius: 30px; text-decoration: none; font-weight: bold; }
+        .btn-primary { background: #ffd700; color: #0a1922; }
+        .btn-secondary { background: #0d6efd; color: #fff; }
+        .btn-danger { background: #dc3545; color: #fff; }
+        .gold { color: #ffd700; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2 class="gold">⚽ ¡Has sido convocado!</h2>
+    <p>Hola <strong th:text="${jugadorNombre}">Jugador</strong>,</p>
+    <p>El administrador de la liga <strong th:text="${ligaNombre}">Liga</strong> te ha convocado para un encuentro.</p>
+
+    <div th:if="${encuentro != null}">
+        <p><strong>📅 Fecha:</strong> <span th:text="${#temporals.format(encuentro.fecha, 'dd/MM/yyyy')}"></span></p>
+        <p><strong>⏰ Hora:</strong> <span th:text="${encuentro.horaInicio}"></span></p>
+        <p><strong>📍 Lugar:</strong> <span th:text="${encuentro.ubicacion}"></span></p>
+        <p><strong>🎽 Formato:</strong> <span th:text="${encuentro.matchFormat.displayName}"></span></p>
+    </div>
+
+    <p th:if="${mensajePersonalizado != null}" class="gold">Mensaje del administrador: <em th:text="${mensajePersonalizado}"></em></p>
+
+    <p>Tienes <strong>24 horas</strong> para responder. Pasado ese plazo, tu invitación expirará.</p>
+
+    <div style="text-align: center; margin: 30px 0;">
+        <a th:href="${urlRespuesta}" class="btn btn-primary">✉️ Responder convocatoria</a>
+    </div>
+
+    <p>Al hacer clic, podrás elegir entre jugar como <strong>invitado</strong> (sin registrarte) o <strong>unirte a la liga</strong> para participar regularmente.</p>
+
+    <hr style="border-color: #ffd700;">
+    <p class="small">Si no deseas participar, simplemente ignora este mensaje. Si tienes problemas, contacta al administrador.</p>
+    <p>⚽ Teams FC</p>
+</div>
+</body>
+</html>

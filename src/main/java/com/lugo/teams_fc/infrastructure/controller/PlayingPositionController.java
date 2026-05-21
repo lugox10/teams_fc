@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PositionDisponibilidadDTO;
-import com.lugo.teams_fc.application.service.ParticipationService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;

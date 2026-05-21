@@ -5,8 +5,8 @@ import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerRankingDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerStatsDTO;
 import com.lugo.teams_fc.application.mapper.PlayerStatsMapper;
 
-import com.lugo.teams_fc.application.service.ParticipationService;
-import com.lugo.teams_fc.application.service.PlayerStatsService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
+import com.lugo.teams_fc.application.service.services.PlayerStatsService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;

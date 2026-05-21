@@ -26,7 +26,7 @@ public class WebSecurityConfig {
     @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/web/**", "/login", "/registro", "/logout", "/")
+                .securityMatcher("/web/**", "/login", "/registro", "/logout", "/", "/player-market/**")
                 .authorizeHttpRequests(auth -> auth
                         // Rutas públicas
                         .requestMatchers("/", "/health").permitAll()
@@ -44,7 +44,8 @@ public class WebSecurityConfig {
                                 "/images/**",
                                 "/uploads/**"
                         ).permitAll()
-
+                        .requestMatchers("/player-market/market").permitAll()  // si quieres público
+                        .requestMatchers("/player-market/apply").authenticated()
 
 
                         .requestMatchers("/web/league/api/**").permitAll()

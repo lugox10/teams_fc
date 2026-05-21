@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-import com.lugo.teams_fc.application.service.TeamService;
+import com.lugo.teams_fc.application.service.services.TeamService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
@@ -8,10 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class TeamServiceImpl implements TeamService {

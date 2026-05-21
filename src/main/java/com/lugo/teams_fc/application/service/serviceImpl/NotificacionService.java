@@ -2,7 +2,7 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.DatosNotificacionJugador;
-import com.lugo.teams_fc.application.service.EmailService;
+import com.lugo.teams_fc.application.service.services.EmailService;
 import com.lugo.teams_fc.domain.model.Match;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

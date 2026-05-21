@@ -1,5 +1,15 @@
 // reset-password-validations.js
 document.addEventListener('DOMContentLoaded', function() {
+    const resetForm = document.getElementById('resetPasswordForm');
+    if (!resetForm) {
+        console.log("reset-password-validations.js: formulario no encontrado en esta página.");
+        return;
+    }
+    // Aquí va el resto de tu código original
+    // (validaciones de contraseña, etc.)
+    console.log("reset-password-validations.js cargado correctamente");
+});
+document.addEventListener('DOMContentLoaded', function() {
     console.log('reset-password-validations.js cargado');
 
     // Toggle para nueva contraseña

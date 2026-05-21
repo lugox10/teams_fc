@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationConfirmationDTO;
-import com.lugo.teams_fc.application.service.ParticipationService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;

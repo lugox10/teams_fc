@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
-import com.lugo.teams_fc.application.service.PlanLimitsService;
+import com.lugo.teams_fc.application.service.services.PlanLimitsService;
 import com.lugo.teams_fc.domain.model.PlanLimits;
 import com.lugo.teams_fc.domain.model.SubscriptionPlan;
 import org.springframework.stereotype.Service;

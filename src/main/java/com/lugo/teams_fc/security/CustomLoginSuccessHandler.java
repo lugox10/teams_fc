@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.security;
 
-import com.lugo.teams_fc.application.service.LeagueService;
+import com.lugo.teams_fc.application.service.services.LeagueService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

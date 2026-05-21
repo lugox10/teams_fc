@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.infrastructure.controller;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.ParticipationPlayerDTO;
-import com.lugo.teams_fc.application.service.ParticipationService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
 import com.lugo.teams_fc.domain.model.Match;
 import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 import com.lugo.teams_fc.domain.repositories.MatchRepository;

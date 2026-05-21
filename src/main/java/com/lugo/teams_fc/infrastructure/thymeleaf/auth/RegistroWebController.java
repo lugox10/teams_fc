@@ -2,7 +2,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.auth;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PersonalDataDTO;
-import com.lugo.teams_fc.application.service.PlayerService;
+import com.lugo.teams_fc.application.service.services.PlayerService;
 import com.lugo.teams_fc.application.service.storage.FileStorageService;
 import com.lugo.teams_fc.domain.model.PlayingPosition;
 import jakarta.servlet.http.HttpSession;

@@ -1,7 +1,7 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 
-import com.lugo.teams_fc.application.service.PaymentProofService;
+import com.lugo.teams_fc.application.service.services.PaymentProofService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
 import com.lugo.teams_fc.application.service.storage.FileStorageService;
 import com.lugo.teams_fc.application.service.storage.PaymentService;

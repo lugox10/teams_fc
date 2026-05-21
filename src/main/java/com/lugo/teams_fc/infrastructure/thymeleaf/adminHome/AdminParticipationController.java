@@ -1,6 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 
-import com.lugo.teams_fc.application.service.ParticipationService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

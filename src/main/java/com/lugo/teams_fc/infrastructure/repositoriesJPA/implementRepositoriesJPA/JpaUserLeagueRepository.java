@@ -90,4 +90,9 @@ public class JpaUserLeagueRepository implements UserLeagueRepository {
     public boolean existsByPlayerId(Long id) {
         return springDataRepo.existsByPlayerId(id);
     }
+
+    @Override
+    public Optional<UserLeague> findFirstByPlayerIdAndRole(Long playerId, String role) {
+        return springDataRepo.findFirstByPlayerIdAndRole(playerId, role);
+    }
 }

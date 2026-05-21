@@ -63,5 +63,9 @@ public class ParticipationPlayer {
     @JoinColumn(name = "league_id", insertable = false, updatable = false)
     private League league;
 
+    // Dentro de la clase Participacion, agrega:
+    @Column(name = "es_invitado", nullable = false)
+    private boolean esInvitado = false;
+
 }
 

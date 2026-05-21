@@ -11,31 +11,43 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log("radioSeleccion:", radioSeleccion);
     console.log("selectorDiv:", selectorDiv);
 
+    // Si alguno de los elementos principales no existe, salimos sin errores
     if (!radioTodos || !radioSeleccion || !selectorDiv) {
-        console.error("❌ No se encontraron los elementos. Revisa IDs.");
+        console.warn("⚠️ Elementos de notificación no encontrados en esta página. Script omitido.");
         return;
     }
 
-    const checkboxes = selectorDiv.querySelectorAll('input[type="checkbox"]');
+    // Obtener checkboxes dentro del selectorDiv (si hay)
+    let checkboxes = [];
+    const updateCheckboxes = () => {
+        checkboxes = Array.from(selectorDiv.querySelectorAll('input[type="checkbox"]'));
+    };
+    updateCheckboxes(); // inicial
 
     function actualizarVisibilidad() {
-        console.log("actualizarVisibilidad, radioSeleccion.checked =", radioSeleccion.checked);
         if (radioSeleccion.checked) {
             selectorDiv.style.display = 'block';
         } else {
             selectorDiv.style.display = 'none';
-            checkboxes.forEach(cb => cb.checked = false);
+            // Desmarcar checkboxes solo si existen
+            if (checkboxes.length) {
+                checkboxes.forEach(cb => cb.checked = false);
+            }
         }
     }
 
     function actualizarEstadoCheckboxes() {
         if (radioTodos.checked) {
-            checkboxes.forEach(cb => {
-                cb.disabled = true;
-                cb.checked = false;
-            });
+            if (checkboxes.length) {
+                checkboxes.forEach(cb => {
+                    cb.disabled = true;
+                    cb.checked = false;
+                });
+            }
         } else {
-            checkboxes.forEach(cb => cb.disabled = false);
+            if (checkboxes.length) {
+                checkboxes.forEach(cb => cb.disabled = false);
+            }
         }
     }
 
@@ -47,5 +59,6 @@ document.addEventListener('DOMContentLoaded', function() {
     radioTodos.addEventListener('change', actualizarTodo);
     radioSeleccion.addEventListener('change', actualizarTodo);
 
+    // Si el selectorDiv puede cambiar dinámicamente (por AJAX), podríamos observar cambios, pero no es el caso
     actualizarTodo();
 });

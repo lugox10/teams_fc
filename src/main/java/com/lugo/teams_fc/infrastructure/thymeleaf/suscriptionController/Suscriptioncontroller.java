@@ -1,8 +1,8 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.suscriptionController;
 
 import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
-import com.lugo.teams_fc.application.service.MatchService;
-import com.lugo.teams_fc.application.service.SubscriptionService;
+import com.lugo.teams_fc.application.service.services.MatchService;
+import com.lugo.teams_fc.application.service.services.SubscriptionService;
 import com.lugo.teams_fc.domain.model.SubscriptionPlan;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
@@ -16,8 +16,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.time.LocalDate;
 
 @Controller
 @RequestMapping("/subscription")

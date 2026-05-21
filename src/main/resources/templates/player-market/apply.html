@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('Postularme al Mercado - Teams FC', ~{::section})}">
+<head>
+    <title th:fragment="titulo">Postularme al Mercado de Cracks</title>
+</head>
+<body>
+<section th:fragment="section" class="player-market-apply">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card fifa-card home-card shadow">
+                    <div class="card-header bg-dark text-gold border-bottom border-gold">
+                        <h2 class="h4 mb-0"><i class="bi bi-person-badge me-2"></i> Mi perfil de mercado</h2>
+                        <small class="text-muted">Completa estos datos para que los administradores te encuentren</small>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/player-market/profile}" th:object="${profile}" method="post" class="needs-validation" novalidate>
+
+                            <!-- ========== VISIBILIDAD ========== -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" th:field="*{active}" class="form-check-input border border-2 border-dark" id="activeSwitch"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Activo: aparecerá en las búsquedas del mercado">
+                                        <label class="form-check-label" for="activeSwitch">🟢 Activo (aparecer en búsquedas)</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" th:field="*{visible}" class="form-check-input border border-2 border-dark" id="visibleSwitch"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Visible: tu perfil será público. Si lo desactivas, nadie te verá">
+                                        <label class="form-check-label" for="visibleSwitch">👁️ Visible públicamente</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ========== DESCRIPCIÓN ========== -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Descripción <span class="text-danger">*</span></label>
+                                <textarea th:field="*{description}"
+                                          rows="3"
+                                          maxlength="150"
+                                          class="form-control bg-dark text-white border-secondary"
+                                          placeholder="Ej: Delantero centro, rápido y con buena definición. Disponible fines de semana. Sin problemas para desplazarme."
+                                          required
+                                          data-bs-toggle="tooltip"
+                                          data-bs-placement="top"
+                                          title="Máximo 150 caracteres. Explica tu posición, estilo de juego y cualquier condición relevante."></textarea>
+                                <div class="invalid-feedback">La descripción es obligatoria.</div>
+                                <div class="form-text text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    <span id="descCharCount">0</span> / 150 caracteres. Sé breve pero descriptivo.
+                                </div>
+                            </div>
+
+
+
+                            <!-- ========== UBICACIÓN ========== -->
+                            <h5 class="border-bottom pb-2 mb-3 text-gold"><i class="bi bi-geo-alt me-2"></i> Ubicación</h5>
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <label class="form-label">Ciudad <span class="text-danger">*</span></label>
+                                    <input th:field="*{city}" type="text" class="form-control bg-dark text-white border-secondary"
+                                           placeholder="Ej: Medellín" required
+                                           data-bs-toggle="tooltip" data-bs-placement="top"
+                                           title="Ciudad donde resides o donde puedes jugar habitualmente">
+                                    <div class="invalid-feedback">Ciudad requerida.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Departamento</label>
+                                    <input th:field="*{department}" type="text" class="form-control bg-dark text-white border-secondary"
+                                           placeholder="Ej: Antioquia"
+                                           data-bs-toggle="tooltip" data-bs-placement="top"
+                                           title="Opcional, ayuda a filtrar por región">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">País</label>
+                                    <input th:field="*{country}" type="text" class="form-control bg-dark text-white border-secondary"
+                                           placeholder="Ej: Colombia"
+                                           data-bs-toggle="tooltip" data-bs-placement="top"
+                                           title="País donde juegas">
+                                </div>
+                            </div>
+
+                            <!-- ========== DISPONIBILIDAD TEMPORAL ========== -->
+                            <h5 class="border-bottom pb-2 mb-3 text-gold"><i class="bi bi-calendar-week me-2"></i> Disponibilidad temporal</h5>
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label">Disponible desde</label>
+                                    <input th:field="*{availableFrom}" type="date" class="form-control bg-dark text-white border-secondary"
+                                           data-bs-toggle="tooltip" data-bs-placement="top"
+                                           title="Fecha a partir de la cual puedes ser convocado (opcional)">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Disponible hasta</label>
+                                    <input th:field="*{availableUntil}" type="date" class="form-control bg-dark text-white border-secondary"
+                                           data-bs-toggle="tooltip" data-bs-placement="top"
+                                           title="Fecha límite de disponibilidad (opcional)">
+                                </div>
+                            </div>
+
+                            <!-- Días de la semana -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" th:field="*{weekendsAvailable}" class="form-check-input border border-2 border-dark" id="weekends"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Puedes jugar sábados y/o domingos">
+                                        <label class="form-check-label" for="weekends">Fines de semana (sábado/domingo)</label>
+                                    </div>
+                                    <div id="weekendHours" style="display: none;" class="mt-2">
+                                        <label class="form-label">Horario preferido en fines de semana:</label>
+                                        <select class="form-select" name="preferredWeekendTime">
+                                            <option>Cualquier Momento</option>
+                                            <option>Mañana (antes 12pm)</option>
+                                            <option>Tarde (12pm-6pm)</option>
+                                            <option>Noche (después 6pm)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" th:field="*{weekdaysAvailable}" class="form-check-input border border-2 border-dark" id="weekdays"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Puedes jugar entre semana (lunes a viernes)">
+                                        <label class="form-check-label" for="weekdays">Entre semana (lunes a viernes)</label>
+                                    </div>
+                                    <div id="weekdaysHours" style="display: none;" class="mt-2">
+                                        <label class="form-label">Horario preferido entre semana:</label>
+                                        <select class="form-select" name="preferredWeekdayTime">
+                                            <option>Cualquier Momento</option>
+                                            <option>Mañana</option>
+                                            <option>Tarde</option>
+                                            <option>Noche</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tipos de encuentros -->
+                            <h5 class="border-bottom pb-2 mb-3 text-gold"><i class="bi bi-trophy me-2"></i> Tipo de encuentros que aceptas</h5>
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" th:field="*{acceptsFriendlyMatches}" class="form-check-input border border-2 border-dark" id="friendly"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Aceptas partidos amistosos (sin compromiso de torneo)">
+                                        <label class="form-check-label" for="friendly">Partidos amistosos</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" th:field="*{acceptsTournamentMatches}" class="form-check-input border border-2 border-dark" id="tournament"
+                                               data-bs-toggle="tooltip" data-bs-placement="top"
+                                               title="Aceptas participar en torneos o ligas (varias fechas)">
+                                        <label class="form-check-label" for="tournament">Torneos / ligas</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Aceptar invitaciones -->
+                            <div class="mb-4">
+                                <div class="form-check">
+                                    <input type="checkbox" th:field="*{acceptsInvitations}" class="form-check-input border border-2 border-dark" id="invitationsSwitch"
+                                           data-bs-toggle="tooltip" data-bs-placement="top"
+                                           title="Si activas esto, los administradores podrán enviarte convocatorias. Si lo desactivas, no aparecerás en las búsquedas para invitaciones">
+                                    <label class="form-check-label" for="invitationsSwitch">✅ Acepto recibir invitaciones de administradores</label>
+                                </div>
+                                <div id="invitationsError" class="alert alert-danger mt-2" style="display: none;">
+                                    ⚠️ Debes aceptar recibir invitaciones para poder postularte al mercado.
+                                </div>
+                                <div id="invitationsHelp" class="form-text text-muted mt-1">
+                                    Si no aceptas invitaciones, los administradores no podrán contactarte.
+                                </div>
+                            </div>
+
+                            <!-- Tipo de disponibilidad general (opcional) -->
+                            <div class="mb-4">
+                                <label class="form-label">Tipo de disponibilidad general (opcional)</label>
+                                <select th:field="*{availabilityType}" class="form-select bg-dark text-white border-secondary"
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="Define tu compromiso actual">
+                                    <option value="">Selecciona...</option>
+                                    <option th:each="type : ${T(com.lugo.teams_fc.domain.model.MarketAvailabilityType).values()}"
+                                            th:value="${type}" th:text="${type}"></option>
+                                </select>
+                            </div>
+
+                            <div class="d-flex justify-content-between mt-4">
+                                <a th:href="@{/player-market/market}" class="fifa-btn fifa-btn-outline">
+                                    <i class="bi bi-arrow-left me-2"></i>Volver
+                                </a>
+                                <button type="submit" class="fifa-btn fifa-btn-primary">
+                                    <i class="bi bi-save me-2"></i>Guardar perfil
+                                </button>
+                            </div>
+                        </form>
+
+                        <div th:if="${param.success}" class="alert alert-success mt-4 text-center">
+                            ✅ Perfil guardado correctamente. ¡Ya apareces en el mercado de cracks!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pageGuideContent" style="display: none;">
+        <h6>⚽ Postularme al Mercado de Cracks</h6>
+        <p>Completa este formulario para que los administradores de ligas puedan verte y ofrecerte convocatorias.</p>
+        <ul>
+            <li><strong>Descripción:</strong> Cuenta tu estilo de juego, experiencia y disponibilidad.</li>
+            <li><strong>Ubicación:</strong> Indica ciudad, departamento y país. Los administradores buscarán por estos criterios.</li>
+            <li><strong>Disponibilidad temporal y días:</strong> Selecciona cuándo puedes jugar.</li>
+            <li><strong>Tipo de encuentros:</strong> Marca si aceptas amistosos, torneos o ambos.</li>
+            <li><strong>Aceptar invitaciones:</strong> Obligatorio si quieres que te contacten.</li>
+        </ul>
+        <p class="small text-muted">Los campos con <span class="text-danger">*</span> son obligatorios. Tu posición principal (delantero, defensa, etc.) se toma de tu perfil de jugador y no se modifica aquí.</p>
+    </div>
+</section>
+
+<!-- Referencia al JavaScript externo (asegúrate de que no desmarque los checkboxes) -->
+<script th:src="@{/js/player-market.js}"></script>
+</body>
+</html>

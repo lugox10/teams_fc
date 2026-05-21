@@ -2,8 +2,11 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
-import com.lugo.teams_fc.application.service.*;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
+import com.lugo.teams_fc.application.service.services.MatchService;
+import com.lugo.teams_fc.application.service.services.ParticipationService;
+import com.lugo.teams_fc.application.service.services.PlayerService;
+import com.lugo.teams_fc.application.service.services.PlayerStatsService;
 import com.lugo.teams_fc.application.service.storage.PaymentService;
 import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import lombok.RequiredArgsConstructor;
