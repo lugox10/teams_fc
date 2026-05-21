@@ -226,18 +226,32 @@
                 </div>
 
                 <!-- Deudas pendientes -->
-                <div th:if="${not #lists.isEmpty(deudasPendientes)}" class="card fifa-card home-card mt-3">
+                <div th:if="${deudasPendientes != null and !#lists.isEmpty(deudasPendientes)}" class="card fifa-card home-card mt-3">
                     <div class="card-body">
                         <h5 class="fw-bold text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>Pagos pendientes</h5>
-                        <p class="small text-white-50">Tienes deudas en los siguientes encuentros finalizados donde marcaste "Pagaré después":</p>
+                        <p class="small text-white-50">Tienes deudas en los siguientes encuentros finalizados donde marcaste "Pagaré después" recuerda que 2 no pagos se bloqueara la confirmacion de la app:</p>
                         <ul class="list-group bg-transparent">
                             <li th:each="deuda : ${deudasPendientes}" class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center border-secondary">
-                                <span th:text="${deuda.encuentro.jornada} + ' - ' + ${#temporals.format(deuda.encuentro.fecha, 'dd/MM/yyyy')}"></span>
-                                <a th:href="@{/web/payments/encuentro-actual}" class="fifa-btn fifa-btn-warning btn-sm">Pagar ahora</a>
+                                <div class="d-flex flex-column">
+                                    <span class="fw-bold" th:text="${deuda.jornada}">Jornada</span>
+                                    <small class="text-white-50" th:text="${deuda.fecha != null ? #temporals.format(deuda.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">Fecha</small>
+                                    <small class="text-warning" th:if="${deuda.monto != null}" th:text="'$ ' + ${deuda.monto}">Monto</small>
+                                    <small class="text-info" th:if="${deuda.tieneComprobante}">📸 Comprobante enviado</small>
+                                </div>
+                                <!-- Deudas pendientes  <button type="button"
+                                        class="fifa-btn fifa-btn-warning btn-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#pagarDeudaModal"
+                                        th:attr="data-match-id=${deuda.matchId},
+                                       data-jornada=${deuda.jornada},
+                                       data-fecha=${deuda.fecha != null ? #temporals.format(deuda.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">
+                                    Pagar ahora
+                                </button>-->
                             </li>
                         </ul>
                     </div>
                 </div>
+
             </div>
 
             <!-- RIGHT: Buscador + Disponibilidad -->
@@ -505,10 +519,38 @@
         <p class="small text-muted">¿Problemas? Contacta al administrador de la liga.</p>
     </div>
 
+
+    <!-- Modal para subir comprobante de deuda -->
+    <div class="modal fade" id="pagarDeudaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content fifa-modal">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title"><i class="bi bi-credit-card me-2"></i>Pagar deuda</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form th:action="@{/web/payments/player/upload-proof}" method="post" enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <p>Sube el comprobante de pago para el siguiente encuentro:</p>
+                        <p><strong>Jornada:</strong> <span id="modalJornada"></span></p>
+                        <p><strong>Fecha:</strong> <span id="modalFecha"></span></p>
+                        <input type="hidden" name="matchId" id="modalMatchId" />
+                        <div class="mb-3">
+                            <label for="fileInput" class="form-label">Comprobante (imagen)</label>
+                            <input type="file" class="form-control bg-dark text-white border-secondary" id="fileInput" name="file" accept="image/*" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="fifa-btn fifa-btn-primary">Subir y pagar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </section>
 
 <!-- Scripts -->
 <div th:replace="~{fragments/toast :: toast}"></div>
-
+<script th:src="@{/js/pagar-deuda.js}"></script>
 </body>
 </html>

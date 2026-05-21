@@ -59,4 +59,9 @@ public interface ParticipationPlayerRepository {
     List<ParticipationPlayer> findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(Long jugadorId, Long leagueId);
 
     Object countByEncuentroIdAndAsistenciaConfirmadaTrue(Long id);
+
+    List<ParticipationPlayer> findDeudasPendientesByLeague(Long leagueId);
+
+    int countDeudasPendientesByJugador(Long jugadorId);
+
 }

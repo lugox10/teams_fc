@@ -1,6 +1,7 @@
 package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+import com.lugo.teams_fc.application.dto.DeudaInfoDTO;
 import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
 import com.lugo.teams_fc.application.service.services.ParticipationService;
 import com.lugo.teams_fc.application.service.services.PlayerStatsService;
@@ -81,6 +82,14 @@ public class ParticipationServiceImpl implements ParticipationService {
     public ParticipationPlayerDTO confirmarParticipacion(String userName, ParticipationConfirmationDTO dto) {
         Player jugador = validarJugadorExistente(userName);
         Match encuentro = validarEncuentroActivo();
+
+        // Contar deudas pendientes del jugador
+        int deudas = participationRepo.countDeudasPendientesByJugador(jugador.getId());
+        if (deudas >= 2) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Tienes " + deudas + " pagos pendientes de partidos anteriores. " +
+                            "Regulariza tu situación con el administrador antes de confirmar.");
+        }
 
         // Solo permitir confirmación si encuentro ACTUAL
         if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
@@ -412,11 +421,7 @@ public class ParticipationServiceImpl implements ParticipationService {
         participationRepo.save(p);
     }
 
-    @Override
-    public List<ParticipationPlayerDTO> findDeudasPendientes(String username) {
-        List<ParticipationPlayer> deudas = participationRepo.findDeudasPendientesByUsername(username);
-        return deudas.stream().map(ParticipationPlayerMapper::toDTO).toList();
-    }
+
 
     @Override
     public List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaLiga(Long leagueId) {
@@ -925,5 +930,28 @@ public class ParticipationServiceImpl implements ParticipationService {
         }
 
         return optPart.map(ParticipationPlayerMapper::toDTO);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findDeudasPendientesByLeague(Long leagueId) {
+        return participationRepo.findDeudasPendientesByLeague(leagueId);
+    }
+
+    @Override
+    public List<DeudaInfoDTO> findDeudasPendientes(String username) {
+        // Obtener las participaciones con deuda
+        List<ParticipationPlayer> deudas = participationRepo.findDeudasPendientesByUsername(username);
+        // Convertir a DeudaInfoDTO
+        return deudas.stream()
+                .filter(Objects::nonNull)
+                .filter(p -> p.getEncuentro() != null)
+                .map(p -> DeudaInfoDTO.builder()
+                        .matchId(p.getEncuentro().getId())
+                        .jornada(p.getEncuentro().getJornada())
+                        .fecha(p.getEncuentro().getFecha() != null ? p.getEncuentro().getFecha().atStartOfDay() : null)
+                        .monto(null) // si no tienes monto, déjalo null
+                        .tieneComprobante(false) // ajusta según tu lógica
+                        .build())
+                .collect(Collectors.toList());
     }
 }

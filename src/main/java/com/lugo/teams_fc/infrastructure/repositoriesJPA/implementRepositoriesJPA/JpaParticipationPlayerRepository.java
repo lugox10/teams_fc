@@ -122,6 +122,8 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
         return springDataRepo.findDeudasPendientesByUsername(username);
     }
 
+
+
     @Override
     public List<ParticipationPlayer> findByLeagueId(Long leagueId) {
         return springDataRepo.findByLeagueId(leagueId);
@@ -146,6 +148,16 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
     @Override
     public Object countByEncuentroIdAndAsistenciaConfirmadaTrue(Long id) {
         return springDataRepo.countByEncuentroIdAndAsistenciaConfirmadaTrue(id);
+    }
+
+    @Override
+    public List<ParticipationPlayer> findDeudasPendientesByLeague(Long leagueId) {
+        return springDataRepo.findDeudasPendientesByLeague(leagueId);
+    }
+
+    @Override
+    public int countDeudasPendientesByJugador(Long jugadorId) {
+        return springDataRepo.countDeudasPendientesByJugador(jugadorId);
     }
 
 }

@@ -193,6 +193,10 @@ public class AdminPanelController {
         model.addAttribute("size", playersPage.getSize());
         model.addAttribute("activeTab", tab);
 
+        // Obtener deudas pendientes de la liga
+        List<ParticipationPlayer> deudasPendientesAdmin = participationService.findDeudasPendientesByLeague(leagueId);
+        model.addAttribute("deudasPendientesAdmin", deudasPendientesAdmin);
+
         return "admin/adminPanel";
     }
     // ==================== MÉTODOS PRIVADOS AUXILIARES ====================

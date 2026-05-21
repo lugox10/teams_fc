@@ -1,6 +1,8 @@
 package com.lugo.teams_fc.application.service.services;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+import com.lugo.teams_fc.application.dto.DeudaInfoDTO;
+import com.lugo.teams_fc.domain.model.ParticipationPlayer;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,7 +46,7 @@ public interface ParticipationService {
 
     void quitarJugador(Long participationId);
 
-    List<ParticipationPlayerDTO> findDeudasPendientes(String username);
+
 
     List<PositionDisponibilidadDTO> obtenerPosicionesDisponiblesParaLiga(Long leagueId);
 
@@ -59,5 +61,7 @@ public interface ParticipationService {
     Optional<ParticipationPlayerDTO> obtenerParticipacionActualDTO(String userName, Long leagueId);
 
 
+    List<ParticipationPlayer> findDeudasPendientesByLeague(Long leagueId);
+    List<DeudaInfoDTO> findDeudasPendientes(String username);
 }
 

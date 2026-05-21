@@ -1,5 +1,6 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
+
 import com.lugo.teams_fc.application.service.services.PaymentProofService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -16,15 +17,14 @@ public class PaymentProofController {
 
     private final PaymentProofService paymentProofService;
 
-    @PostMapping("/{matchId}/player/upload-proof")
+    @PostMapping("/player/upload-proof")   // sin {matchId}
     public String uploadPaymentProof(
-            @PathVariable Long matchId,
+            @RequestParam("matchId") Long matchId,
             @RequestParam("file") MultipartFile file,
             Principal principal,
             RedirectAttributes redirect
     ) {
-
-        String username = principal.getName(); // 🔒 viene del JWT / sesión
+        String username = principal.getName();
 
         if (file == null || file.isEmpty()) {
             redirect.addFlashAttribute("alertMessage", "⚠️ Debes seleccionar un comprobante");
@@ -35,17 +35,14 @@ public class PaymentProofController {
 
         try {
             paymentProofService.uploadImmediatePayment(username, matchId, file);
-
             redirect.addFlashAttribute("alertMessage", "📸 Comprobante enviado. El admin lo validará pronto.");
             redirect.addFlashAttribute("alertType", "success");
             redirect.addFlashAttribute("showToast", true);
-
         } catch (Exception e) {
             redirect.addFlashAttribute("alertMessage", "❌ No se pudo enviar el comprobante.");
             redirect.addFlashAttribute("alertType", "danger");
             redirect.addFlashAttribute("showToast", true);
         }
-
         return "redirect:/web/player/home";
     }
 }

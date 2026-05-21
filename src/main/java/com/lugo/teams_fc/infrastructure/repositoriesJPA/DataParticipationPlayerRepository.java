@@ -55,8 +55,31 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     // en DataParticipationPlayerRepository (o tu interface repository)
     List<ParticipationPlayer> findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(Long encuentroId);
 
-    @Query("SELECT p FROM ParticipationPlayer p JOIN FETCH p.encuentro e WHERE p.jugador.userName = :username AND p.pagaraDespues = true AND p.confirmadoPorAdmin = false AND e.estado = 'FINALIZADO'")
+    @Query("SELECT p FROM ParticipationPlayer p " +
+            "JOIN FETCH p.encuentro e " +
+            "WHERE p.jugador.userName = :username " +
+            "AND p.pagaraDespues = true AND p.confirmadoPorAdmin = false " +
+            "AND e.estado = 'FINALIZADO'")
     List<ParticipationPlayer> findDeudasPendientesByUsername(@Param("username") String username);
+
+    // Obtiene todas las deudas pendientes de una liga específica
+    @Query("SELECT p FROM ParticipationPlayer p " +
+            "JOIN FETCH p.encuentro e " +
+            "JOIN FETCH p.jugador j " +   // ← Agrega esta línea
+            "WHERE p.leagueId = :leagueId " +
+            "AND p.pagaraDespues = true " +
+            "AND p.confirmadoPorAdmin = false " +
+            "AND e.estado = 'FINALIZADO'")
+    List<ParticipationPlayer> findDeudasPendientesByLeague(@Param("leagueId") Long leagueId);
+
+    // Cuenta cuántas deudas pendientes tiene un jugador (para el bloqueo)
+    @Query("SELECT COUNT(p) FROM ParticipationPlayer p " +
+            "JOIN p.encuentro e " +
+            "WHERE p.jugador.id = :jugadorId " +
+            "AND p.pagaraDespues = true " +
+            "AND p.confirmadoPorAdmin = false " +
+            "AND e.estado = 'FINALIZADO'")
+    int countDeudasPendientesByJugador(@Param("jugadorId") Long jugadorId);
 
     @Query("SELECT DISTINCT p.jugador FROM ParticipationPlayer p WHERE p.pagaraDespues = true AND p.confirmadoPorAdmin = false AND p.encuentro.estado = 'FINALIZADO'")
     List<Player> findDeudores();
@@ -71,4 +94,6 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     List<ParticipationPlayer> findTop5ByJugadorIdAndLeagueIdOrderByEncuentroFechaDesc(Long jugadorId, Long leagueId);
 
     Object countByEncuentroIdAndAsistenciaConfirmadaTrue(Long id);
+
+
 }

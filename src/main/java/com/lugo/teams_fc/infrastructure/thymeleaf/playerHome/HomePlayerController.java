@@ -1,6 +1,8 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
     import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
+    import com.lugo.teams_fc.application.dto.DeudaAdminDTO;
+    import com.lugo.teams_fc.application.dto.DeudaInfoDTO;
     import com.lugo.teams_fc.application.dto.suscriptionDTO.LeagueMatchesInfoDTO;
     import com.lugo.teams_fc.application.service.services.MatchService;
     import com.lugo.teams_fc.application.service.services.ParticipationService;
@@ -12,6 +14,9 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     import com.lugo.teams_fc.application.service.storage.QrStorageService;
     import com.lugo.teams_fc.domain.model.EstadoEncuentro;
     import com.lugo.teams_fc.domain.model.Match;
+    import com.lugo.teams_fc.domain.model.ParticipationPlayer;
+    import com.lugo.teams_fc.domain.model.PaymentProofEntity;
+    import com.lugo.teams_fc.domain.repositories.PaymentProofRepository;
     import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
     import com.lugo.teams_fc.security.UserDetailsImpl;
     import jakarta.servlet.http.HttpServletRequest;
@@ -47,6 +52,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
         private final QrStorageService qrStorageService;
     private final ActiveLeagueService activeLeagueService;
     private final UserLeagueRepository userLeagueRepository;
+    private final PaymentProofRepository paymentProofRepository;
 
 
         public HomePlayerController(PlayerServiceImpl playerServiceImpl,
@@ -54,7 +60,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
                                     PlayerStatsService statsService,
                                     MatchService matchService,
                                     ParticipationService participationService,
-                                    PaymentService paymentService, QrStorageService qrStorageService, ActiveLeagueService activeLeagueService, UserLeagueRepository userLeagueRepository) { // inyectar
+                                    PaymentService paymentService, QrStorageService qrStorageService, ActiveLeagueService activeLeagueService, UserLeagueRepository userLeagueRepository, PaymentProofRepository paymentProofRepository) { // inyectar
             this.playerServiceImpl = playerServiceImpl;
             this.playerService = playerService;
             this.statsService = statsService;
@@ -64,6 +70,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
             this.qrStorageService = qrStorageService;
             this.activeLeagueService = activeLeagueService;
             this.userLeagueRepository = userLeagueRepository;
+            this.paymentProofRepository = paymentProofRepository;
         }
 
 
@@ -74,23 +81,60 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
         manejarFlashAttributes(request, model);
 
-        model.addAttribute("userName", user.getUsername());
+        String username = user.getUsername();
+        model.addAttribute("userName", username);
         model.addAttribute("rol", "JUGADOR");
-        model.addAttribute("player", playerService.findByUsername(user.getUsername()));
+        model.addAttribute("player", playerService.findByUsername(username));
 
         Long leagueId = activeLeagueService.getCurrentLeagueId();
         CurrentMatchStatusDTO statusDTO = matchService.getCurrentMatchStatus(leagueId);
         model.addAttribute("matchStatus", statusDTO);
 
         if (statusDTO.isActive()) {
-            cargarDatosPartidoActivo(model, user.getUsername());
+            cargarDatosPartidoActivo(model, username);
         } else {
             cargarDatosPartidoNoActivo(model);
         }
 
-        cargarDatosComunes(model, user.getUsername(), leagueId);
+        cargarDatosComunes(model, username, leagueId);
 
+        // ✅ Solo las deudas del jugador (no del admin)
+
+        List<ParticipationPlayer> deudas = participationService.findDeudasPendientesByLeague(leagueId);
+        List<DeudaAdminDTO> deudasAdmin = convertToDeudaAdminDTO(deudas);
+        model.addAttribute("deudasPendientesAdmin", deudasAdmin);
         return "player/home-player";
+    }
+
+    private List<DeudaAdminDTO> convertToDeudaAdminDTO(List<ParticipationPlayer> deudas) {
+        List<DeudaAdminDTO> result = new ArrayList<>();
+        for (ParticipationPlayer deuda : deudas) {
+            Long playerId = deuda.getJugador().getId();
+            Long matchId = deuda.getEncuentro().getId();
+
+            Optional<PaymentProofEntity> proofOpt = paymentProofRepository
+                    .findFirstByMatchIdAndPlayerIdAndActiveTrue(matchId, playerId);
+            boolean hasProof = proofOpt.isPresent();
+            String proofPath = null;
+            LocalDateTime uploadedAt = null;
+            if (hasProof) {
+                String rawPath = proofOpt.get().getImagePath();
+                proofPath = (rawPath != null && !rawPath.startsWith("/uploads/")) ? "/uploads/" + rawPath : rawPath;
+                uploadedAt = proofOpt.get().getUploadedAt();
+            }
+
+            DeudaAdminDTO dto = DeudaAdminDTO.builder()
+                    .jugadorUsername(deuda.getJugador().getUserName())
+                    .encuentroJornada(deuda.getEncuentro().getJornada())
+                    .encuentroFecha(deuda.getEncuentro().getFecha().atStartOfDay())
+                    .encuentroId(matchId)
+                    .hasPaymentProof(hasProof)
+                    .paymentProofPath(proofPath)
+                    .paymentProofUploadedAt(uploadedAt)
+                    .build();
+            result.add(dto);
+        }
+        return result;
     }
 
     private void manejarFlashAttributes(HttpServletRequest request, Model model) {
