@@ -911,95 +911,94 @@ body {
     cursor: pointer;
 }
 
-/* Opcional: ajustar el ícono del calendario para que se vea claro */
-
-
-
-
-
-
-
-.player-market-card{
+/* ==============================================
+   TARJETAS DE JUGADOR (estilo FIFA oscuro)
+   ============================================= */
+.player-market-card {
     position: relative;
     overflow: hidden;
     background: #202020;
-    border: 1px solid rgba(255,255,255,.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.market-glow{
-    box-shadow: 0 0 0 1px rgba(255,215,0,.15), 0 0 18px rgba(0,0,0,.35);
+.market-glow {
+    box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.15), 0 0 18px rgba(0, 0, 0, 0.35);
 }
 
-.player-market-header{
-    display: grid;
-    grid-template-columns: 82px 1fr;
-    gap: 12px;
+
+.player-market-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     padding: 12px;
-    align-items: start;
+    position: relative;  /* ← clave */
 }
 
-.player-market-avatar-wrap{
+.player-market-avatar-wrap {
     width: 82px;
     height: 82px;
     border-radius: 18px;
     overflow: hidden;
-    border: 2px solid rgba(255,215,0,.35);
-    box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 18px rgba(255,215,0,.15);
+    border: 2px solid rgba(255, 215, 0, 0.35);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 215, 0, 0.15);
     flex-shrink: 0;
 }
 
-.player-market-avatar{
+.player-market-avatar {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-.player-market-header-info{
+.player-market-header-info {
     min-width: 0;
 }
 
-.player-market-name{
+.player-market-name {
     font-size: 1.02rem;
     font-weight: 800;
     line-height: 1.1;
     color: #fff;
 }
 
-.player-market-username{
-    font-size: .82rem;
-    color: rgba(255,255,255,.62);
+.player-market-username {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.62);
 }
 
-.player-market-status{
-    font-size: .7rem;
+.player-market-status {
+    font-size: 0.7rem;
     font-weight: 800;
-    letter-spacing: .4px;
+    letter-spacing: 0.4px;
     padding: 3px 8px;
     border-radius: 999px;
     text-transform: uppercase;
     line-height: 1;
 }
 
-.status-on{
-    background: rgba(34,197,94,.14);
+.status-on {
+    background: rgba(34, 197, 94, 0.14);
     color: #22c55e;
-    border: 1px solid rgba(34,197,94,.32);
+    border: 1px solid rgba(34, 197, 94, 0.32);
 }
 
-.status-off{
-    background: rgba(239,68,68,.12);
+.status-off {
+    background: rgba(239, 68, 68, 0.12);
     color: #f87171;
-    border: 1px solid rgba(239,68,68,.28);
+    border: 1px solid rgba(239, 68, 68, 0.28);
 }
 
-.player-market-ovr{
-    width: 54px;
-    height: 54px;
+.player-market-ovr {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 46px;
+    height: 46px;
     border-radius: 12px;
-    background: linear-gradient(180deg, rgba(70,70,70,.95), rgba(18,18,18,.95));
-    border: 1px solid rgba(255,255,255,.08);
-    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+    background: linear-gradient(180deg, rgba(70, 70, 70, 0.95), rgba(18, 18, 18, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1007,33 +1006,33 @@ body {
     flex-shrink: 0;
 }
 
-.player-market-ovr-value{
+.player-market-ovr-value {
     font-size: 1rem;
     font-weight: 900;
     line-height: 1;
     color: #fff;
 }
 
-.player-market-ovr-label{
+.player-market-ovr-label {
     margin-top: 2px;
     padding: 1px 7px;
     border-radius: 7px;
     background: #dbeafe;
     color: #1d4ed8;
-    font-size: .62rem;
+    font-size: 0.62rem;
     font-weight: 800;
     line-height: 1;
 }
 
-.player-market-description{
+.player-market-description {
     margin-top: 8px;
-    font-size: .86rem;
-    color: rgba(255,255,255,.84);
+    font-size: 0.86rem;
+    color: rgba(255, 255, 255, 0.84);
     line-height: 1.2rem;
     min-height: 34px;
 }
 
-.player-market-info-grid{
+.player-market-info-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
@@ -1041,23 +1040,23 @@ body {
     margin-top: 6px;
 }
 
-.player-market-info-box{
-    background: rgba(255,255,255,.04);
+.player-market-info-box {
+    background: rgba(255, 255, 255, 0.04);
     border-radius: 12px;
     padding: 10px 11px;
     min-height: 62px;
 }
 
-.player-market-info-title{
-    font-size: .68rem;
-    letter-spacing: .8px;
-    color: rgba(255,255,255,.55);
+.player-market-info-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.8px;
+    color: rgba(255, 255, 255, 0.55);
     text-transform: uppercase;
     margin-bottom: 4px;
 }
 
-.player-market-info-value{
-    font-size: .9rem;
+.player-market-info-value {
+    font-size: 0.9rem;
     font-weight: 800;
     color: #fff;
     display: flex;
@@ -1066,63 +1065,63 @@ body {
     gap: 4px;
 }
 
-.player-market-stats{
+.player-market-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 0;
     margin: 12px 12px 10px;
     padding: 12px 0;
-    border-top: 1px solid rgba(255,255,255,.12);
-    border-bottom: 1px solid rgba(255,255,255,.12);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     text-align: center;
 }
 
-.player-market-stat{
+.player-market-stat {
     position: relative;
 }
 
-.player-market-stat:not(:last-child)::after{
+.player-market-stat:not(:last-child)::after {
     content: "";
     position: absolute;
     right: 0;
     top: 16%;
     width: 1px;
     height: 68%;
-    background: rgba(255,255,255,.14);
+    background: rgba(255, 255, 255, 0.14);
 }
 
-.player-market-stat-icon{
-    font-size: .92rem;
+.player-market-stat-icon {
+    font-size: 0.92rem;
     color: #facc15;
     line-height: 1;
     margin-bottom: 4px;
 }
 
-.player-market-stat-value{
+.player-market-stat-value {
     font-size: 1.4rem;
     font-weight: 900;
     color: #fff;
     line-height: 1;
 }
 
-.player-market-stat-label{
-    font-size: .68rem;
+.player-market-stat-label {
+    font-size: 0.68rem;
     text-transform: uppercase;
-    letter-spacing: .6px;
-    color: rgba(255,255,255,.55);
+    letter-spacing: 0.6px;
+    color: rgba(255, 255, 255, 0.55);
     margin-top: 4px;
 }
 
-.player-market-section-title{
+.player-market-section-title {
     padding: 0 12px;
-    font-size: .72rem;
-    letter-spacing: .8px;
-    color: rgba(255,255,255,.55);
+    font-size: 0.72rem;
+    letter-spacing: 0.8px;
+    color: rgba(255, 255, 255, 0.55);
     text-transform: uppercase;
     margin-bottom: 8px;
 }
 
-.player-market-tags{
+.player-market-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -1130,198 +1129,576 @@ body {
     margin-bottom: 10px;
 }
 
-.player-market-tag{
+.player-market-tag {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     border-radius: 999px;
     padding: 5px 10px;
-    font-size: .76rem;
+    font-size: 0.76rem;
     font-weight: 700;
     white-space: nowrap;
     border: 1px solid transparent;
 }
 
-.tag-on{
-    background: rgba(34,197,94,.12);
+.tag-on {
+    background: rgba(34, 197, 94, 0.12);
     color: #22c55e;
-    border-color: rgba(34,197,94,.3);
+    border-color: rgba(34, 197, 94, 0.3);
 }
 
-.tag-off{
-    background: rgba(255,255,255,.05);
-    color: rgba(255,255,255,.35);
-    border-color: rgba(255,255,255,.08);
+.tag-off {
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.35);
+    border-color: rgba(255, 255, 255, 0.08);
 }
 
-.player-market-date-range{
+.player-market-date-range {
     padding: 0 12px;
     margin-bottom: 10px;
-    font-size: .8rem;
-    color: rgba(255,255,255,.72);
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.72);
 }
 
-.player-market-progress{
+.player-market-progress {
     height: 6px;
     margin: 0 12px 12px;
-    background: rgba(255,255,255,.08);
+    background: rgba(255, 255, 255, 0.08);
 }
 
-.player-market-progress-bar{
+.player-market-progress-bar {
     background: linear-gradient(90deg, #22c55e, #16a34a);
 }
 
-.player-market-btn{
-    padding-top: .62rem;
-    padding-bottom: .62rem;
+.player-market-btn {
+    padding-top: 0.62rem;
+    padding-bottom: 0.62rem;
     font-weight: 800;
-    letter-spacing: .3px;
+    letter-spacing: 0.3px;
 }
-/* =========================================
-   PLAYER MARKET - FILTROS PREMIUM
-========================================= */
 
-.player-market-list .accordion-item{
-    background: rgba(15,15,15,.92);
-    border: 1px solid rgba(255,255,255,.08);
+/* ==============================================
+   FILTROS Y ACCORDION (estilo premium)
+============================================== */
+.player-market-list .accordion-item {
+    background: rgba(15, 15, 15, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 18px !important;
     overflow: hidden;
 }
 
-.player-market-list .accordion-button{
-    background: rgba(20,20,20,.96) !important;
+.player-market-list .accordion-button {
+    background: rgba(20, 20, 20, 0.96) !important;
     color: #fff !important;
     box-shadow: none !important;
     font-weight: 600;
     border: none;
-    transition: all .25s ease;
+    transition: all 0.25s ease;
 }
 
-.player-market-list .accordion-button:not(.collapsed){
-    background: linear-gradient(
-            135deg,
-            rgba(255,215,0,.12),
-            rgba(255,255,255,.03)
-    ) !important;
+.player-market-list .accordion-button:not(.collapsed) {
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.12), rgba(255, 255, 255, 0.03)) !important;
     color: #ffd54a !important;
 }
 
-.player-market-list .accordion-button:focus{
+.player-market-list .accordion-button:focus {
     box-shadow: none !important;
     border: none !important;
 }
 
-.player-market-list .accordion-button::after{
+.player-market-list .accordion-button::after {
     filter: brightness(0) invert(1);
-    opacity: .85;
+    opacity: 0.85;
 }
 
-.player-market-list .accordion-body{
-    background:
-            linear-gradient(
-                    180deg,
-                    rgba(255,255,255,.015),
-                    rgba(255,255,255,.005)
-            );
-    border-top: 1px solid rgba(255,255,255,.06);
+.player-market-list .accordion-body {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0.005));
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-
-/* INPUTS PREMIUM */
 
 .player-market-list .form-control,
-.player-market-list .form-select{
-    background: rgba(18,18,18,.95) !important;
-    border: 1px solid rgba(255,255,255,.10) !important;
+.player-market-list .form-select {
+    background: rgba(18, 18, 18, 0.95) !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
     color: #fff !important;
     border-radius: 14px;
     min-height: 48px;
-    transition: all .25s ease;
+    transition: all 0.25s ease;
 }
 
-.player-market-list .form-control::placeholder{
-    color: rgba(255,255,255,.45);
+.player-market-list .form-control::placeholder {
+    color: rgba(255, 255, 255, 0.45);
 }
 
 .player-market-list .form-control:focus,
-.player-market-list .form-select:focus{
-    border-color: rgba(255,215,0,.55) !important;
-    box-shadow:
-            0 0 0 .15rem rgba(255,215,0,.12),
-            0 0 18px rgba(255,215,0,.15);
-    background: rgba(22,22,22,.98) !important;
+.player-market-list .form-select:focus {
+    border-color: rgba(255, 215, 0, 0.55) !important;
+    box-shadow: 0 0 0 0.15rem rgba(255, 215, 0, 0.12), 0 0 18px rgba(255, 215, 0, 0.15);
+    background: rgba(22, 22, 22, 0.98) !important;
 }
 
-/* LABELS */
-
-.player-market-list .form-label{
-    font-size: .85rem;
-    letter-spacing: .4px;
-    color: rgba(255,255,255,.88);
+.player-market-list .form-label {
+    font-size: 0.85rem;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.88);
 }
 
-/* CHECKBOX */
-
-.player-market-list .form-check-input{
+.player-market-list .form-check-input {
     background-color: #1d1d1d;
-    border: 1px solid rgba(255,255,255,.18);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     cursor: pointer;
 }
 
-.player-market-list .form-check-input:checked{
+.player-market-list .form-check-input:checked {
     background-color: #ffd54a;
     border-color: #ffd54a;
 }
 
-.player-market-list .form-check-label{
+.player-market-list .form-check-label {
     cursor: pointer;
-    color: rgba(255,255,255,.85);
+    color: rgba(255, 255, 255, 0.85);
 }
 
-/* EFECTO CARD */
-
-.player-market-list .home-card{
+.player-market-list .home-card {
     position: relative;
     overflow: hidden;
 }
 
-.player-market-list .home-card::before{
+.player-market-list .home-card::before {
     content: "";
     position: absolute;
     inset: 0;
-    background:
-            radial-gradient(
-                    circle at top right,
-                    rgba(255,215,0,.08),
-                    transparent 45%
-            );
+    background: radial-gradient(circle at top right, rgba(255, 215, 0, 0.08), transparent 45%);
     pointer-events: none;
 }
 
-/* BOTÓN LIMPIAR */
-
-.player-market-list .btn-outline-light{
+.player-market-list .btn-outline-light {
     border-radius: 12px;
-    border-color: rgba(255,255,255,.16);
-    transition: all .25s ease;
+    border-color: rgba(255, 255, 255, 0.16);
+    transition: all 0.25s ease;
 }
 
-.player-market-list .btn-outline-light:hover{
-    background: rgba(255,255,255,.08);
-    border-color: rgba(255,255,255,.30);
+.player-market-list .btn-outline-light:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.30);
     transform: translateY(-1px);
 }
 
-/* MOBILE */
-
-@media (max-width: 768px){
-
-    .player-market-list .accordion-button{
-        font-size: .95rem;
+/* ==============================================
+   RESPONSIVE (MÓVIL) – corrige deformación de tarjetas
+============================================== */
+@media (max-width: 768px) {
+    /* Ajuste del header de la tarjeta */
+    .player-market-header {
+        grid-template-columns: 60px 1fr;
+        gap: 8px;
     }
-
+    .player-market-avatar-wrap {
+        width: 60px;
+        height: 60px;
+    }
+    .player-market-ovr {
+        width: 44px;
+        height: 44px;
+    }
+    .player-market-ovr-value {
+        font-size: 0.85rem;
+    }
+    .player-market-ovr-label {
+        font-size: 0.55rem;
+        padding: 1px 5px;
+    }
+    /* Apilar información de posición y ubicación */
+    .player-market-info-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    /* Reducir tamaño de estadísticas */
+    .player-market-stats {
+        gap: 4px;
+    }
+    .player-market-stat-value {
+        font-size: 1.1rem;
+    }
+    .player-market-stat-label {
+        font-size: 0.6rem;
+    }
+    /* Ajustar tags de disponibilidad */
+    .player-market-tags {
+        gap: 4px;
+    }
+    .player-market-tag {
+        white-space: normal;
+        font-size: 0.7rem;
+        padding: 4px 8px;
+    }
+    /* Botones en columna */
+    .d-flex.gap-2 {
+        flex-direction: column;
+    }
+    .d-flex.gap-2 .fifa-btn {
+        width: 100%;
+    }
+    /* Filtros: inputs más compactos */
     .player-market-list .form-control,
-    .player-market-list .form-select{
+    .player-market-list .form-select {
         min-height: 44px;
     }
+    .player-market-list .accordion-button {
+        font-size: 0.95rem;
+    }
+}
 
+/* ==============================================
+   AJUSTES RESPONSIVE PARA TARJETAS DEL MERCADO
+   (móviles y tablets pequeñas)
+============================================== */
+@media (max-width: 768px) {
+    /* Tarjeta más compacta */
+    .player-market-card {
+        margin-bottom: 1rem;
+    }
+
+    /* HEADER: reducir avatar y círculo OVR */
+    .player-market-header {
+        grid-template-columns: 56px 1fr;
+        gap: 8px;
+        padding: 10px;
+    }
+    .player-market-avatar-wrap {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+    }
+    .player-market-ovr {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+    }
+    .player-market-ovr-value {
+        font-size: 0.8rem;
+    }
+    .player-market-ovr-label {
+        font-size: 0.5rem;
+        padding: 1px 4px;
+        margin-top: 1px;
+    }
+
+    /* Descripción más corta y con menos margen */
+    .player-market-description {
+        font-size: 0.75rem;
+        line-height: 1.2rem;
+        margin-top: 6px;
+        min-height: auto;
+    }
+
+    /* Grid de posición/ubicación: una sola columna */
+    .player-market-info-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 0 10px;
+        margin-top: 4px;
+    }
+    .player-market-info-box {
+        padding: 8px 10px;
+        min-height: auto;
+    }
+    .player-market-info-title {
+        font-size: 0.6rem;
+        margin-bottom: 2px;
+    }
+    .player-market-info-value {
+        font-size: 0.8rem;
+        gap: 3px;
+    }
+
+    /* Estadísticas: compactas */
+    .player-market-stats {
+        margin: 8px 10px 6px;
+        padding: 8px 0;
+    }
+    .player-market-stat-value {
+        font-size: 1.1rem;
+    }
+    .player-market-stat-label {
+        font-size: 0.6rem;
+        margin-top: 2px;
+    }
+    .player-market-stat-icon {
+        font-size: 0.8rem;
+        margin-bottom: 2px;
+    }
+
+    /* Tags de disponibilidad: más pequeños y con wrap */
+    .player-market-tags {
+        gap: 4px;
+        padding: 0 10px;
+        margin-bottom: 8px;
+    }
+    .player-market-tag {
+        font-size: 0.65rem;
+        padding: 3px 7px;
+        gap: 4px;
+        white-space: nowrap;
+    }
+    /* Si aún así se desbordan, permitimos wrap */
+    .player-market-tag i {
+        font-size: 0.7rem;
+    }
+
+    /* Rango de fechas */
+    .player-market-date-range {
+        font-size: 0.7rem;
+        padding: 0 10px;
+        margin-bottom: 8px;
+    }
+
+    /* Barra de progreso */
+    .player-market-progress {
+        margin: 0 10px 10px;
+        height: 4px;
+    }
+
+    /* Botón ocupa todo el ancho y más pequeño */
+    .player-market-btn {
+        font-size: 0.7rem;
+        padding: 0.4rem 0.5rem;
+    }
+    .d-flex.gap-2 {
+        gap: 6px;
+        padding: 0 10px 10px;
+    }
+    .d-flex.gap-2 .fifa-btn {
+        font-size: 0.7rem;
+        padding: 0.4rem 0;
+    }
+
+    /* Opcional: ocultar la barra de progreso en móvil para ahorrar espacio */
+    /* .player-market-progress { display: none; } */
+}
+
+.player-market-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-height: 2.4rem;
+}
+
+/* ==============================================
+   MERCADO DE CRACKS - VERSIÓN MÓVIL COMPACTA
+   (pantallas < 768px)
+============================================== */
+@media (max-width: 768px) {
+    /* Contenedor de las cards */
+    .player-market-list .row.g-3 {
+        row-gap: 1rem;
+    }
+
+    /* Tarjeta general */
+    .player-market-card {
+        margin-bottom: 0;
+    }
+
+    /* HEADER: avatar + info + ovr en una fila compacta */
+    .player-market-header {
+        grid-template-columns: 56px 1fr 44px;
+        gap: 8px;
+        align-items: center;
+        padding: 10px;
+    }
+    .player-market-avatar-wrap {
+        width: 56px;
+        height: 56px;
+    }
+    .player-market-ovr {
+        width: 44px;
+        height: 44px;
+        margin-top: 0;
+        align-self: center;
+    }
+    /* Ajustar nombre y estado para que no desborden */
+    .player-market-name {
+        font-size: 0.9rem;
+        margin-bottom: 2px;
+    }
+    .player-market-username {
+        font-size: 0.7rem;
+    }
+    .player-market-status {
+        font-size: 0.65rem;
+        padding: 2px 6px;
+    }
+    /* Descripción reducida a 2 líneas */
+    .player-market-description {
+        font-size: 0.75rem;
+        line-height: 1.2;
+        margin-top: 4px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: auto;
+    }
+
+    /* INFO BOXES (posición/ubicación) - se mantienen dos columnas pero más compactas */
+    .player-market-info-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 0 10px;
+        margin-top: 4px;
+    }
+    .player-market-info-box {
+        padding: 6px 8px;
+        min-height: auto;
+    }
+    .player-market-info-title {
+        font-size: 0.6rem;
+    }
+    .player-market-info-value {
+        font-size: 0.8rem;
+        gap: 2px;
+    }
+
+    /* ESTADÍSTICAS - tres columnas iguales con números más pequeños */
+    .player-market-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0;
+        margin: 8px 10px;
+        padding: 6px 0;
+    }
+    .player-market-stat-value {
+        font-size: 1rem;
+    }
+    .player-market-stat-label {
+        font-size: 0.55rem;
+        margin-top: 2px;
+    }
+    .player-market-stat-icon {
+        font-size: 0.7rem;
+    }
+
+    /* DISPONIBILIDAD - tags en fila compacta */
+    .player-market-section-title {
+        font-size: 0.65rem;
+        padding: 0 10px;
+        margin-bottom: 4px;
+    }
+    .player-market-tags {
+        gap: 4px;
+        padding: 0 10px;
+        margin-bottom: 6px;
+        flex-wrap: wrap;
+    }
+    .player-market-tag {
+        font-size: 0.6rem;
+        padding: 3px 7px;
+        gap: 4px;
+        white-space: nowrap;
+    }
+
+    /* Rango de fechas (si existe) */
+    .player-market-date-range {
+        font-size: 0.65rem;
+        padding: 0 10px;
+        margin-bottom: 6px;
+    }
+
+    /* BARRA DE PROGRESO - ocultar en móvil para ahorrar espacio (opcional) */
+    .player-market-progress {
+        display: none;
+    }
+
+    /* BOTONES - apilados y más pequeños */
+    .d-flex.gap-2 {
+        flex-direction: column;
+        gap: 6px;
+        padding: 0 10px 10px;
+    }
+    .player-market-btn {
+        font-size: 0.65rem;
+        padding: 0.35rem 0;
+        width: 100%;
+    }
+    .fifa-btn {
+        font-size: 0.7rem;
+        padding: 0.4rem 0.6rem;
+    }
+
+    /* Eliminar espacios extra en la card */
+    .card-body {
+        padding: 0 !important;
+    }
+}
+/* ==============================================
+   BOTÓN FIFA
+============================================== */
+.fifa-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    min-height: 38px;
+    padding: 0 16px;
+
+    border-radius: 999px;
+
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1;
+
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+
+    position: relative;
+    overflow: hidden;
+
+    transition: all 0.25s ease;
+}
+
+/* Variante amarilla */
+.fifa-btn-warning {
+    background: rgba(255, 215, 0, 0.08);
+    border: 2px solid #ffd700;
+    color: #fff;
+
+    box-shadow:
+            0 0 0 1px rgba(255, 215, 0, 0.25),
+            0 0 10px rgba(255, 215, 0, 0.25);
+}
+
+/* Hover */
+.fifa-btn-warning:hover {
+    transform: translateY(-1px);
+    box-shadow:
+            0 0 0 1px rgba(255, 215, 0, 0.35),
+            0 0 14px rgba(255, 215, 0, 0.4);
+}
+
+/* Ícono */
+.fifa-btn i {
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+
+    .fifa-btn {
+        min-height: 34px;
+        padding: 0 14px;
+
+        font-size: 0.68rem;
+        gap: 5px;
+    }
+
+    .fifa-btn i {
+        font-size: 0.62rem;
+    }
 }

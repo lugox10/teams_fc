@@ -161,8 +161,8 @@
 
                             <!-- Botón Mercado de Cracks (condicional) -->
                             <div th:if="${hasLeague}">
-                                <a th:href="@{/player-market/apply}" class="fifa-btn fifa-btn-primary btn-sm">
-                                    <i class="bi bi-person-badge me-1"></i> Postularme al mercado
+                                <a href="javascript:void(0)" class="fifa-btn fifa-btn-secondary btn-sm" onclick="alert('Próximamente disponible')">
+                                    <i class="bi bi-person-badge me-1"></i> ⚠️ Proximamente postularme al mercado de cracks
                                 </a>
                             </div>
                             <div th:unless="${hasLeague}" class="text-end">

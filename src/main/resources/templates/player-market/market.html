@@ -136,6 +136,8 @@
                 </form> <!-- Cierre del formulario -->
             </div>
         </div>
+
+
         <!-- ========== LISTADO DE JUGADORES (VERSIÓN POTENTE) ========== -->
         <div th:if="${players == null or #lists.isEmpty(players)}" class="alert alert-info text-center">
             <i class="bi bi-info-circle me-2"></i>
@@ -156,7 +158,7 @@
                                  th:title="${'Usuario: ' + player.username}">
                         </div>
 
-                        <div class="player-market-header-info">
+                        <div class="player-market-header-info" style="padding-right: 54px">
                             <div class="d-flex justify-content-between align-items-start gap-2">
                                 <div class="min-w-0">
                                     <h6 class="player-market-name mb-1 text-truncate"
@@ -177,9 +179,8 @@
 
                                 <div class="player-market-ovr">
                                     <div class="player-market-ovr-value"
-                                         th:text="${player.marketScore != null ? T(java.lang.Math).round(player.marketScore) : 0}">
-                                        72
-                                    </div>
+                                         th:text="${player.marketScore != null ? T(java.lang.Math)
+                                         .round(player.marketScore) : 0}">72</div>
                                     <div class="player-market-ovr-label">Puntaje</div>
                                 </div>
                             </div>
@@ -242,7 +243,7 @@
                             <div class="player-market-stat-icon"><i class="bi bi-calendar2-week"></i></div>
                             <div class="player-market-stat-value"
                                  th:text="${player.age != null ? player.age : 0}">23</div>
-                            <div class="player-market-stat-label">Años</div>
+                            <div class="player-market-stat-label">Edad</div>
                         </div>
                     </div>
 
