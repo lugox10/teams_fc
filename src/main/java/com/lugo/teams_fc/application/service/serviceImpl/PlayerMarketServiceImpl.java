@@ -73,6 +73,7 @@ public class PlayerMarketServiceImpl implements PlayerMarketService {
         profile.setAcceptsTournamentMatches(dto.isAcceptsTournamentMatches());
         profile.setAcceptsInvitations(dto.isAcceptsInvitations());
         profile.setAvailabilityType(dto.getAvailabilityType());
+        profile.setFee(dto.getFee());
 
         if (profile.getCreatedAt() == null) {
             profile.setCreatedAt(LocalDateTime.now());

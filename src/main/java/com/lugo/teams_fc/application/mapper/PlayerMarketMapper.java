@@ -33,6 +33,7 @@ public interface PlayerMarketMapper {
     @Mapping(source = "profile.acceptsTournamentMatches", target = "acceptsTournamentMatches")
     @Mapping(source = "profile.availableFrom", target = "availableFrom")
     @Mapping(source = "profile.availableUntil", target = "availableUntil")
+    @Mapping(source = "profile.fee", target = "fee")
     PlayerMarketCardDTO toCardDTO(PlayerMarketProfile profile,
                                   int goals,
                                   int assists,

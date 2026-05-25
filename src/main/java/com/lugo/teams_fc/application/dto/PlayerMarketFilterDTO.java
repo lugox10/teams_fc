@@ -75,4 +75,6 @@ public class PlayerMarketFilterDTO {
     // =========================
     @Size(max = 150, message = "La descripción no puede superar los 150 caracteres")
     private String description;
+
+    private Integer fee;
 }

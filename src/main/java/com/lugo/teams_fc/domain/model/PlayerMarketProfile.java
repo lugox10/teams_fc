@@ -79,4 +79,6 @@ public class PlayerMarketProfile {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+    @Column(name = "fee", nullable = false)
+    private Integer fee = 0;
 }

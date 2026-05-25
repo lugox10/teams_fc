@@ -100,6 +100,13 @@
                                title="Accede al home público de la liga, donde podrás ver partidos, estadísticas y más">
                                 <i class="bi bi-house-door"></i>Ir al home público
                             </a>
+                            <a th:href="@{'/web/login?ligaId=' + ${liga.id}}"
+                               class="fifa-btn fifa-btn-outline btn-sm flex-fill"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Inicia sesión si ya eres miembro de esta liga.">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar sesión
+                            </a>
 
                             <!-- Volver a ligas -->
                             <a th:href="@{/}"

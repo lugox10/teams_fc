@@ -10,6 +10,7 @@ import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import com.lugo.teams_fc.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -57,7 +58,9 @@ public class PlayerMarketController {
             profile.setActive(true);
             profile.setVisible(true);
             profile.setAcceptsInvitations(true);
+            profile.setFee(0);   // ✅ valor por defecto para evitar null
             log.info("✨ Creando nuevo perfil (vacío) para playerId={}", playerId);
+
         } else {
             log.info("📋 Perfil cargado para playerId={}: active={}, visible={}, weekends={}, weekdays={}, invites={}",
                     playerId,
@@ -129,4 +132,6 @@ public class PlayerMarketController {
 
         return "player-market/market";
     }
+
+
 }

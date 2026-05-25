@@ -188,6 +188,14 @@
                                             th:value="${type}" th:text="${type}"></option>
                                 </select>
                             </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">💰 Tarifa de fichaje (COP)</label>
+                                <input th:field="*{fee}" type="number" min="0" step="1000" class="form-control bg-dark text-white border-secondary"
+                                       placeholder="Ej: 15000" required
+                                       data-bs-toggle="tooltip" data-bs-placement="top"
+                                       title="Monto que cobrarías al equipo que te contrate. Mínimo 0 COP.">
+                                <div class="form-text text-muted">Este monto se mostrará a los administradores al convocarte.</div>
+                            </div>
 
                             <div class="d-flex justify-content-between mt-4">
                                 <a th:href="@{/player-market/market}" class="fifa-btn fifa-btn-outline">

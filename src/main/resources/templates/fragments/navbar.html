@@ -29,6 +29,13 @@
                         </a>
                     </li>
 
+                    <!-- 🔐 Iniciar sesión (solo para no autenticados) -->
+                    <li class="nav-item" sec:authorize="isAnonymous()">
+                        <a class="btn btn-outline-light btn-sm" th:href="@{/web/login}">
+                            <i class="bi bi-arrow-in-right me-1"></i> Iniciar sesión
+                        </a>
+                    </li>
+
                     <!-- 🔍 Home de Ligas (solo para no autenticados) -->
                     <li class="nav-item" sec:authorize="isAnonymous()">
                         <a class="nav-link" th:href="@{/}">

@@ -26,18 +26,22 @@
                     class="fifa-btn home-action-btn home-toggle-btn"
                     type="button"
                     aria-expanded="false">
-                <i class="bi bi-chevron-down me-2" id="toggleIcon"></i>Ver ligas
+                <i class="bi bi-chevron-down me-2" id="toggleIcon"></i>Buscar Mi liga
             </button>
 
 
 
-            <!-- 🆕 Ver mercado de cracks (público)
+            <!-- 🆕 Ver mercado de cracks (público)-->
             <a th:href="@{/player-market/market}" class="fifa-btn home-action-btn">
-                <i class="bi bi-search-heart me-2"></i> ⚠️ Proximamente ⚠️ Mercado de cracks
-            </a>-->
-            <a href="javascript:void(0)" class="fifa-btn home-action-btn" onclick="alert('Funcionalidad en mantenimiento. Próximamente disponible.')">
-                <i class="bi bi-search-heart me-2"></i> ⚠️ Proximamente ⚠️ Mercado de cracks
+                <i class="bi bi-search-heart me-2"></i> Fichaje de Cracks
             </a>
+
+            <a href="javascript:void(0)" class="fifa-btn home-action-btn" onclick="alert('Funcionalidad en mantenimiento. Próximamente disponible.')">
+                <i class="bi bi-search-heart me-2"></i> ⚠️Proximamente⚠️Reservar cancha
+            </a>
+            <!--    <a href="javascript:void(0)" class="fifa-btn home-action-btn" onclick="alert('Funcionalidad en mantenimiento. Próximamente disponible.')">
+                    <i class="bi bi-search-heart me-2"></i> ⚠️ Proximamente ⚠️ Mercado de cracks
+                </a>-->
         </div>
 
         <div id="leaguesSection" class="leagues-section collapsed">
@@ -88,16 +92,19 @@
                 <th:block th:each="liga : ${ligas}">
                     <div class="col-12 col-md-6 col-lg-4 league-card-item" th:attr="data-id=${liga.id}">
                         <div class="card fifa-card home-card h-100">
-                            <div class="home-card-img-wrapper">
-                                <img th:if="${liga.logoPath}"
-                                     th:src="@{'/uploads/' + ${liga.logoPath}}"
-                                     alt="Logo"
-                                     class="home-card-img">
-                                <img th:unless="${liga.logoPath}"
-                                     th:src="@{/images/canchaLiga.jpg}"
-                                     class="home-card-img"
-                                     alt="Logo por defecto">
-                            </div>
+                            <a th:href="${#strings.equals(liga.visibility, 'PUBLIC') ? '/web/leagues/public/' + liga.id : '/web/login?ligaId=' + liga.id}"
+                               class="home-card-img-link">
+                                <div class="home-card-img-wrapper">
+                                    <img th:if="${liga.logoPath}"
+                                         th:src="@{'/uploads/' + ${liga.logoPath}}"
+                                         alt="Logo"
+                                         class="home-card-img">
+                                    <img th:unless="${liga.logoPath}"
+                                         th:src="@{/images/canchaLiga.jpg}"
+                                         class="home-card-img"
+                                         alt="Logo por defecto">
+                                </div>
+                            </a>
 
                             <div class="card-body">
                                 <h5 class="card-title" th:text="${liga.name}">Nombre Liga</h5>
@@ -136,7 +143,7 @@
                                            data-bs-placement="top"
                                            title="Aqui puedes ver los detalles de esta liga,
                                             sus partidos, Rankin y registro.">
-                                            <i class="bi bi-box-arrow-in-right me-1"></i> Ver liga
+                                            <i class="bi bi-box-arrow-in-right me-1"></i> Registro y Detalles
                                         </a>
                                     </th:block>
 

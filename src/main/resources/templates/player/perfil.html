@@ -161,13 +161,28 @@
 
                             <!-- Botón Mercado de Cracks (condicional) -->
                             <div th:if="${hasLeague}">
+                                <a th:href="@{/player-market/apply}"
+                                   class="fifa-btn fifa-btn-primary btn-sm"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Postúlate al mercado de cracks para que otros equipos te vean">
+                                    <i class="bi bi-person-badge me-1"></i> Postularme al mercado de cracks
+                                </a>
+                            </div>
+                            <div th:unless="${hasLeague}" class="text-end">
+                                <span class="badge bg-secondary">🔒 Postulación al mercado disponible solo para miembros de una liga</span>
+                            </div>
+
+                            <!-- Botón Mercado de Cracks (condicional)
+                            <div th:if="${hasLeague}">
                                 <a href="javascript:void(0)" class="fifa-btn fifa-btn-secondary btn-sm" onclick="alert('Próximamente disponible')">
                                     <i class="bi bi-person-badge me-1"></i> ⚠️ Proximamente postularme al mercado de cracks
                                 </a>
                             </div>
                             <div th:unless="${hasLeague}" class="text-end">
                                 <span class="badge bg-secondary">🔒 Postulación al mercado disponible solo para miembros de una liga</span>
-                            </div>
+                            </div>-->
+
                         </div>
                     </div>
                 </div>

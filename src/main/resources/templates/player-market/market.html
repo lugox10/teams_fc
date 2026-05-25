@@ -7,34 +7,31 @@
 <body>
 <section th:fragment="section" class="player-market-list">
     <div class="container py-5">
+
         <!-- ========== ENCABEZADO ========== -->
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-            <h1 class="display-5 fw-bold text-gold"><i class="bi bi-people-fill me-2"></i> Mercado de Cracks</h1>
-            <a th:href="@{/player-market/apply}" class="fifa-btn fifa-btn-primary"
+            <h1 class="display-5 fw-bold text-gold"><i class="bi bi-people-fill me-2"></i> Fichaje de Cracks</h1>
+            <a th:href="@{/web/login}" class="fifa-btn fifa-btn-primary"
                data-bs-toggle="tooltip" data-bs-placement="top"
                title="Completa tu perfil para aparecer aquí y recibir invitaciones">
-                <i class="bi bi-person-plus me-2"></i>Postularme al mercado
+                <i class="bi bi-person-plus me-2"></i>Postularme al Mercado tranferencias
             </a>
         </div>
 
-
-        <!-- ========== FILTROS MEJORADOS / COMPLETOS ========== -->
+        <!-- ========== FILTROS ========== -->
         <div class="card fifa-card home-card mb-4">
             <div class="card-body p-4">
                 <form th:action="@{/player-market/market}" th:object="${filter}" method="get" class="row g-3">
-
                     <div class="col-12">
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                            <h6 class="mb-0 fw-bold text-gold"><i class="bi bi-funnel me-2"></i>Mercado de Cracks</h6>
+                            <h6 class="mb-0 fw-bold text-gold"><i class="bi bi-funnel me-2"></i>Fichaje de Cracks</h6>
                             <small class="text-white-50">Busca por nombre, ubicación, rendimiento y disponibilidad</small>
                         </div>
                     </div>
-
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">Buscar jugador</label>
                         <input th:field="*{query}" type="text" class="form-control bg-dark text-white border-secondary" placeholder="Nombre, username...">
                     </div>
-
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Ordenar por Posición</label>
                         <select th:field="*{position}" class="form-select bg-dark text-white border-secondary">
@@ -42,7 +39,6 @@
                             <option th:each="pos : ${T(com.lugo.teams_fc.domain.model.PlayingPosition).values()}" th:value="${pos}" th:text="${pos}"></option>
                         </select>
                     </div>
-
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Ordenar por</label>
                         <select th:field="*{sortBy}" class="form-select bg-dark text-white border-secondary">
@@ -53,13 +49,10 @@
                             <option value="recent">Más reciente</option>
                         </select>
                     </div>
-
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">Ciudad</label>
                         <input th:field="*{city}" type="text" class="form-control bg-dark text-white border-secondary" placeholder="Ej: Medellín">
                     </div>
-
-                    <!-- Filtros avanzados (accordion) -->
                     <div class="col-12">
                         <div class="accordion" id="advancedFiltersAccordion">
                             <div class="accordion-item bg-transparent border-secondary">
@@ -71,7 +64,6 @@
                                 <div id="collapseAdvancedFilters" class="accordion-collapse collapse" aria-labelledby="headingAdvancedFilters" data-bs-parent="#advancedFiltersAccordion">
                                     <div class="accordion-body bg-dark text-white border-secondary">
                                         <div class="row g-3">
-
                                             <div class="col-md-3">
                                                 <label class="form-label fw-semibold">Disponibilidad</label>
                                                 <div class="d-flex flex-column gap-2 mt-1">
@@ -85,7 +77,6 @@
                                                     </div>
                                                 </div>
                                             </div>
-
                                             <div class="col-md-3">
                                                 <label class="form-label fw-semibold">Tipo de partido</label>
                                                 <div class="d-flex flex-column gap-2 mt-1">
@@ -99,19 +90,14 @@
                                                     </div>
                                                 </div>
                                             </div>
-
-
-
                                             <div class="col-md-4">
                                                 <label class="form-label fw-semibold">Departamento</label>
                                                 <input th:field="*{department}" type="text" class="form-control bg-dark text-white border-secondary" placeholder="Ej: Antioquia">
                                             </div>
-
                                             <div class="col-md-4">
                                                 <label class="form-label fw-semibold">País</label>
                                                 <input th:field="*{country}" type="text" class="form-control bg-dark text-white border-secondary" placeholder="Ej: Colombia">
                                             </div>
-
                                             <div class="col-md-6 d-flex align-items-end">
                                                 <div class="w-100">
                                                     <div class="small text-white-50 mb-2">Usa estos filtros para encontrar cracks más precisos.</div>
@@ -127,18 +113,16 @@
                             </div>
                         </div>
                     </div>
-
                     <div class="col-12 d-none d-md-flex justify-content-end gap-2 mt-2">
                         <button type="submit" class="fifa-btn fifa-btn-outline px-4"><i class="bi bi-search me-1"></i> Buscar</button>
                         <a th:href="@{/player-market/market}" class="btn btn-outline-light px-4"><i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar</a>
                     </div>
-
-                </form> <!-- Cierre del formulario -->
+                </form>
             </div>
         </div>
 
 
-        <!-- ========== LISTADO DE JUGADORES (VERSIÓN POTENTE) ========== -->
+        <!-- ========== LISTADO DE JUGADORES ========== -->
         <div th:if="${players == null or #lists.isEmpty(players)}" class="alert alert-info text-center">
             <i class="bi bi-info-circle me-2"></i>
             No hay jugadores disponibles en el mercado con esos filtros.
@@ -148,8 +132,17 @@
             <div th:each="player : ${players}" class="col-12 col-md-6 col-lg-4">
                 <div class="card fifa-card home-card h-100 player-card player-market-card market-glow">
 
-                    <!-- HEADER -->
+                    <!--
+                    ╔══════════════════════════════════════════════════════╗
+                    ║  HEADER — 3 hijos directos en flex row:              ║
+                    ║  [avatar-wrap]  [header-info]  [ovr]                 ║
+                    ║  El OVR es el TERCER hijo del header,                ║
+                    ║  NUNCA dentro de header-info ni de ningún otro div.  ║
+                    ╚══════════════════════════════════════════════════════╝
+                    -->
                     <div class="player-market-header">
+
+                        <!-- HIJO 1: Avatar -->
                         <div class="player-market-avatar-wrap">
                             <img th:src="${player.photo != null and !#strings.isEmpty(player.photo) ? player.photo : '/images/canchaLiga.jpg'}"
                                  class="player-market-avatar"
@@ -158,55 +151,54 @@
                                  th:title="${'Usuario: ' + player.username}">
                         </div>
 
-                        <div class="player-market-header-info" style="padding-right: 54px">
-                            <div class="d-flex justify-content-between align-items-start gap-2">
-                                <div class="min-w-0">
-                                    <h6 class="player-market-name mb-1 text-truncate"
-                                        th:text="${player.fullName}">Nombre</h6>
+                        <!-- HIJO 2: Info (nombre, username, status, descripción) -->
+                        <div class="player-market-header-info">
+                            <h6 class="player-market-name mb-0"
+                                th:text="${player.fullName}">Nombre Apellido</h6>
 
-                                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                                        <div class="player-market-username text-truncate">
-                                            @<span th:text="${player.username}">user</span>
-                                        </div>
-
-                                        <span class="player-market-status"
-                                              th:classappend="${player.available} ? ' status-on' : ' status-off'"
-                                              th:text="${player.available} ? 'Disponible' : 'No disponible'">
-                                    Disponible
-                                </span>
-                                    </div>
-                                </div>
-
-                                <div class="player-market-ovr">
-                                    <div class="player-market-ovr-value"
-                                         th:text="${player.marketScore != null ? T(java.lang.Math)
-                                         .round(player.marketScore) : 0}">72</div>
-                                    <div class="player-market-ovr-label">Puntaje</div>
-                                </div>
+                            <div class="player-market-username">
+                                @<span th:text="${player.username}">user</span>
                             </div>
+
+                            <span class="player-market-status"
+                                  th:classappend="${player.available} ? ' status-on' : ' status-off'"
+                                  th:text="${player.available} ? 'Disponible' : 'No disponible'">
+                                Disponible
+                            </span>
 
                             <p th:if="${player.description != null and !#strings.isEmpty(player.description)}"
                                class="player-market-description mb-0"
-                               th:text="${#strings.abbreviate(player.description, 78)}">
-                                Hola soy jugador
+                               th:text="${#strings.abbreviate(player.description, 150)}">
+                                Descripción del jugador
                             </p>
                         </div>
-                    </div>
+
+                        <!-- HIJO 3: OVR — aquí y solo aquí, nunca dentro de header-info -->
+                        <div class="player-market-ovr">
+                            <div class="player-market-ovr-value"
+                                 th:text="${player.marketScore != null ? T(java.lang.Math).round(player.marketScore) : 0}">
+                                72
+                            </div>
+                            <div class="player-market-ovr-label">Puntaje</div>
+                        </div>
+
+                    </div><!-- /player-market-header -->
+
 
                     <!-- BLOQUES INFO -->
                     <div class="player-market-info-grid">
                         <div class="player-market-info-box">
                             <div class="player-market-info-title">POSICIÓN</div>
                             <div class="player-market-info-value">
-                        <span th:switch="${player.mainPosition}">
-                            <span th:case="'ARQUERO'"><i class="bi bi-shield-check me-1"></i></span>
-                            <span th:case="'DEFENSA'"><i class="bi bi-shield-shaded me-1"></i></span>
-                            <span th:case="'VOLANTE'"><i class="bi bi-gear me-1"></i></span>
-                            <span th:case="'MEDIOCAMPISTA'"><i class="bi bi-gear-wide-connected me-1"></i></span>
-                            <span th:case="'DELANTERO'"><i class="bi bi-crosshair me-1"></i></span>
-                            <span th:case="'THE_BEST_PLAYER'"><i class="bi bi-star-fill text-warning me-1"></i></span>
-                            <span th:case="*"><i class="bi bi-person-badge me-1"></i></span>
-                        </span>
+                                <span th:switch="${player.mainPosition}">
+                                    <span th:case="'ARQUERO'"><i class="bi bi-shield-check me-1"></i></span>
+                                    <span th:case="'DEFENSA'"><i class="bi bi-shield-shaded me-1"></i></span>
+                                    <span th:case="'VOLANTE'"><i class="bi bi-gear me-1"></i></span>
+                                    <span th:case="'MEDIOCAMPISTA'"><i class="bi bi-gear-wide-connected me-1"></i></span>
+                                    <span th:case="'DELANTERO'"><i class="bi bi-crosshair me-1"></i></span>
+                                    <span th:case="'THE_BEST_PLAYER'"><i class="bi bi-star-fill text-warning me-1"></i></span>
+                                    <span th:case="*"><i class="bi bi-person-badge me-1"></i></span>
+                                </span>
                                 <span th:text="${player.mainPosition != null ? player.mainPosition : 'No asignada'}">ARQUERO</span>
                             </div>
                         </div>
@@ -223,57 +215,56 @@
                         </div>
                     </div>
 
-                    <!-- ESTADÍSTICAS -->
+                    <!-- ESTADÍSTICAS Y TARIFA -->
                     <div class="player-market-stats">
+                        <!-- Goles -->
                         <div class="player-market-stat">
                             <div class="player-market-stat-icon"><i class="bi bi-trophy"></i></div>
-                            <div class="player-market-stat-value"
-                                 th:text="${player.totalGoals != null ? player.totalGoals : 0}">0</div>
+                            <div class="player-market-stat-value" th:text="${player.totalGoals != null ? player.totalGoals : 0}">0</div>
                             <div class="player-market-stat-label">Goles</div>
                         </div>
-
+                        <!-- Asistencias -->
                         <div class="player-market-stat">
-                            <div class="player-market-stat-icon"><i class="bi bi-chat-dots"></i></div>
-                            <div class="player-market-stat-value"
-                                 th:text="${player.totalAssists != null ? player.totalAssists : 0}">0</div>
+                            <div class="player-market-stat-icon"><i class="bi bi-arrow-return-right"></i></div>
+                            <div class="player-market-stat-value" th:text="${player.totalAssists != null ? player.totalAssists : 0}">0</div>
                             <div class="player-market-stat-label">Asistencias</div>
                         </div>
-
+                        <!-- Edad -->
                         <div class="player-market-stat">
                             <div class="player-market-stat-icon"><i class="bi bi-calendar2-week"></i></div>
-                            <div class="player-market-stat-value"
-                                 th:text="${player.age != null ? player.age : 0}">23</div>
+                            <div class="player-market-stat-value" th:text="${player.age != null ? player.age : 0}">0</div>
                             <div class="player-market-stat-label">Edad</div>
+                        </div>
+                        <!-- Tarifa de fichaje (fee) -->
+                        <div class="player-market-stat">
+                            <div class="player-market-stat-icon"><i class="bi bi-currency-exchange"></i></div>
+                            <div class="player-market-stat-value"
+                                 th:text="${player.fee != null ? #numbers.formatInteger(player.fee, 0, 'COMMA') : '0'}">0
+                            </div>
+                            <div class="player-market-stat-label">Tarifa (COP)</div>
                         </div>
                     </div>
 
+
                     <!-- DISPONIBILIDAD -->
                     <div class="player-market-section-title">DISPONIBILIDAD</div>
-
                     <div class="player-market-tags">
-                <span th:classappend="${player.weekendsAvailable} ? ' tag-on' : ' tag-off'"
-                      class="player-market-tag">
-                    <i class="bi" th:classappend="${player.weekendsAvailable} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
-                    Fin de semana
-                </span>
-
-                        <span th:classappend="${player.weekdaysAvailable} ? ' tag-on' : ' tag-off'"
-                              class="player-market-tag">
-                    <i class="bi" th:classappend="${player.weekdaysAvailable} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
-                    Entre semana
-                </span>
-
-                        <span th:classappend="${player.acceptsFriendlyMatches} ? ' tag-on' : ' tag-off'"
-                              class="player-market-tag">
-                    <i class="bi" th:classappend="${player.acceptsFriendlyMatches} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
-                    Amistosos
-                </span>
-
-                        <span th:classappend="${player.acceptsTournamentMatches} ? ' tag-on' : ' tag-off'"
-                              class="player-market-tag">
-                    <i class="bi" th:classappend="${player.acceptsTournamentMatches} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
-                    Torneos
-                </span>
+                        <span th:classappend="${player.weekendsAvailable} ? ' tag-on' : ' tag-off'" class="player-market-tag">
+                            <i class="bi" th:classappend="${player.weekendsAvailable} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                            Fin de semana
+                        </span>
+                        <span th:classappend="${player.weekdaysAvailable} ? ' tag-on' : ' tag-off'" class="player-market-tag">
+                            <i class="bi" th:classappend="${player.weekdaysAvailable} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                            Entre semana
+                        </span>
+                        <span th:classappend="${player.acceptsFriendlyMatches} ? ' tag-on' : ' tag-off'" class="player-market-tag">
+                            <i class="bi" th:classappend="${player.acceptsFriendlyMatches} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                            Amistosos
+                        </span>
+                        <span th:classappend="${player.acceptsTournamentMatches} ? ' tag-on' : ' tag-off'" class="player-market-tag">
+                            <i class="bi" th:classappend="${player.acceptsTournamentMatches} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                            Torneos
+                        </span>
                     </div>
 
                     <div th:if="${player.availableFrom != null or player.availableUntil != null}"
@@ -295,14 +286,6 @@
 
                     <!-- BOTONES -->
                     <div class="d-flex gap-2 mt-auto">
-                        <!-- BOTONES
-                        <a th:href="@{'/player-market/player/' + ${player.username}}"
-                           class="fifa-btn fifa-btn-outline btn-sm flex-fill text-center player-market-btn"
-                           data-bs-toggle="tooltip"
-                           title="Ver perfil completo">
-                            <i class="bi bi-eye me-1"></i> VER PERFIL
-                        </a>-->
-
                         <th:block th:if="${isAdmin}">
                             <button class="fifa-btn fifa-btn-primary btn-sm flex-fill player-market-btn"
                                     data-bs-toggle="modal"
@@ -313,7 +296,6 @@
                                 <i class="bi bi-send-paper me-1"></i> CONVOCAR
                             </button>
                         </th:block>
-
                         <th:block th:unless="${isAdmin}">
                             <button class="fifa-btn fifa-btn-secondary btn-sm flex-fill player-market-btn"
                                     disabled
@@ -323,54 +305,55 @@
                             </button>
                         </th:block>
                     </div>
+
                 </div>
             </div>
         </div>
 
-    <!-- ========== MODAL DE CONVOCATORIA ========== -->
-    <div class="modal fade" id="convocarModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content fifa-modal">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title"><i class="bi bi-envelope-paper me-2"></i>Convocar jugador</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <!-- ========== MODAL DE CONVOCATORIA ========== -->
+        <div class="modal fade" id="convocarModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content fifa-modal">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title"><i class="bi bi-envelope-paper me-2"></i>Convocar jugador</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form id="convocarForm">
+                        <div class="modal-body">
+                            <p>Vas a convocar a: <strong id="jugadorNombre"></strong></p>
+                            <div class="mb-3">
+                                <label class="form-label">Seleccionar encuentro (opcional)</label>
+                                <select id="encuentroId" class="form-select bg-dark text-white border-secondary">
+                                    <option value="">-- Sin encuentro específico (se usará el actual) --</option>
+                                    <th:block th:if="${encuentrosProximos != null}">
+                                        <option th:each="match : ${encuentrosProximos}"
+                                                th:value="${match.id}"
+                                                th:text="${match.jornada} + ' - ' + ${#temporals.format(match.fecha, 'dd/MM/yyyy')} + ' ' + ${match.horaInicio}"></option>
+                                    </th:block>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Asignar equipo (opcional)</label>
+                                <select id="equipoAsignado" class="form-select bg-dark text-white border-secondary">
+                                    <option value="">-- Automático --</option>
+                                    <option value="A">Equipo A</option>
+                                    <option value="B">Equipo B</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Mensaje personalizado (opcional)</label>
+                                <textarea id="mensaje" class="form-control bg-dark text-white border-secondary" rows="3"
+                                          placeholder="Escribe un mensaje para el jugador..."></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="fifa-btn fifa-btn-primary">Enviar convocatoria</button>
+                        </div>
+                    </form>
                 </div>
-                <form id="convocarForm">
-                    <div class="modal-body">
-                        <p>Vas a convocar a: <strong id="jugadorNombre"></strong></p>
-                        <div class="mb-3">
-                            <label class="form-label">Seleccionar encuentro (opcional)</label>
-                            <select id="encuentroId" class="form-select bg-dark text-white border-secondary">
-                                <option value="">-- Sin encuentro específico (se usará el actual) --</option>
-                                <th:block th:if="${encuentrosProximos != null}">
-                                    <option th:each="match : ${encuentrosProximos}"
-                                            th:value="${match.id}"
-                                            th:text="${match.jornada} + ' - ' + ${#temporals.format(match.fecha, 'dd/MM/yyyy')} + ' ' + ${match.horaInicio}"></option>
-                                </th:block>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Asignar equipo (opcional)</label>
-                            <select id="equipoAsignado" class="form-select bg-dark text-white border-secondary">
-                                <option value="">-- Automático --</option>
-                                <option value="A">Equipo A</option>
-                                <option value="B">Equipo B</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Mensaje personalizado (opcional)</label>
-                            <textarea id="mensaje" class="form-control bg-dark text-white border-secondary" rows="3"
-                                      placeholder="Escribe un mensaje para el jugador..."></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="fifa-btn fifa-btn-primary">Enviar convocatoria</button>
-                    </div>
-                </form>
             </div>
         </div>
-    </div>
 
     </div>
 </section>
