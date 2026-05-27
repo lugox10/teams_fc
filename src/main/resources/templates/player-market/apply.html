@@ -229,7 +229,8 @@
         <p class="small text-muted">Los campos con <span class="text-danger">*</span> son obligatorios. Tu posición principal (delantero, defensa, etc.) se toma de tu perfil de jugador y no se modifica aquí.</p>
     </div>
 </section>
-
+<!-- En la sección <body>, después de incluir el fragmento -->
+<div th:replace="~{fragments/toast :: toast}"></div>
 <!-- Referencia al JavaScript externo (asegúrate de que no desmarque los checkboxes) -->
 <script th:src="@{/js/player-market.js}"></script>
 </body>

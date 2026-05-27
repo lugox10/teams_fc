@@ -13,6 +13,7 @@ public interface PlayerMarketMapper {
 
     PlayerMarketProfileDTO toProfileDTO(PlayerMarketProfile profile);
 
+    @Mapping(source = "profile.player.id", target = "playerId")   // <-- AGREGA ESTA LÍNEA
     @Mapping(source = "profile.player.userName", target = "username")
     @Mapping(target = "fullName", expression = "java(buildFullName(profile.getPlayer()))")
     @Mapping(source = "profile.player.photo", target = "photo")
@@ -34,6 +35,7 @@ public interface PlayerMarketMapper {
     @Mapping(source = "profile.availableFrom", target = "availableFrom")
     @Mapping(source = "profile.availableUntil", target = "availableUntil")
     @Mapping(source = "profile.fee", target = "fee")
+    @Mapping(target = "email", expression = "java(profile.getPlayer().getPersonalData().getEmail())")
     PlayerMarketCardDTO toCardDTO(PlayerMarketProfile profile,
                                   int goals,
                                   int assists,
@@ -43,21 +45,14 @@ public interface PlayerMarketMapper {
     void updateEntityFromDTO(PlayerMarketProfileDTO dto, @MappingTarget PlayerMarketProfile profile);
 
     default String buildFullName(Player player) {
-        if (player == null) {
-            return "";
-        }
+        if (player == null) return "";
         String name = player.getName() != null ? player.getName().trim() : "";
         String lastName = player.getLastName() != null ? player.getLastName().trim() : "";
-
         if (name.isBlank() && lastName.isBlank()) {
             return player.getUserName() != null ? player.getUserName() : "";
         }
-        if (name.isBlank()) {
-            return lastName;
-        }
-        if (lastName.isBlank()) {
-            return name;
-        }
+        if (name.isBlank()) return lastName;
+        if (lastName.isBlank()) return name;
         return name + " " + lastName;
     }
 

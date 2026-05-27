@@ -31,6 +31,6 @@ public class PlayerMarketCardDTO {
     private boolean acceptsTournamentMatches;
     private LocalDate availableFrom;
     private LocalDate availableUntil;
-
+    private String email;
     private Integer fee;
 }

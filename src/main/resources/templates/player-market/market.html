@@ -292,9 +292,11 @@
                                     data-bs-target="#convocarModal"
                                     th:data-jugador-id="${player.playerId}"
                                     th:data-jugador-nombre="${player.fullName}"
+                                    th:data-email="${player.email}"
                                     title="Convocar a este jugador">
                                 <i class="bi bi-send-paper me-1"></i> CONVOCAR
                             </button>
+
                         </th:block>
                         <th:block th:unless="${isAdmin}">
                             <button class="fifa-btn fifa-btn-secondary btn-sm flex-fill player-market-btn"
@@ -311,6 +313,7 @@
         </div>
 
         <!-- ========== MODAL DE CONVOCATORIA ========== -->
+        <!-- ========== MODAL DE CONVOCATORIA ========== -->
         <div class="modal fade" id="convocarModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content fifa-modal">
@@ -318,31 +321,28 @@
                         <h5 class="modal-title"><i class="bi bi-envelope-paper me-2"></i>Convocar jugador</h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
-                    <form id="convocarForm">
+                    <form id="convocarForm" th:action="@{/convocatoria/admin/convocar}" method="post">
+                        <!-- 🔥 TOKEN CSRF (obligatorio para POST) -->
+
                         <div class="modal-body">
+                            <input type="hidden" name="jugadorId" id="jugadorIdInput" />
                             <p>Vas a convocar a: <strong id="jugadorNombre"></strong></p>
                             <div class="mb-3">
-                                <label class="form-label">Seleccionar encuentro (opcional)</label>
-                                <select id="encuentroId" class="form-select bg-dark text-white border-secondary">
-                                    <option value="">-- Sin encuentro específico (se usará el actual) --</option>
+                                <label class="form-label">¿Para qué partido? (opcional)</label>
+                                <select name="encuentroId" id="encuentroId" class="form-select bg-dark text-white border-secondary">
+                                    <option value="">-- Próximo partido de tu liga (automático) --</option>
                                     <th:block th:if="${encuentrosProximos != null}">
                                         <option th:each="match : ${encuentrosProximos}"
                                                 th:value="${match.id}"
                                                 th:text="${match.jornada} + ' - ' + ${#temporals.format(match.fecha, 'dd/MM/yyyy')} + ' ' + ${match.horaInicio}"></option>
                                     </th:block>
                                 </select>
+                                <small class="text-white-50">Si no eliges, se usará el partido actual de tu liga (si existe).</small>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label">Asignar equipo (opcional)</label>
-                                <select id="equipoAsignado" class="form-select bg-dark text-white border-secondary">
-                                    <option value="">-- Automático --</option>
-                                    <option value="A">Equipo A</option>
-                                    <option value="B">Equipo B</option>
-                                </select>
-                            </div>
+                            <p>Email del jugador: <strong id="jugadorEmail"></strong></p>
                             <div class="mb-3">
                                 <label class="form-label">Mensaje personalizado (opcional)</label>
-                                <textarea id="mensaje" class="form-control bg-dark text-white border-secondary" rows="3"
+                                <textarea name="mensajePersonalizado" class="form-control bg-dark text-white border-secondary" rows="3"
                                           placeholder="Escribe un mensaje para el jugador..."></textarea>
                             </div>
                         </div>
@@ -355,7 +355,34 @@
             </div>
         </div>
 
+        <!-- Script inline para llenar el modal (reemplaza o complementa el externo) -->
+        <script th:inline="javascript">
+            document.addEventListener('DOMContentLoaded', function() {
+                const modal = document.getElementById('convocarModal');
+                if (modal) {
+                    modal.addEventListener('show.bs.modal', function(event) {
+                        const button = event.relatedTarget;
+                        if (button) {
+                            const jugadorId = button.getAttribute('data-jugador-id');
+                            const jugadorNombre = button.getAttribute('data-jugador-nombre');
+                            const jugadorEmail = button.getAttribute('data-email');
+                            document.getElementById('jugadorIdInput').value = jugadorId || '';
+                            document.getElementById('jugadorNombre').textContent = jugadorNombre || 'No especificado';
+                            document.getElementById('jugadorEmail').textContent = jugadorEmail || 'No disponible';
+                            console.log('Modal -> jugadorId:', jugadorId, 'nombre:', jugadorNombre, 'email:', jugadorEmail);
+                        }
+                    });
+                }
+            });
+        </script>
+
     </div>
 </section>
+<!-- En la sección <body>, después de incluir el fragmento -->
+<div th:replace="~{fragments/toast :: toast}"></div>
+<input type="hidden" id="alertMessage" th:value="${alertMessage}" />
+<input type="hidden" id="alertType" th:value="${alertType}" />
+<input type="hidden" id="showToast" th:value="${showToast != null and showToast ? 'true' : 'false'}" />
+<script th:src="@{/js/convocatoria-modal.js}"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PersonalDataDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
+import com.lugo.teams_fc.application.dto.PlayerRegistroDTO;
 import com.lugo.teams_fc.application.dto.leagueDTO.RegistroYCrearAdminLigaDTO; // Ajusta el package según tu estructura
 import com.lugo.teams_fc.application.mapper.PlayerMapper;
 import com.lugo.teams_fc.application.service.services.LeagueService;
@@ -302,7 +303,7 @@ public class PlayerServiceImpl implements PlayerService {
                         "leagues",
                         "logo_league_" + league.getId()
                 );
-                league.setLogoPath(logoPath);
+                league.setLogoPath("/uploads/" + logoPath);
                 league = leagueRepository.save(league);
             } catch (IOException e) {
                 throw new RuntimeException("Error al guardar el logo de la liga", e);
@@ -419,6 +420,60 @@ public class PlayerServiceImpl implements PlayerService {
         return page.map(PlayerMapper::toDTO);
     }
 
+    @Override
+    @Transactional
+    public void registrarJugador(PlayerRegistroDTO dto, Long ligaId) {
+        // Validar unicidad de username y email
+        if (existsByUsername(dto.getUserName())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre de usuario o apodo ya está registrado");
+        }
+        if (existsByEmail(dto.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El email ya está registrado");
+        }
+
+        // Crear PersonalData con solo los campos necesarios (los demás quedarán null)
+        PersonalData personalData = PersonalData.builder()
+                .email(dto.getEmail())
+                .password(passwordEncoder.encode(dto.getPassword()))
+                .termsAccepted(dto.isTermsAccepted())
+                .termsAcceptedAt(LocalDateTime.now())
+                .edad(dto.getEdad())
+                // direccion, telefono, barrioResidencia, telefonoEmergencia, eps quedan null
+                .build();
+
+        Player player = Player.builder()
+                .userName(dto.getUserName())
+                .name(dto.getName())
+                .lastName(dto.getLastName())
+                .playingPosition(dto.getPlayingPosition())
+                .personalData(personalData)
+                .registrationDate(LocalDateTime.now())
+                .role(RoleType.USER)
+                .leagueId(ligaId)  // puede ser null si no viene de invitación
+                .build();
+
+        // Guardar foto si se subió
+        if (dto.getFoto() != null && !dto.getFoto().isEmpty()) {
+            try {
+                // Usar el método de 3 parámetros que funcionaba
+                String rutaRelativa = fileStorageService.guardarArchivo(
+                        dto.getFoto(), "players", dto.getUserName() + "_foto");
+                player.setPhoto("/uploads/" + rutaRelativa);
+            } catch (IOException e) {
+                throw new RuntimeException("Error al guardar la foto", e);
+            }
+        }
+
+        Player saved = playerRepository.save(player);
+
+        // Si viene con ligaId, asociar a la liga (ej. por invitación)
+        if (ligaId != null) {
+            asociarJugadorALiga(saved.getId(), ligaId);
+        }
+
+        log.info("Jugador registrado: {}", saved.getUserName());
+    }
+
 
     @Override
     @Transactional
@@ -505,7 +560,7 @@ public class PlayerServiceImpl implements PlayerService {
                         "players",
                         username + "_foto"
                 );
-                String rutaCompleta = "/uploads/" + rutaRelativa; // ← PREFIJO AGREGADO
+                String rutaCompleta = "/uploads/" + rutaRelativa;
                 player.setPhoto(rutaCompleta);
             } catch (IOException e) {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,

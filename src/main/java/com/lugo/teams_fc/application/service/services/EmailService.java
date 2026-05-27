@@ -10,4 +10,6 @@ public interface EmailService {
     void sendMatchUpdatedEmail(String to, String userName, Match match, String cambios);
     void sendMatchCancelledEmail(String to, String userName, Match match);
     void sendMatchFinishedEmail(String to, String userName, Match match, String resultado);
+    void sendRawSmtpEmail(String to, String subject, String htmlContent);
+
 }

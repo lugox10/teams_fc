@@ -9,8 +9,7 @@ public class ConvocatoriaRequestDTO {
     private Long jugadorId;
 
     private Long encuentroId; // opcional, si no se especifica se usa el encuentro actual de la liga
-
-    private String equipoAsignado; // "A" o "B" (opcional)
+    // "A" o "B" (opcional)
 
     private String mensajePersonalizado;
 }

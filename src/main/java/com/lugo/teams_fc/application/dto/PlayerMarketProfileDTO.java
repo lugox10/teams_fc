@@ -25,4 +25,5 @@ public class PlayerMarketProfileDTO {
     private boolean acceptsInvitations = true;
     private MarketAvailabilityType availabilityType;
     private Integer fee;
+    private String email;
 }

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('Error en la convocatoria - Teams FC', ~{::section})}">
+<head>
+    <title th:fragment="titulo">Error en la convocatoria</title>
+    <style>
+        /* Forzar texto blanco en toda la sección */
+        .conv-error p,
+        .conv-error span,
+        .conv-error li,
+        .conv-error strong,
+        .conv-error small {
+            color: #ffffff !important;
+        }
+        .conv-error .text-gold { color: #ffd700 !important; }
+
+        /* Bloque de detalles o mensaje de error */
+        .conv-details {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 14px;
+            padding: 16px 18px;
+            margin-bottom: 16px;
+        }
+        .conv-details .details-title {
+            color: #ffd700 !important;
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+        .conv-alert {
+            background: rgba(220, 53, 69, 0.15);
+            border: 1px solid rgba(220, 53, 69, 0.4);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+        }
+        .conv-alert p {
+            color: #ffffff !important;
+            margin: 0;
+            font-size: 0.88rem;
+        }
+        .conv-alert strong {
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+<body>
+<section th:fragment="section" class="auth-page">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-7">
+                <div class="card fifa-card home-card border-0 shadow-lg">
+
+                    <!-- Cabecera roja para error -->
+                    <div class="card-header bg-danger text-white text-center py-3">
+                        <h3 class="mb-0">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            Error en la convocatoria
+                        </h3>
+                    </div>
+
+                    <div class="card-body p-4 conv-error">
+
+                        <!-- Mensaje de error dinámico -->
+                        <div class="conv-alert">
+                            <p>
+                                <i class="bi bi-x-circle-fill me-2"></i>
+                                <strong th:text="${errorMessage} ?: 'No se pudo procesar tu respuesta.'">
+                                    No se pudo procesar tu respuesta.
+                                </strong>
+                            </p>
+                            <p class="mt-2 mb-0 small">
+                                La convocatoria puede haber expirado, ya fue respondida, o el token es inválido.
+                            </p>
+                        </div>
+
+                        <!-- Botón sencillo sin icono (más discreto) -->
+                        <div class="d-grid mt-4">
+                            <a th:href="@{/}" class="fifa-btn fifa-btn-outline">
+                                Ir al inicio
+                            </a>
+                        </div>
+
+                    </div><!-- /card-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

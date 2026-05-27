@@ -64,4 +64,6 @@ public interface ParticipationPlayerRepository {
 
     int countDeudasPendientesByJugador(Long jugadorId);
 
+    List<ParticipationPlayer> findAllByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
+
 }

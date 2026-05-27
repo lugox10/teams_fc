@@ -2,6 +2,7 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 
 import com.lugo.teams_fc.application.dto.ConvocatoriaRequestDTO;
 import com.lugo.teams_fc.application.service.services.ConvocatoriaService;
+import com.lugo.teams_fc.application.service.services.EmailService;
 import com.lugo.teams_fc.domain.model.*;
 import com.lugo.teams_fc.domain.repositories.*;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
@@ -20,6 +22,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -32,52 +35,67 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
     private final MatchRepository encuentroRepository;
     private final ParticipationPlayerRepository participationRepository;
     private final UserLeagueRepository userLeagueRepository;
-    private final PlayerMarketProfileRepository playerMarketProfileRepository; // NUEVO
-    private final JavaMailSender mailSender;
+    private final PlayerMarketProfileRepository playerMarketProfileRepository;
     private final TemplateEngine templateEngine;
+    private final EmailService emailService;
+
 
     @Value("${app.base-url}")
     private String baseUrl;
 
+    @Value("${app.mail.from:noreply@teams-fc.com}")
+    private String mailFrom;
+
     private static final long EXPIRACION_HORAS = 24;
 
+    // ------------------ Crear convocatoria ------------------
     @Override
     @Transactional
     public Convocatoria crearConvocatoria(ConvocatoriaRequestDTO request, Long adminId, Long ligaId) {
         Player admin = playerRepository.findById(adminId)
-                .orElseThrow(() -> new RuntimeException("Admin no encontrado"));
+                .orElseThrow(() -> new RuntimeException("Administrador no encontrado"));
         Player jugador = playerRepository.findById(request.getJugadorId())
                 .orElseThrow(() -> new RuntimeException("Jugador no encontrado"));
         League liga = leagueRepository.findById(ligaId)
                 .orElseThrow(() -> new RuntimeException("Liga no encontrada"));
 
-        // Validar que el admin sea realmente admin de esta liga
         boolean esAdmin = userLeagueRepository.existsByPlayerIdAndLeagueIdAndRole(adminId, ligaId, "ADMIN");
-        if (!esAdmin) {
-            throw new RuntimeException("No tienes permisos para convocar en esta liga");
-        }
+        if (!esAdmin) throw new RuntimeException("No tienes permisos para convocar en esta liga");
 
-        // Validar que el jugador acepta invitaciones (usando su perfil de mercado)
         var perfilOpt = playerMarketProfileRepository.findByPlayerId(jugador.getId());
-        if (perfilOpt.isEmpty() || !perfilOpt.get().isAcceptsInvitations()) {
+        if (perfilOpt.isEmpty() || !perfilOpt.get().isAcceptsInvitations())
             throw new RuntimeException("Este jugador no acepta invitaciones");
-        }
 
-        // Determinar encuentro (si no se especifica, buscar el encuentro ACTUAL de la liga)
         Match encuentro = null;
         if (request.getEncuentroId() != null) {
             encuentro = encuentroRepository.findById(request.getEncuentroId())
                     .orElseThrow(() -> new RuntimeException("Encuentro no encontrado"));
         } else {
             List<Match> matches = encuentroRepository.findByLeagueIdAndEstado(ligaId, EstadoEncuentro.ACTUAL);
-            if (!matches.isEmpty()) {
-                encuentro = matches.get(0);
-            }
+            if (!matches.isEmpty()) encuentro = matches.get(0);
         }
 
-        // Generar token único
-        String token = UUID.randomUUID().toString();
+        // ========== VALIDACIONES PREVIAS AL ENVÍO ==========
+        if (encuentro != null) {
+            // 1. Verificar si el jugador ya tiene una participación activa en este encuentro
+            List<ParticipationPlayer> participaciones = participationRepository
+                    .findAllByJugadorIdAndEncuentroId(jugador.getId(), encuentro.getId());
+            boolean yaParticipa = participaciones.stream()
+                    .anyMatch(p -> !p.isCancelada() && p.isAsistenciaConfirmada());
+            if (yaParticipa) {
+                throw new RuntimeException("El jugador " + jugador.getName() + " ya está confirmado en este encuentro. No es necesario convocarlo.");
+            }
 
+            // 2. Evitar múltiples convocatorias pendientes para el mismo jugador y encuentro
+            boolean yaTieneConvocatoriaPendiente = convocatoriaRepository.existsByJugadorIdAndEncuentroIdAndEstado(
+                    jugador.getId(), encuentro.getId(), EstadoConvocatoria.PENDIENTE);
+            if (yaTieneConvocatoriaPendiente) {
+                throw new RuntimeException("Ya existe una invitación pendiente para este jugador en este encuentro. Espera a que expire o sea respondida.");
+            }
+        }
+        // ==================================================
+
+        String token = UUID.randomUUID().toString();
         Convocatoria convocatoria = Convocatoria.builder()
                 .liga(liga)
                 .encuentro(encuentro)
@@ -87,53 +105,58 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
                 .estado(EstadoConvocatoria.PENDIENTE)
                 .fechaEnvio(LocalDateTime.now())
                 .fechaExpiracion(LocalDateTime.now().plusHours(EXPIRACION_HORAS))
-                .equipoAsignado(request.getEquipoAsignado() != null ? Equipo.valueOf(request.getEquipoAsignado()) : null)
                 .mensajePersonalizado(request.getMensajePersonalizado())
                 .build();
 
         Convocatoria saved = convocatoriaRepository.save(convocatoria);
-
-        // Enviar email
         enviarEmailConvocatoria(jugador, liga, encuentro, token, request.getMensajePersonalizado());
-
         return saved;
     }
 
+    // ------------------ Envío de email con botones directos ------------------
     private void enviarEmailConvocatoria(Player jugador, League liga, Match encuentro, String token, String mensajePersonalizado) {
         try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setTo(jugador.getPersonalData().getEmail());
-            helper.setSubject("⚽ Has sido convocado para un partido - Teams FC");
-
             Context context = new Context();
             context.setVariable("jugadorNombre", jugador.getName() + " " + (jugador.getLastName() != null ? jugador.getLastName() : ""));
             context.setVariable("ligaNombre", liga.getName());
             context.setVariable("encuentro", encuentro);
             context.setVariable("mensajePersonalizado", mensajePersonalizado);
-            context.setVariable("urlRespuesta", baseUrl + "/convocatoria/respuesta?token=" + token);
+
+            // URLs de acción directa
+            String urlInvitado = UriComponentsBuilder.fromHttpUrl(baseUrl)
+                    .path("/convocatoria/accion-invitado")
+                    .queryParam("token", token).build().toUriString();
+            String urlMiembro = UriComponentsBuilder.fromHttpUrl(baseUrl)
+                    .path("/convocatoria/accion-miembro")
+                    .queryParam("token", token).build().toUriString();
+            String urlCancelar = UriComponentsBuilder.fromHttpUrl(baseUrl)
+                    .path("/convocatoria/accion-cancelar")
+                    .queryParam("token", token).build().toUriString();
+
+            context.setVariable("urlInvitado", urlInvitado);
+            context.setVariable("urlMiembro", urlMiembro);
+            context.setVariable("urlCancelar", urlCancelar);
 
             String htmlContent = templateEngine.process("mail/convocatoria-email", context);
-            helper.setText(htmlContent, true);
+            String subject = "⚽ Has sido convocado para un partido - Teams FC";
 
-            mailSender.send(message);
+            // 👇 Envío usando el servicio unificado (ya configurado para Brevo)
+            emailService.sendRawSmtpEmail(jugador.getPersonalData().getEmail(), subject, htmlContent);
             log.info("Email de convocatoria enviado a {}", jugador.getPersonalData().getEmail());
-        } catch (MessagingException e) {
+        } catch (Exception e) {
             log.error("Error al enviar email de convocatoria: {}", e.getMessage());
-            throw new RuntimeException("No se pudo enviar el email de convocatoria");
+            throw new RuntimeException("No se pudo enviar la invitación por correo.");
         }
     }
-
+    // ------------------ Responder convocatoria (unificado) ------------------
     @Override
     @Transactional
     public void responderConvocatoria(String token, String accion) {
         Convocatoria convocatoria = convocatoriaRepository.findByToken(token)
                 .orElseThrow(() -> new RuntimeException("Token inválido o expirado"));
 
-        if (convocatoria.getEstado() != EstadoConvocatoria.PENDIENTE) {
+        if (convocatoria.getEstado() != EstadoConvocatoria.PENDIENTE)
             throw new RuntimeException("Esta convocatoria ya fue respondida o cancelada");
-        }
-
         if (convocatoria.getFechaExpiracion().isBefore(LocalDateTime.now())) {
             convocatoria.setEstado(EstadoConvocatoria.EXPIRADO);
             convocatoriaRepository.save(convocatoria);
@@ -146,12 +169,12 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
             case "INVITADO":
                 convocatoria.setEstado(EstadoConvocatoria.ACEPTADO_INVITADO);
                 convocatoriaRepository.save(convocatoria);
-                crearParticipacionInvitado(convocatoria);
+                crearParticipacionInvitado(convocatoria, null); // sin posición
                 break;
             case "MIEMBRO":
                 convocatoria.setEstado(EstadoConvocatoria.ACEPTADO_MIEMBRO);
                 convocatoriaRepository.save(convocatoria);
-                // Redirigir a registro/login con token (se maneja desde el controlador)
+                // Redirección al registro se maneja en el controlador
                 break;
             case "CANCELAR":
                 convocatoria.setEstado(EstadoConvocatoria.CANCELADO);
@@ -162,40 +185,28 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
         }
     }
 
-    private void crearParticipacionInvitado(Convocatoria convocatoria) {
-        if (convocatoria.getEncuentro() == null) {
-            throw new RuntimeException("No hay encuentro asociado a esta convocatoria");
+    // ------------------ Crear participación de invitado (con o sin posición) ------------------
+    private void crearParticipacionInvitado(Convocatoria convocatoria, PlayingPosition posicion) {
+        Match encuentro = convocatoria.getEncuentro();
+        if (encuentro == null) throw new RuntimeException("No hay encuentro asociado a esta convocatoria");
+
+        // 1. Validar cupo total del encuentro
+        int totalJugadores = encuentro.getMatchFormat().getPlayersPerTeam() * 2;
+        long totalConfirmados = participationRepository.findByEncuentroIdAndCanceladaFalse(encuentro.getId())
+                .stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .count();
+        if (totalConfirmados >= totalJugadores) {
+            throw new RuntimeException("El encuentro ya está completo (" + totalJugadores + " jugadores). No hay más cupos.");
         }
 
-        // Buscar equipo (si asignado, o asignar automáticamente)
-        Team equipo = null;
-        if (convocatoria.getEquipoAsignado() != null) {
-            if (convocatoria.getEquipoAsignado() == Equipo.A) {
-                equipo = convocatoria.getEncuentro().getEquipoA();
-            } else {
-                equipo = convocatoria.getEncuentro().getEquipoB();
-            }
-        }
-        // Si no se asignó equipo, buscar el que tenga menos jugadores
-        if (equipo == null) {
-            int sizeA = convocatoria.getEncuentro().getEquipoA() != null ?
-                    convocatoria.getEncuentro().getEquipoA().getParticipaciones().size() : 0;
-            int sizeB = convocatoria.getEncuentro().getEquipoB() != null ?
-                    convocatoria.getEncuentro().getEquipoB().getParticipaciones().size() : 0;
-            if (sizeA <= sizeB) {
-                equipo = convocatoria.getEncuentro().getEquipoA();
-            } else {
-                equipo = convocatoria.getEncuentro().getEquipoB();
-            }
-        }
+        // 2. Asignar equipo por balance (el que tenga menos confirmados)
+        Team equipo = asignarEquipoPorBalance(encuentro);
 
-        if (equipo == null) {
-            throw new RuntimeException("No hay equipos configurados para este encuentro");
-        }
-
-        ParticipationPlayer participacion = ParticipationPlayer.builder()
+        // 3. Construir participación (con o sin posición)
+        ParticipationPlayer.ParticipationPlayerBuilder builder = ParticipationPlayer.builder()
                 .jugador(convocatoria.getJugador())
-                .encuentro(convocatoria.getEncuentro())
+                .encuentro(encuentro)
                 .equipo(equipo)
                 .asistenciaConfirmada(true)
                 .cancelada(false)
@@ -203,15 +214,68 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
                 .leagueId(convocatoria.getLiga().getId())
                 .pagoInmediato(false)
                 .pagaraDespues(false)
-                .confirmadoPorAdmin(false)
-                .build();
+                .confirmadoPorAdmin(false);
 
-        participationRepository.save(participacion);
+        if (posicion != null) builder.posicionDeJuego(posicion);
+
+        participationRepository.save(builder.build());
     }
 
+    // ------------------ Asignar equipo por balance (solo jugadores confirmados) ------------------
+    private Team asignarEquipoPorBalance(Match encuentro) {
+        Team equipoA = encuentro.getEquipoA();
+        Team equipoB = encuentro.getEquipoB();
+        if (equipoA == null || equipoB == null)
+            throw new RuntimeException("Equipos no configurados en el encuentro");
+
+        List<ParticipationPlayer> confirmados = participationRepository.findByEncuentroIdAndCanceladaFalse(encuentro.getId())
+                .stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .collect(Collectors.toList());
+
+        long countA = confirmados.stream()
+                .filter(p -> p.getEquipo() != null && equipoA.getId().equals(p.getEquipo().getId()))
+                .count();
+        long countB = confirmados.stream()
+                .filter(p -> p.getEquipo() != null && equipoB.getId().equals(p.getEquipo().getId()))
+                .count();
+
+        return (countA <= countB) ? equipoA : equipoB;
+    }
+
+    // ------------------ Método para responder con posición (si se usa modal legacy) ------------------
     @Override
     @Transactional
-    @Scheduled(cron = "0 0 * * * *") // Cada hora
+    public void responderInvitadoConPosicion(String token, String posicionStr) {
+        Convocatoria convocatoria = convocatoriaRepository.findByToken(token)
+                .orElseThrow(() -> new RuntimeException("Token inválido o expirado"));
+
+        if (convocatoria.getEstado() != EstadoConvocatoria.PENDIENTE)
+            throw new RuntimeException("Esta convocatoria ya fue respondida o cancelada");
+        if (convocatoria.getFechaExpiracion().isBefore(LocalDateTime.now())) {
+            convocatoria.setEstado(EstadoConvocatoria.EXPIRADO);
+            convocatoriaRepository.save(convocatoria);
+            throw new RuntimeException("La convocatoria ha expirado");
+        }
+
+        PlayingPosition posicion;
+        try {
+            posicion = PlayingPosition.valueOf(posicionStr.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("Posición inválida: " + posicionStr);
+        }
+
+        convocatoria.setEstado(EstadoConvocatoria.ACEPTADO_INVITADO);
+        convocatoria.setFechaRespuesta(LocalDateTime.now());
+        convocatoriaRepository.save(convocatoria);
+
+        crearParticipacionInvitado(convocatoria, posicion);
+    }
+
+    // ------------------ Tarea programada para expirar convocatorias ------------------
+    @Override
+    @Transactional
+    @Scheduled(cron = "0 0 * * * *")
     public void expirarConvocatoriasVencidas() {
         List<Convocatoria> expiradas = convocatoriaRepository.findExpiredByEstado(EstadoConvocatoria.PENDIENTE, LocalDateTime.now());
         for (Convocatoria c : expiradas) {

@@ -1,7 +1,9 @@
 package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
 
+import com.lugo.teams_fc.application.dto.ConvocatoriaRequestDTO;
 import com.lugo.teams_fc.application.dto.PlayerMarketFilterDTO;
 import com.lugo.teams_fc.application.dto.PlayerMarketProfileDTO;
+import com.lugo.teams_fc.application.service.services.ConvocatoriaService;
 import com.lugo.teams_fc.application.service.services.PlayerMarketService;
 import com.lugo.teams_fc.domain.model.EstadoEncuentro;
 import com.lugo.teams_fc.domain.model.Match;
@@ -10,6 +12,7 @@ import com.lugo.teams_fc.domain.repositories.UserLeagueRepository;
 import com.lugo.teams_fc.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,7 +30,40 @@ public class PlayerMarketController {
 
     private final PlayerMarketService playerMarketService;
     private final UserLeagueRepository userLeagueRepository;
-    private final MatchRepository encuentroRepository;  // Inyectado
+    private final MatchRepository encuentroRepository;
+    private final ConvocatoriaService convocatoriaService; // ← añade esto en el constructor// Inyectado
+
+
+    @PostMapping("/convocar")
+    @ResponseBody
+    public ResponseEntity<?> convocarJugador(@RequestParam Long jugadorId,
+                                             @RequestParam(required = false) Long encuentroId,
+                                             @RequestParam(required = false) String equipoAsignado,
+                                             @RequestParam(required = false) String mensaje) {
+        try {
+            Long adminId = SecurityUtils.getCurrentPlayerId();
+            if (adminId == null) {
+                return ResponseEntity.status(401).body("No autenticado");
+            }
+
+            // Necesitas obtener la ligaId del admin actual
+            Long ligaId = userLeagueRepository.findFirstByPlayerIdAndRole(adminId, "ADMIN")
+                    .map(ul -> ul.getLeague().getId())
+                    .orElseThrow(() -> new RuntimeException("No eres admin de ninguna liga"));
+
+            ConvocatoriaRequestDTO request = new ConvocatoriaRequestDTO();
+            request.setJugadorId(jugadorId);
+            request.setEncuentroId(encuentroId);
+            request.setMensajePersonalizado(mensaje);
+
+            convocatoriaService.crearConvocatoria(request, adminId, ligaId);
+            return ResponseEntity.ok("Convocatoria enviada exitosamente");
+        } catch (Exception e) {
+            log.error("Error al enviar convocatoria", e);
+            return ResponseEntity.status(500).body("Error: " + e.getMessage());
+        }
+    }
+
 
     @GetMapping("/apply")
     public String showApplyForm(Model model) {

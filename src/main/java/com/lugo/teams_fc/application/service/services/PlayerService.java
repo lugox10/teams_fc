@@ -2,6 +2,7 @@ package com.lugo.teams_fc.application.service.services;
 
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PlayerEditProfileDTO;
+import com.lugo.teams_fc.application.dto.PlayerRegistroDTO;
 import com.lugo.teams_fc.application.dto.leagueDTO.RegistroYCrearAdminLigaDTO;
 import com.lugo.teams_fc.domain.model.Player;
 import org.springframework.data.domain.Page;
@@ -52,5 +53,10 @@ public interface PlayerService {
     List<Player> findPlayersByLeagueId(Long leagueId);
 
     Page<PlayerDTO> findPageByLeagueId(Long leagueId, Pageable pageable);
+
+    // En PlayerService.java
+    default void registrarJugador(PlayerRegistroDTO dto, Long ligaId) {
+
+    }
 
 }

@@ -299,8 +299,10 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentro.getId());
 
+        // Versión actual (líneas donde se calcula "ocupadas")
         Map<PlayingPosition, Long> ocupadas = confirmados.stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .filter(p -> p.getPosicionDeJuego() != null)   // ✅ FILTRO AÑADIDO
                 .collect(Collectors.groupingBy(
                         ParticipationPlayer::getPosicionDeJuego,
                         Collectors.counting()
@@ -437,6 +439,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         Map<PlayingPosition, Long> ocupadas = confirmados.stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .filter(p -> p.getPosicionDeJuego() != null)   // ✅ FILTRO AÑADIDO
                 .collect(Collectors.groupingBy(
                         ParticipationPlayer::getPosicionDeJuego,
                         Collectors.counting()
@@ -641,10 +644,12 @@ public class ParticipationServiceImpl implements ParticipationService {
 
         Map<PlayingPosition, Long> posCountA = confirmados.stream()
                 .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoA.getId()))
+                .filter(p -> p.getPosicionDeJuego() != null)   // ← AÑADE ESTA LÍNEA
                 .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
 
         Map<PlayingPosition, Long> posCountB = confirmados.stream()
                 .filter(p -> p.getEquipo() != null && Objects.equals(p.getEquipo().getId(), equipoB.getId()))
+                .filter(p -> p.getPosicionDeJuego() != null)   // ← AÑADE ESTA LÍNEA
                 .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
 
         boolean equipoAValido = countA < jugadoresPorEquipo && posCountA.getOrDefault(posicion, 0L) < perTeamMax.getOrDefault(posicion, 1);
@@ -716,6 +721,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .collect(Collectors.toList());
 
         Map<PlayingPosition, Long> ocupadas = confirmados.stream()
+                .filter(p -> p.getPosicionDeJuego() != null)   // ✅ FILTRO AÑADIDO
                 .collect(Collectors.groupingBy(
                         ParticipationPlayer::getPosicionDeJuego,
                         Collectors.counting()
@@ -749,6 +755,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                 .collect(Collectors.toList());
 
         Map<PlayingPosition, Long> ocupadas = confirmados.stream()
+                .filter(p -> p.getPosicionDeJuego() != null)   // ✅ FILTRO AÑADIDO
                 .collect(Collectors.groupingBy(
                         ParticipationPlayer::getPosicionDeJuego,
                         Collectors.counting()

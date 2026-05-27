@@ -2,43 +2,253 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Convocatoria Teams FC</title>
+
     <style>
-        body { font-family: Arial, sans-serif; background: #0a1922; color: #fff; padding: 20px; }
-        .container { max-width: 600px; margin: auto; background: #0f2a36; border-radius: 15px; padding: 20px; border: 1px solid #ffd700; }
-        .btn { display: inline-block; padding: 10px 20px; margin: 10px; border-radius: 30px; text-decoration: none; font-weight: bold; }
-        .btn-primary { background: #ffd700; color: #0a1922; }
-        .btn-secondary { background: #0d6efd; color: #fff; }
-        .btn-danger { background: #dc3545; color: #fff; }
-        .gold { color: #ffd700; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0a1922;
+            color: #ffffff;
+            padding: 30px 16px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 580px;
+            margin: auto;
+            background: #0f2a36;
+            border-radius: 20px;
+            padding: 32px 28px;
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .title {
+            color: #ffd700;
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+        }
+
+        p, span, li {
+            color: #ffffff;
+            line-height: 1.6;
+        }
+
+        p {
+            margin-bottom: 12px;
+            font-size: 0.97rem;
+        }
+
+        strong {
+            color: #ffffff;
+        }
+
+        em {
+            color: #ffe066;
+            font-style: italic;
+        }
+
+        .gold {
+            color: #ffd700 !important;
+        }
+
+        .details {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 215, 0, 0.18);
+            border-radius: 14px;
+            padding: 16px 18px;
+            margin: 18px 0;
+        }
+
+        .details p {
+            margin: 0 0 8px 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .details p:last-child {
+            margin-bottom: 0;
+        }
+
+        .details strong {
+            color: #ffd700;
+            min-width: 68px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .details span {
+            color: #ffffff;
+        }
+
+        .mensaje-admin {
+            background: rgba(255, 215, 0, 0.07);
+            border-left: 4px solid #ffd700;
+            border-radius: 0 10px 10px 0;
+            padding: 13px 15px;
+            margin: 18px 0;
+        }
+
+        .mensaje-admin p {
+            margin-bottom: 0;
+            color: #ffffff;
+        }
+
+        .mensaje-admin strong {
+            color: #ffd700;
+        }
+
+        .mensaje-admin em {
+            color: #ffe066;
+        }
+
+        .aviso {
+            background: #14313d;
+            border-left: 4px solid #ffd700;
+            border-radius: 0 10px 10px 0;
+            padding: 12px 15px;
+            margin: 18px 0;
+            font-size: 0.88rem;
+            color: #ffffff;
+        }
+
+        .aviso strong {
+            color: #ffffff;
+        }
+
+        .btn-group {
+            margin: 26px 0 18px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            text-decoration: none;
+            padding: 14px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.97rem;
+            text-align: center;
+            margin-bottom: 12px;
+            transition: opacity 0.2s ease;
+        }
+
+        .btn:last-child {
+            margin-bottom: 0;
+        }
+
+        .btn:hover {
+            opacity: 0.88;
+        }
+
+        .btn-gold {
+            background: #ffd700;
+            color: #0a1922 !important;
+        }
+
+        .btn-blue {
+            background: #1d6ef5;
+            color: #ffffff !important;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: #ffffff !important;
+        }
+
+        .footer {
+            margin-top: 26px;
+            text-align: center;
+            font-size: 0.82rem;
+            color: #aaaaaa;
+        }
+
+        @media (min-width: 600px) {
+            .btn-group {
+                display: flex;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 12px;
+            }
+
+            .btn {
+                width: auto;
+                min-width: 155px;
+                margin-bottom: 0;
+                padding: 12px 18px;
+            }
+        }
     </style>
 </head>
 <body>
 <div class="container">
-    <h2 class="gold">⚽ ¡Has sido convocado!</h2>
+
+    <div class="title">⚽ ¡Has sido convocado!</div>
+
     <p>Hola <strong th:text="${jugadorNombre}">Jugador</strong>,</p>
-    <p>El administrador de la liga <strong th:text="${ligaNombre}">Liga</strong> te ha convocado para un encuentro.</p>
 
-    <div th:if="${encuentro != null}">
-        <p><strong>📅 Fecha:</strong> <span th:text="${#temporals.format(encuentro.fecha, 'dd/MM/yyyy')}"></span></p>
-        <p><strong>⏰ Hora:</strong> <span th:text="${encuentro.horaInicio}"></span></p>
-        <p><strong>📍 Lugar:</strong> <span th:text="${encuentro.ubicacion}"></span></p>
-        <p><strong>🎽 Formato:</strong> <span th:text="${encuentro.matchFormat.displayName}"></span></p>
+    <p>
+        El administrador de la liga
+        <strong class="gold" th:text="${ligaNombre}">Liga</strong>
+        te ha convocado para un encuentro.
+    </p>
+
+    <div class="details" th:if="${encuentro != null}">
+        <p>
+            <span>📅</span>
+            <strong>Fecha:</strong>
+            <span th:text="${#temporals.format(encuentro.fecha, 'dd/MM/yyyy')}">01/01/2025</span>
+        </p>
+        <p>
+            <span>⏰</span>
+            <strong>Hora:</strong>
+            <span th:text="${encuentro.horaInicio}">10:00</span>
+        </p>
+        <p>
+            <span>📍</span>
+            <strong>Lugar:</strong>
+            <span th:text="${encuentro.ubicacion}">Cancha principal</span>
+        </p>
+        <p>
+            <span>🎽</span>
+            <strong>Formato:</strong>
+            <span th:text="${encuentro.matchFormat.displayName}">Fútbol 11</span>
+        </p>
     </div>
 
-    <p th:if="${mensajePersonalizado != null}" class="gold">Mensaje del administrador: <em th:text="${mensajePersonalizado}"></em></p>
-
-    <p>Tienes <strong>24 horas</strong> para responder. Pasado ese plazo, tu invitación expirará.</p>
-
-    <div style="text-align: center; margin: 30px 0;">
-        <a th:href="${urlRespuesta}" class="btn btn-primary">✉️ Responder convocatoria</a>
+    <div class="mensaje-admin"
+         th:if="${mensajePersonalizado != null and !#strings.isEmpty(mensajePersonalizado)}">
+        <p>
+            💬 <strong>Mensaje del administrador:</strong><br>
+            <em th:text="${mensajePersonalizado}">Mensaje aquí</em>
+        </p>
     </div>
 
-    <p>Al hacer clic, podrás elegir entre jugar como <strong>invitado</strong> (sin registrarte) o <strong>unirte a la liga</strong> para participar regularmente.</p>
+    <div class="aviso">
+        ⏳ Tienes <strong>24 horas</strong> para responder esta convocatoria.
+    </div>
 
-    <hr style="border-color: #ffd700;">
-    <p class="small">Si no deseas participar, simplemente ignora este mensaje. Si tienes problemas, contacta al administrador.</p>
-    <p>⚽ Teams FC</p>
+    <div class="btn-group">
+        <a th:href="${urlInvitado}" class="btn btn-gold">🎮 Jugar como invitado</a>
+        <a th:href="${urlMiembro}" class="btn btn-blue">👥 Unirme a la liga</a>
+        <a th:href="${urlCancelar}" class="btn btn-danger">❌ Cancelar participación</a>
+    </div>
+
+    <div class="footer">
+        ⚽ Teams FC
+    </div>
+
 </div>
 </body>
 </html>

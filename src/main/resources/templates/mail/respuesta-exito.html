@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('¡Convocatoria aceptada! - Teams FC', ~{::section})}">
+<head>
+    <title th:fragment="titulo">¡Convocatoria aceptada!</title>
+    <style>
+        /* Forzar texto blanco en toda la sección — anula cualquier herencia del layout */
+        .conv-exito p,
+        .conv-exito span,
+        .conv-exito li,
+        .conv-exito strong,
+        .conv-exito small {
+            color: #ffffff !important;
+        }
+        .conv-exito .text-gold { color: #ffd700 !important; }
+
+        /* Bloque de detalles */
+        .conv-details {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 14px;
+            padding: 16px 18px;
+            margin-bottom: 16px;
+        }
+        .conv-details .details-title {
+            color: #ffd700 !important;
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+        .conv-details ul { padding: 0; margin: 0; list-style: none; }
+        .conv-details li {
+            color: #ffffff !important;
+            padding: 5px 0;
+            font-size: 0.92rem;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .conv-details li:last-child { border-bottom: none; }
+        .conv-details li strong { color: #ffd700 !important; }
+
+        /* Alerta info */
+        .conv-alert {
+            background: rgba(29, 110, 245, 0.12);
+            border: 1px solid rgba(29, 110, 245, 0.35);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+        }
+        .conv-alert p { color: #ffffff !important; margin: 0; font-size: 0.88rem; }
+        .conv-alert strong { color: #ffffff !important; }
+    </style>
+</head>
+<body>
+<section th:fragment="section" class="auth-page">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-7">
+                <div class="card fifa-card home-card border-0 shadow-lg">
+
+                    <div class="card-header bg-success text-white text-center py-3">
+                        <h3 class="mb-0">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            ¡Te has unido al partido!
+                        </h3>
+                    </div>
+
+                    <div class="card-body p-4 conv-exito">
+
+                        <div th:if="${convocatoria}">
+
+                            <p class="lead mb-2">
+                                Hola <strong th:text="${convocatoria.jugador.name}">Jugador</strong>,
+                            </p>
+                            <p>
+                                Has aceptado la invitación como
+                                <strong class="text-gold">INVITADO</strong>
+                                para el siguiente encuentro:
+                            </p>
+
+                            <!-- Detalles -->
+                            <div class="conv-details">
+                                <div class="details-title">📋 Detalles del encuentro</div>
+                                <ul>
+                                    <li>
+                                        <i class="bi bi-calendar3 me-2"></i>
+                                        <strong>Fecha:</strong>
+                                        <span th:text="${#temporals.format(convocatoria.encuentro.fecha, 'dd/MM/yyyy')}"></span>
+                                    </li>
+                                    <li>
+                                        <i class="bi bi-clock me-2"></i>
+                                        <strong>Hora:</strong>
+                                        <span th:text="${convocatoria.encuentro.horaInicio}"></span>
+                                    </li>
+                                    <li>
+                                        <i class="bi bi-geo-alt me-2"></i>
+                                        <strong>Lugar:</strong>
+                                        <span th:text="${convocatoria.encuentro.ubicacion}"></span>
+                                    </li>
+                                    <li>
+                                        <i class="bi bi-trophy me-2"></i>
+                                        <strong>Formato:</strong>
+                                        <span th:text="${convocatoria.encuentro.matchFormat.displayName}"></span>
+                                    </li>
+                                    <li>
+                                        <i class="bi bi-people me-2"></i>
+                                        <strong>Equipo:</strong>
+                                        <span th:if="${convocatoria.equipoAsignado == 'A'}">⚪ Equipo A</span>
+                                        <span th:if="${convocatoria.equipoAsignado == 'B'}">⚫ Equipo B</span>
+                                        <span th:unless="${convocatoria.equipoAsignado}">Asignación automática</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Alerta recordatorio -->
+                            <div class="conv-alert">
+                                <p>
+                                    <i class="bi bi-info-circle me-2"></i>
+                                    <strong>¡Importante!</strong>
+                                    Recuerda llegar 15 minutos antes. Lleva tu identificación y ropa deportiva.
+                                </p>
+                            </div>
+
+                            <p>Si tienes algún imprevisto, contacta al administrador de la liga.</p>
+
+                        </div>
+
+                        <!-- Sin convocatoria -->
+                        <div th:unless="${convocatoria}" class="conv-alert">
+                            <p>
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                No se encontró la información de la convocatoria.
+                            </p>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <a th:href="@{/}" class="fifa-btn fifa-btn-primary">
+                                <i class="bi bi-house-door me-2"></i> Ir al inicio
+                            </a>
+                        </div>
+
+                    </div><!-- /card-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

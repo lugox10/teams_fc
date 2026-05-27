@@ -149,6 +149,7 @@ public class MatchMapper {
         // Conteo por posición
         Map<PlayingPosition, Long> conteo = jugadoresNoNulos.stream()
                 .filter(ParticipationPlayerDTO::isAsistenciaConfirmada)
+                .filter(p -> p.getPosicionDeJuego() != null)   // ← FILTRO CLAVE
                 .collect(Collectors.groupingBy(
                         ParticipationPlayerDTO::getPosicionDeJuego,
                         Collectors.counting()));

@@ -26,7 +26,7 @@ public class WebSecurityConfig {
     @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/web/**", "/login", "/registro", "/logout", "/", "/player-market/**")
+                .securityMatcher("/web/**", "/login", "/registro", "/logout", "/", "/player-market/**", "/convocatoria/**")
                 .authorizeHttpRequests(auth -> auth
                         // Rutas públicas
                         .requestMatchers("/", "/health").permitAll()
@@ -36,27 +36,40 @@ public class WebSecurityConfig {
                                 "/web/auth/**",
                                 "/web/home",
                                 "/web/login",
-                                "/web/leagues/public/**",      // Detalle público de ligas
-                                "/web/league/registro-league",// Registro de admin con liga
+                                "/web/league/registro-league",
+                                "/web/leagues/public/**",
+                                "/web/registro",
+                                "/web/registro/**",
                                 "/auth/**",
                                 "/css/**",
                                 "/js/**",
                                 "/images/**",
                                 "/uploads/**"
                         ).permitAll()
-                        .requestMatchers("/player-market/market").permitAll()  // si quieres público
+
+                        // Convocatorias públicas desde el correo
+                        .requestMatchers(
+                                "/convocatoria/respuesta",
+                                "/convocatoria/respuesta-exito",
+                                "/convocatoria/respuesta-error",
+                                "/convocatoria/accion-invitado",
+                                "/convocatoria/accion-miembro",
+                                "/convocatoria/accion-cancelar",
+                                "/convocatoria/responder"
+                        ).permitAll()
+
+                        .requestMatchers("/convocatoria/admin/**").authenticated()
+                        .requestMatchers("/convocatoria/**").authenticated()
+
+                        .requestMatchers("/player-market/market").permitAll()
                         .requestMatchers("/player-market/apply").authenticated()
 
-
                         .requestMatchers("/web/league/api/**").permitAll()
-                        // Rutas que requieren autenticación
                         .requestMatchers("/web/payments/**").authenticated()
 
-                        // Rutas por rol
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
                         .requestMatchers("/web/player/**").hasAnyRole("USER")
 
-                        // Cualquier otra ruta (incluyendo /web/league/mi-liga, /web/league/crear, etc.)
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

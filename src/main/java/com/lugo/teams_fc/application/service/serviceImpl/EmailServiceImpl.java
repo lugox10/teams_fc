@@ -201,7 +201,7 @@ public class EmailServiceImpl implements EmailService {
     // NUEVO MÉTODO DE ENVÍO RAW (ESTILO CURL)
     // =========================================================================
 
-    private void sendRawSmtpEmail(String toEmail, String subject, String htmlContent) {
+    public void sendRawSmtpEmail(String toEmail, String subject, String htmlContent) {
         Transport transport = null;
         try {
             log.info("🚀🚀🚀 ENVIANDO CORREO RAW (JavaMail directo) a {}", toEmail);

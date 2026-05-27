@@ -408,9 +408,8 @@ public class MatchServiceImpl implements MatchService {
                 participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId());
 
         Map<PlayingPosition, Long> cantidadPorPosicion = participaciones.stream()
-                .map(ParticipationPlayer::getPosicionDeJuego)
-                .filter(Objects::nonNull)
-                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+                .filter(p -> p.getPosicionDeJuego() != null)
+                .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
 
         List<ParticipationPlayerDTO> jugadoresDTO = participaciones.stream()
                 .map(ParticipationPlayerMapper::toDTO)

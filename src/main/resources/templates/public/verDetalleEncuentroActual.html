@@ -123,8 +123,7 @@
                                 th:if="${jugador.equipoId == encuentro.equipoA.id}">
                                 <div>
                                     <strong th:text="${jugador.nombreJugador}">Jugador</strong>
-                                    <span class="badge bg-secondary ms-2"
-                                          th:text="${jugador.posicionDeJuego}">Posición</span>
+                                    <span class="badge bg-danger" th:text="${jugador.posicionDeJuego != null ? jugador.posicionDeJuego : 'Invitado'}">Posición</span>
                                 </div>
                                 <div class="text-end">
                                     <span th:if="${jugador.golesMarcados != null and jugador.golesMarcados > 0}"
@@ -164,8 +163,7 @@
                                 th:if="${jugador.equipoId == encuentro.equipoB.id}">
                                 <div>
                                     <strong th:text="${jugador.nombreJugador}">Jugador</strong>
-                                    <span class="badge bg-secondary ms-2"
-                                          th:text="${jugador.posicionDeJuego}">Posición</span>
+                                    <span class="badge bg-danger" th:text="${jugador.posicionDeJuego != null ? jugador.posicionDeJuego : 'Invitado'}">Posición</span>
                                 </div>
                                 <div class="text-end">
                                     <span th:if="${jugador.golesMarcados != null and jugador.golesMarcados > 0}"

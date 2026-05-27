@@ -96,4 +96,5 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
     Object countByEncuentroIdAndAsistenciaConfirmadaTrue(Long id);
 
 
+    List<ParticipationPlayer> findAllByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
 }

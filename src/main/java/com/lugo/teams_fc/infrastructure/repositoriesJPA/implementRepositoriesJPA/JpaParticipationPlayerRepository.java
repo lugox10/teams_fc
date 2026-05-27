@@ -160,4 +160,9 @@ public class JpaParticipationPlayerRepository implements ParticipationPlayerRepo
         return springDataRepo.countDeudasPendientesByJugador(jugadorId);
     }
 
+    @Override
+    public List<ParticipationPlayer> findAllByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId) {
+        return springDataRepo.findAllByJugadorIdAndEncuentroId(jugadorId, encuentroId);
+    }
+
 }
