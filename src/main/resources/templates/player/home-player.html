@@ -137,6 +137,7 @@
         <!-- ========================= FILA PRINCIPAL: QR + BUSCADOR + DISPONIBILIDAD ========================= -->
         <div class="row g-4 align-items-start">
             <!-- LEFT: QR (columna) -->
+            <!-- LEFT: QR (columna) -->
             <div class="col-12 col-md-5 col-lg-4">
                 <div class="card fifa-card home-card h-100">
                     <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
@@ -151,8 +152,8 @@
                               th:classappend="${qrWebPath != null} ? ' bg-success' : ' bg-warning'"
                               th:text="${qrWebPath != null} ? 'Activo' : 'Por defecto'"></span>
                     </div>
+
                     <div class="card-body d-flex flex-column align-items-center text-center p-4">
-                        <!-- QR image -->
                         <div class="position-relative mb-2">
                             <img th:src="${qrWebPath != null} ? @{${qrWebPath}} : @{/images/qr.jpeg}"
                                  alt="QR de pago"
@@ -164,18 +165,14 @@
                                  title="Escanea este QR para pagar"
                                  onmouseover="this.style.transform='scale(1.35)';"
                                  onmouseout="this.style.transform='scale(1)';" />
-                            <!-- status badge -->
-
                         </div>
 
-                        <!-- Última actualización -->
                         <div class="small text-white-50 mb-3 w-100">
                             <i class="bi bi-clock-history me-1"></i> Última actualización:
                             <span th:if="${qrUpdatedAt != null}" th:text="${#temporals.format(qrUpdatedAt, 'dd/MM/yyyy HH:mm')}"></span>
                             <span th:unless="${qrUpdatedAt != null}">Nunca</span>
                         </div>
 
-                        <!-- Estado / botones de pago -->
                         <div th:if="${matchPayment != null and matchPayment.matchId != -1}" class="w-100">
                             <div th:if="${miPago != null and (miPago.pagoInmediato or miPago.pagaraDespues)}" class="mb-2 text-center">
                                 <span th:if="${miPago.pagoInmediato and miPago.confirmadoPorAdmin}" class="badge bg-success me-1">💳 Pago confirmado</span>
@@ -188,9 +185,7 @@
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="true"/>
                                     <input type="hidden" name="pagaraDespues" value="false"/>
-                                    <button type="submit" class="fifa-btn fifa-btn-primary w-100"
-                                            data-bs-toggle="tooltip" data-bs-placement="top"
-                                            title="Indica que ya realizaste el pago (por transferencia). El administrador verificará el comprobante.">
+                                    <button type="submit" class="fifa-btn fifa-btn-primary w-100">
                                         <i class="bi bi-cash-stack me-2"></i> Ya pagué (transferencia)
                                     </button>
                                 </form>
@@ -198,25 +193,20 @@
                                       method="post" class="d-grid">
                                     <input type="hidden" name="pagoInmediato" value="false"/>
                                     <input type="hidden" name="pagaraDespues" value="true"/>
-                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100"
-                                            data-bs-toggle="tooltip" data-bs-placement="top"
-                                            title="Marcar que pagarás después del partido. Quedará como pendiente.">
+                                    <button type="submit" class="fifa-btn fifa-btn-outline w-100">
                                         <i class="bi bi-clock me-2"></i> Pagaré después
                                     </button>
                                 </form>
                             </div>
                         </div>
 
-                        <!-- Subir comprobante -->
                         <div class="w-100 mt-3" th:if="${match != null}">
                             <form th:if="${match != null and match.id != null}"
                                   th:action="@{/web/payments/{matchId}/player/upload-proof(matchId=${match.id})}"
                                   method="post" enctype="multipart/form-data" class="d-flex flex-column gap-2">
                                 <input type="hidden" name="username" th:value="${userName}"/>
                                 <input type="file" name="file" accept="image/*" class="form-control form-control-sm bg-dark text-white border-secondary" required />
-                                <button type="submit" class="fifa-btn fifa-btn-outline btn-sm"
-                                        data-bs-toggle="tooltip" data-bs-placement="top"
-                                        title="Sube la imagen del comprobante de pago para que el administrador lo verifique.">
+                                <button type="submit" class="fifa-btn fifa-btn-outline btn-sm">
                                     <i class="bi bi-upload me-2"></i> Subir comprobante
                                 </button>
                             </form>
@@ -224,6 +214,88 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- AQUÍ VA EL BLOQUE DE ESTADO ACTUAL -->
+                <div class="card fifa-card home-card mt-3">
+                    <div class="card-body text-center">
+                        <h5 class="fw-bold mb-3 section-title">🔔 Estado en el encuentro actual</h5>
+
+                        <div class="mb-3">
+                            <div th:if="${participationPlayer != null and participationPlayer.cancelada}">
+                                <span class="badge bg-danger fs-5 p-2 w-100">❌ Participación cancelada</span>
+                                <p class="mt-2 text-muted text-center fst-italic">
+                                    No hay detalles porque cancelaste tu participación en este encuentro.
+                                </p>
+                            </div>
+
+                            <div th:if="${participationPlayer == null or !participationPlayer.cancelada}">
+                    <span th:if="${(participationPlayer != null and participationPlayer.asistenciaConfirmada)
+                                   or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado)}"
+                          class="badge bg-success fs-5 p-2 w-100">✅ Confirmado</span>
+                                <span th:if="${not ((participationPlayer != null and participationPlayer.asistenciaConfirmada)
+                                   or (participationPlayer == null and estadoParticipacion != null and estadoParticipacion.confirmado))}"
+                                      class="badge bg-secondary fs-5 p-2 w-100">⛔ No confirmado</span>
+                            </div>
+                        </div>
+
+                        <div th:if="${participationPlayer == null or !participationPlayer.cancelada}">
+                            <div class="mb-3">
+                                <div th:if="${estadoParticipacion != null and estadoParticipacion.jornada != null}" class="fw-bold">
+                                     #<span th:text="${estadoParticipacion.jornada}"></span>
+                                </div>
+                                <div th:if="${(estadoParticipacion == null or estadoParticipacion.jornada == null) and estadoParticipacion != null and estadoParticipacion.encuentroId != null}">
+                                    Encuentro #<span th:text="${estadoParticipacion.encuentroId}">0</span>
+                                </div>
+                                <div th:if="${estadoParticipacion != null and estadoParticipacion.fecha != null}">
+                                    <small class="fw-bold text-warning mb-4" th:text="${#temporals.format(estadoParticipacion.fecha, 'dd/MM/yyyy')}"></small>
+                                    <span th:if="${estadoParticipacion.hora != null}">
+                            • <small th:text="${estadoParticipacion.hora}"></small>
+                        </span>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <div class="fw-bold text-warning mb-4">Equipo</div>
+                                    <div class="fw-bold"
+                                         th:text="${participationPlayer != null && participationPlayer.equipo != null ? participationPlayer.equipo
+                                   : (participationPlayer != null && participationPlayer.equipoNombre != null ? participationPlayer.equipoNombre
+                                   : (estadoParticipacion != null && estadoParticipacion.equipo != null ? estadoParticipacion.equipo : '—'))}">
+                                        —
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="fw-bold text-warning mb-4">Posición</div>
+                                    <div class="fw-bold"
+                                         th:text="${participationPlayer != null && participationPlayer.posicion != null ? participationPlayer.posicion.name()
+                                 : (participationPlayer != null && participationPlayer.posicionNombre != null ? participationPlayer.posicionNombre
+                                 : (estadoParticipacion != null && estadoParticipacion.posicion != null ? estadoParticipacion.posicion.name() : '—'))}">
+                                        —
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <div class="fw-bold text-warning mb-4">Estado de pago</div>
+                                <div class="d-flex gap-2 justify-content-center flex-wrap">
+                        <span th:if="${ (estadoPago != null and estadoPago.pagoInmediato)
+                                        or (estadoPago == null and participationPlayer != null and participationPlayer.pagoInmediato)
+                                        or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and estadoParticipacion.pagoInmediato) }"
+                              class="badge-soft">💰 Pago Inmediato</span>
+                                    <span th:if="${ (estadoPago != null and estadoPago.pagaraDespues)
+                                        or (estadoPago == null and participationPlayer != null and participationPlayer.pagaraDespues)
+                                        or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and estadoParticipacion.pagaraDespues) }"
+                                          class="badge-soft">⏳ Pagará Después</span>
+                                    <span th:if="${ not ( (estadoPago != null and (estadoPago.pagoInmediato or estadoPago.pagaraDespues))
+                                              or (estadoPago == null and participationPlayer != null and (participationPlayer.pagoInmediato or participationPlayer.pagaraDespues))
+                                              or (estadoPago == null and participationPlayer == null and estadoParticipacion != null and (estadoParticipacion.pagoInmediato or estadoParticipacion.pagaraDespues)) ) }"
+                                          class="badge-soft">❓ No informado</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
 
                 <!-- Deudas pendientes -->
                 <div th:if="${deudasPendientes != null and !#lists.isEmpty(deudasPendientes)}" class="card fifa-card home-card mt-3">

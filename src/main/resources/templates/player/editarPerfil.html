@@ -40,9 +40,14 @@
 
                             <div class="mb-3">
                                 <label for="nuevaFoto" class="form-label">Foto de perfil (opcional)</label>
-                                <input type="file" name="nuevaFoto" id="nuevaFoto" class="form-control" accept="image/*"
-                                       data-bs-toggle="tooltip" data-bs-placement="top"
-                                       title="Sube una imagen (JPG, PNG, WEBP) de hasta 5MB. Se mantendrá la actual si no eliges una nueva.">
+                                <input type="file"
+                                       name="nuevaFoto"
+                                       id="nuevaFoto"
+                                       class="form-control"
+                                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="top"
+                                       title="Sube una imagen JPG, PNG o WEBP de hasta 5MB.">
                             </div>
                         </div>
 
@@ -50,18 +55,33 @@
                         <div class="row mb-3">
                             <div class="col">
                                 <label for="name" class="form-label">Nombre *</label>
-                                <input type="text" th:field="*{name}" id="name" class="form-control"
+
+                                <input type="text"
+                                       th:field="*{name}"
                                        th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'"
-                                       data-bs-toggle="tooltip" data-bs-placement="top"
-                                       title="Tu nombre real (solo letras, sin espacios, entre 3 y 15 caracteres)">
+                                       id="name"
+                                       class="form-control"
+                                       pattern="^[A-Za-zÁÉÍÓÚáéíóúÑñ ]{3,15}$"
+                                       minlength="3"
+                                       maxlength="15"
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="top"
+                                       title="Tu nombre real (solo letras, sin espacios, entre 3 y 15 caracteres)"
+                                       autocomplete="given-name"
+                                       required>
                                 <div class="invalid-feedback" th:errors="*{name}"></div>
                             </div>
                             <div class="col">
                                 <label for="lastName" class="form-label">Apellido *</label>
                                 <input type="text" th:field="*{lastName}" id="lastName" class="form-control"
-                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'"
-                                       data-bs-toggle="tooltip" data-bs-placement="top"
-                                       title="Tu apellido real (solo letras, sin espacios, entre 3 y 15 caracteres)">
+                                       pattern="^[A-Za-zÁÉÍÓÚáéíóúÑñ ]{3,15}$"
+                                       minlength="3"
+                                       maxlength="15"
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="top"
+                                       title="Tu nombre real (solo letras, sin espacios, entre 3 y 15 caracteres)"
+                                       autocomplete="given-name"
+                                       required>
                                 <div class="invalid-feedback" th:errors="*{lastName}"></div>
                             </div>
                         </div>
@@ -126,23 +146,28 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="nuevaPassword" class="form-label">Nueva contraseña (opcional)</label>
-                                <div class="input-group">
-                                    <input type="password"
-                                           th:field="*{nuevaPassword}"
-                                           id="nuevaPassword"
-                                           class="form-control"
-                                           minlength="4"
-                                           maxlength="20"
-                                           data-bs-toggle="tooltip"
-                                           data-bs-placement="top"
-                                           title="Déjalo vacío si no deseas cambiar la contraseña. Mínimo 4 caracteres.">
-                                    <button type="button"
-                                            class="btn btn-outline-secondary toggle-password"
-                                            data-target="#nuevaPassword">
-                                        <i class="bi bi-eye-slash"></i>
-                                    </button>
-                                </div>
+                            <label for="nuevaPassword" class="form-label">
+                                Nueva contraseña (opcional)
+                            </label>
+
+                            <div class="input-group">
+                                <input type="password"
+                                       th:field="*{nuevaPassword}"
+                                       id="nuevaPassword"
+                                       class="form-control"
+                                       minlength="4"
+                                       maxlength="20"
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="top"
+                                       title="Déjalo vacío si no deseas cambiar la contraseña.">
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary toggle-password"
+                                        data-target="#nuevaPassword">
+                                    <i class="bi bi-eye-slash"></i>
+                                </button>
+                            </div>
+                        </div>
 
 
                         <!-- BOTONES -->

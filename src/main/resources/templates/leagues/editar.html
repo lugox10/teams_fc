@@ -31,7 +31,17 @@
 
                             <div class="mb-3">
                                 <label for="name" class="form-label">Nombre de la liga *</label>
-                                <input type="text" class="form-control" id="name" th:field="*{name}" required>
+                                <input type="text"
+                                       class="form-control"
+                                       id="name"
+                                       th:field="*{name}"
+                                       pattern="^[\\p{L}0-9 .-]{3,50}$"
+                                       minlength="3"
+                                       maxlength="50"
+                                       required
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="top"
+                                       title="Letras, números, espacios, puntos y guiones. Entre 3 y 50 caracteres.">
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
                             </div>
 
@@ -69,9 +79,23 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="logo" class="form-label">Logo de la liga (opcional)</label>
-                                <input type="file" class="form-control" id="logo" name="logo" accept="image/*">
-                                <small class="text-muted">Dejar vacío para mantener el logo actual.</small>
+                                <label for="logo" class="form-label">
+                                    Logo de la liga (opcional)
+                                </label>
+
+                                <input type="file"
+                                       class="form-control"
+                                       id="logo"
+                                       name="logo"
+                                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="top"
+                                       title="Formatos permitidos: JPG, PNG o WEBP. Máximo 5MB.">
+
+                                <small class="text-muted">
+                                    Dejar vacío para mantener el logo actual.
+                                    Formatos permitidos: JPG, PNG y WEBP. Máximo 5MB.
+                                </small>
                             </div>
 
                             <div class="text-center">

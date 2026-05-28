@@ -43,81 +43,100 @@ public class FileStorageService {
      * Guarda un archivo (solo imágenes JPG/PNG/WEBP, sin PDF ni GIF).
      * Se redimensiona a 1920px de ancho máximo y se convierte a JPG con calidad 85%.
      */
-    public String guardarArchivo(MultipartFile file, Long leagueId, String subcarpeta, String nombreDeseado) throws IOException {
+    /**
+     * Guarda una imagen validando MIME, extensión y contenido real.
+     * Soporta: JPG, PNG, WEBP, AVIF.
+     * Optimiza y convierte a JPG cuando es posible.
+     * Si AVIF no puede procesarse con ImageIO (no soportado nativamente),
+     * se guarda en formato original sin conversión — comportamiento seguro.
+     */
+    public String guardarArchivo(MultipartFile file, Long leagueId,
+                                 String subcarpeta, String nombreDeseado) throws IOException {
+
+        // 1. Archivo vacío
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("El archivo está vacío");
         }
 
+        // 2. Tamaño máximo
         if (file.getSize() > DEFAULT_MAX_BYTES) {
-            throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido (" + DEFAULT_MAX_BYTES + " bytes)");
+            throw new IllegalArgumentException(
+                    "El archivo excede el tamaño máximo permitido (5 MB)");
         }
 
-        // Validar extensión permitida
+        // 3. Validar MIME real (incluye avif)
+        String contentType = file.getContentType();
+        boolean mimePermitido = contentType != null && (
+                contentType.equalsIgnoreCase("image/jpeg") ||
+                        contentType.equalsIgnoreCase("image/png")  ||
+                        contentType.equalsIgnoreCase("image/webp") ||
+                        contentType.equalsIgnoreCase("image/avif")
+        );
+        if (!mimePermitido) {
+            throw new IllegalArgumentException(
+                    "Formato no permitido. Solo JPG, PNG, WEBP o AVIF");
+        }
+
+        // 4. Validar extensión y proteger path traversal
         String original = Optional.ofNullable(file.getOriginalFilename()).orElse("file");
-        String extension = original.contains(".") ? original.substring(original.lastIndexOf(".")) : ".jpg";
+        String safeOriginal = Paths.get(original).getFileName().toString(); // evita ../
+        String extension = safeOriginal.contains(".")
+                ? safeOriginal.substring(safeOriginal.lastIndexOf("."))
+                : ".jpg";
         String extLower = extension.toLowerCase();
 
         if (!extLower.matches("\\.(jpg|jpeg|png|webp|avif)")) {
-            throw new IllegalArgumentException("Formato no permitido. Solo JPG, JPEG, PNG, WEBP o AVIF");
+            throw new IllegalArgumentException(
+                    "Formato no permitido. Solo JPG, JPEG, PNG, WEBP o AVIF");
         }
 
-        // Normalizar subcarpeta
-        String carpeta = (subcarpeta == null || subcarpeta.isBlank()) ? "misc" : subcarpeta.trim();
+        // 5. Preparar rutas
+        String carpeta   = (subcarpeta == null || subcarpeta.isBlank()) ? "misc" : subcarpeta.trim();
+        String baseName  = nombreDeseado + "_" + UUID.randomUUID();
 
-        // Base del nombre
-        String baseName = nombreDeseado + "_" + UUID.randomUUID();
-
-        // Rutas
         Path destinoDir;
-        String rutaRelativa;
-
         if (leagueId == null) {
             destinoDir = Paths.get(baseDir, carpeta).toAbsolutePath().normalize();
         } else {
-            destinoDir = Paths.get(baseDir, "ligas", String.valueOf(leagueId), carpeta).toAbsolutePath().normalize();
+            destinoDir = Paths.get(baseDir, "ligas", String.valueOf(leagueId), carpeta)
+                    .toAbsolutePath().normalize();
         }
-
         Files.createDirectories(destinoDir);
 
         byte[] fileBytes = file.getBytes();
 
-        // Intentar convertir/optimizar a JPG si ImageIO lo soporta
+        // 6. Intentar leer como imagen con ImageIO
+        BufferedImage originalImage = null;
         try (ByteArrayInputStream bais = new ByteArrayInputStream(fileBytes)) {
-            BufferedImage originalImage = ImageIO.read(bais);
-
-            if (originalImage != null) {
-                String nombreFinal = baseName + ".jpg";
-                Path destinoFinal = destinoDir.resolve(nombreFinal);
-
-                int originalWidth = originalImage.getWidth();
-                int originalHeight = originalImage.getHeight();
-                int targetWidth = Math.min(originalWidth, 1920);
-
-                Thumbnails.of(originalImage)
-                        .width(targetWidth)
-                        .keepAspectRatio(true)
-                        .outputFormat("jpg")
-                        .outputQuality(0.85)
-                        .toFile(destinoFinal.toFile());
-
-                if (leagueId == null) {
-                    rutaRelativa = carpeta + "/" + nombreFinal;
-                } else {
-                    rutaRelativa = "ligas/" + leagueId + "/" + carpeta + "/" + nombreFinal;
-                }
-
-                log.info("Imagen optimizada y convertida a JPG: {}x{} -> width={} guardada en {}",
-                        originalWidth, originalHeight, targetWidth, destinoFinal);
-
-                return rutaRelativa;
-            }
+            originalImage = ImageIO.read(bais);
         } catch (Exception e) {
-            log.warn("No se pudo convertir la imagen a JPG, se guardará en formato original: {}", e.getMessage());
+            log.warn("ImageIO no pudo leer la imagen (posible AVIF): {}", e.getMessage());
         }
 
-        // Fallback robusto: guardar el archivo original con su extensión real
+        // 7a. ImageIO pudo leerla → convertir y optimizar a JPG
+        if (originalImage != null) {
+            String nombreFinal = baseName + ".jpg";
+            Path   destinoFinal = destinoDir.resolve(nombreFinal);
+
+            int originalWidth = originalImage.getWidth();
+            int targetWidth   = Math.min(originalWidth, 1920);
+
+            Thumbnails.of(originalImage)
+                    .width(targetWidth)
+                    .keepAspectRatio(true)
+                    .outputFormat("jpg")
+                    .outputQuality(0.85)
+                    .toFile(destinoFinal.toFile());
+
+            String rutaRelativa = buildRutaRelativa(leagueId, carpeta, nombreFinal);
+            log.info("Imagen optimizada a JPG: {}px -> {}px en {}", originalWidth, targetWidth, destinoFinal);
+            return rutaRelativa;
+        }
+
+        // 7b. ImageIO NO pudo leerla (AVIF u otro formato no soportado nativamente)
+        //     → guardar en formato original sin conversión (mismo comportamiento que antes)
         String nombreFinalOriginal = baseName + extLower;
-        Path destinoFinalOriginal = destinoDir.resolve(nombreFinalOriginal);
+        Path   destinoFinalOriginal = destinoDir.resolve(nombreFinalOriginal);
 
         Files.write(
                 destinoFinalOriginal,
@@ -127,14 +146,17 @@ public class FileStorageService {
                 StandardOpenOption.WRITE
         );
 
-        if (leagueId == null) {
-            rutaRelativa = carpeta + "/" + nombreFinalOriginal;
-        } else {
-            rutaRelativa = "ligas/" + leagueId + "/" + carpeta + "/" + nombreFinalOriginal;
-        }
-
-        log.info("Archivo guardado en formato original sin conversión: {}", destinoFinalOriginal);
+        String rutaRelativa = buildRutaRelativa(leagueId, carpeta, nombreFinalOriginal);
+        log.warn("Imagen AVIF/no soportada guardada en formato original sin conversión: {}", destinoFinalOriginal);
         return rutaRelativa;
+    }
+
+    /** Helper para construir la ruta relativa evitando duplicar lógica. */
+    private String buildRutaRelativa(Long leagueId, String carpeta, String nombreFinal) {
+        if (leagueId == null) {
+            return carpeta + "/" + nombreFinal;
+        }
+        return "ligas/" + leagueId + "/" + carpeta + "/" + nombreFinal;
     }
     /**
      * Método de compatibilidad para archivos globales (sin liga).

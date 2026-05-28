@@ -222,44 +222,141 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.playerHome;
     }
 
     private void cargarDatosComunes(Model model, String username, Long leagueId) {
+
+        // =========================
+        // Stats del jugador
+        // =========================
         try {
             PlayerStatsDTO stats = statsService.obtenerStatsPorUsername(username);
-            ParticipationStatusDTO estado = participationService.obtenerEstadoDetalladoParticipacion(username);
+
+            ParticipationStatusDTO estado =
+                    participationService.obtenerEstadoDetalladoParticipacion(username);
+
             stats.setParticipationStatus(estado);
+
             model.addAttribute("stats", stats);
+
         } catch (Exception e) {
+
             model.addAttribute("stats", new PlayerStatsDTO());
         }
 
+        // =========================
+        // Estado detallado participación
+        // =========================
+        try {
+
+            ParticipationStatusDTO estadoParticipacion =
+                    participationService.obtenerEstadoDetalladoParticipacion(username);
+
+            model.addAttribute("estadoParticipacion", estadoParticipacion);
+
+        } catch (Exception e) {
+
+            model.addAttribute("estadoParticipacion",
+                    new ParticipationStatusDTO());
+        }
+
+        // =========================
+        // QR de la liga
+        // =========================
         String qrPath = null;
         LocalDateTime qrUpdatedAt = null;
+
         try {
+
             qrPath = qrStorageService.getQrPathForLeague(leagueId);
+
             qrUpdatedAt = qrStorageService.getQrUpdatedAtForLeague(leagueId);
+
         } catch (Exception ex) {
+
             logger.debug("No se pudo obtener QR de la liga: {}", ex.getMessage());
         }
-        if (qrPath != null && !qrPath.startsWith("http") && !qrPath.startsWith("/")) {
+
+        if (qrPath != null
+                && !qrPath.startsWith("http")
+                && !qrPath.startsWith("/")) {
+
             qrPath = "/uploads/" + qrPath;
         }
+
         model.addAttribute("qrWebPath", qrPath);
         model.addAttribute("qrUpdatedAt", qrUpdatedAt);
 
-        boolean yaConfirmado = participationService.obtenerEstadoDetalladoParticipacion(username).isConfirmado();
+        // =========================
+        // Confirmación actual
+        // =========================
+        boolean yaConfirmado =
+                participationService
+                        .obtenerEstadoDetalladoParticipacion(username)
+                        .isConfirmado();
+
         model.addAttribute("yaConfirmado", yaConfirmado);
 
-        model.addAttribute("deudasPendientes", participationService.findDeudasPendientes(username));
+        // =========================
+        // Deudas pendientes
+        // =========================
+        model.addAttribute(
+                "deudasPendientes",
+                participationService.findDeudasPendientes(username)
+        );
 
-        LeagueMatchesInfoDTO info = matchService.getMatchesInfoForCurrentLeague();
+        // =========================
+        // Partidos del mes
+        // =========================
+        LeagueMatchesInfoDTO info =
+                matchService.getMatchesInfoForCurrentLeague();
+
         List<MatchResumenDTO> partidos = info.getMatches();
+
         model.addAttribute("partidosDelMes", partidos);
-        model.addAttribute("matchActual", partidos.stream().filter(p -> p.getEstado() == EstadoEncuentro.ACTUAL).findFirst().orElse(null));
-        model.addAttribute("otrosPartidos", partidos.stream().filter(p -> p.getEstado() != EstadoEncuentro.ACTUAL).toList());
-        model.addAttribute("participacion", new ParticipationConfirmationDTO());
+
+        model.addAttribute(
+                "matchActual",
+                partidos.stream()
+                        .filter(p -> p.getEstado() == EstadoEncuentro.ACTUAL)
+                        .findFirst()
+                        .orElse(null)
+        );
+
+        model.addAttribute(
+                "otrosPartidos",
+                partidos.stream()
+                        .filter(p -> p.getEstado() != EstadoEncuentro.ACTUAL)
+                        .toList()
+        );
+
+        // =========================
+        // Posiciones disponibles
+        // =========================
+        try {
+
+            List<PositionDisponibilidadDTO> posicionesDisponibles =
+                    participationService
+                            .obtenerPosicionesDisponiblesDelEncuentroActual();
+
+            model.addAttribute(
+                    "posicionesDisponibles",
+                    posicionesDisponibles
+            );
+
+        } catch (Exception e) {
+
+            model.addAttribute(
+                    "posicionesDisponibles",
+                    Collections.emptyList()
+            );
+        }
+
+        // =========================
+        // DTO confirmación
+        // =========================
+        model.addAttribute(
+                "participacion",
+                new ParticipationConfirmationDTO()
+        );
     }
-
-
-
 
     @PostMapping("/actualizarFoto")
         public String actualizarFotoWeb(

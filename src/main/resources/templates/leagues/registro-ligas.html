@@ -67,7 +67,7 @@
                                                id="adminPasswordField"
                                                data-bs-toggle="tooltip"
                                                data-bs-placement="top"
-                                               title="Crea una contraseña segura (mínimo 6 caracteres).">
+                                               title="Crea una contraseña segura (mínimo 4 caracteres).">
                                         <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#adminPasswordField">
                                             <i class="bi bi-eye-slash"></i>
                                         </button>
@@ -102,10 +102,14 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Logo de la liga (opcional)</label>
-                                <input type="file" class="form-control" th:field="*{logoLiga}" accept="image/*"
+
+                                <input type="file"
+                                       class="form-control"
+                                       th:field="*{logoLiga}"
+                                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                                        data-bs-toggle="tooltip"
                                        data-bs-placement="top"
-                                       title="Puedes subir un logo para personalizar tu liga. Tamaño máximo 5MB.">
+                                       title="Puedes subir un logo para personalizar tu liga. JPG, PNG o WEBP. Máximo 5MB.">
                                 <div class="form-text">Tamaño máximo: 5MB. Formatos: JPG, PNG, WEBP</div>
                             </div>
 
@@ -726,6 +730,7 @@
     <script th:src="@{/js/toasts.js}"></script>
     <script th:src="@{/js/register-form.js}"></script>
     <script th:src="@{/js/toggle-password.js}"></script>
+    <script th:src="@{/js/image-upload-validator.js}"></script>
 </section>
 </body>
 </html>

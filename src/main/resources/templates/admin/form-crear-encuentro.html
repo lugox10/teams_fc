@@ -100,6 +100,7 @@
                                    accept="image/jpeg,image/png,image/webp"
                                    data-bs-toggle="tooltip" data-bs-placement="top"
                                    title="JPG, PNG o WEBP, máximo 5MB">
+
                             <div class="form-text">Si subís una foto, reemplazará la imagen por defecto en el panel.</div>
                             <div class="invalid-feedback" th:errors="*{fotoCancha}"></div>
                         </div>
@@ -282,5 +283,6 @@
         }
     });
 </script>
+<script th:src="@{/js/image-upload-validator.js}"></script>
 </body>
 </html>

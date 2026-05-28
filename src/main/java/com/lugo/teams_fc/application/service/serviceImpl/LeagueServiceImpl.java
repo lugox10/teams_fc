@@ -97,7 +97,7 @@ public class LeagueServiceImpl implements LeagueService {
                     "logo",
                     "logo_league_" + league.getId()
             );
-            league.setLogoPath(logoPath);
+            league.setLogoPath("/uploads/" + logoPath);
             league = leagueRepository.save(league);
         }
 

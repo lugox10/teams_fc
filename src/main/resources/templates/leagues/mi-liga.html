@@ -70,7 +70,15 @@
                                data-bs-toggle="tooltip"
                                data-bs-placement="top"
                                title="Accede al panel de administración para gestionar la liga, sus partidos y miembros">
-                                <i class="bi bi-shield-lock-fill"></i> Panel de Administración
+                                <i class="bi bi-shield-lock-fill"></i> Panel de Administración de Liga
+                            </a>
+                        </div>
+                        <div class="mt-3" th:if="${esAdmin}">
+                            <a th:href="@{/web/adminHome/admin/panel}" class="btn btn-warning"
+                               data-bs-toggle="tooltip"
+                               data-bs-placement="top"
+                               title="Accede al panel de administración para gestionar la liga, sus partidos y miembros">
+                                <i class="bi bi-shield-lock-fill"></i> Panel de Administración Encuentros
                             </a>
                         </div>
                     </div>

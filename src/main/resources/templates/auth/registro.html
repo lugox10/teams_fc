@@ -49,7 +49,10 @@
                                 </div>
                                 <div class="col">
                                     <label>Email *</label>
-                                    <input type="email" th:field="*{email}" class="form-control" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''">
+                                    <input type="email" th:field="*{email}"
+                                           class="form-control"
+                                           autocomplete="email"
+                                           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''">
                                     <div class="invalid-feedback" th:errors="*{email}"></div>
                                     <div th:if="${fieldErrorEmail != null}" class="text-danger small mt-1">
                                         <i class="bi bi-envelope-exclamation"></i> <span th:text="${fieldErrorEmail}"></span>
@@ -58,16 +61,22 @@
                             </div>
 
                             <!-- CONTRASEÑA con toggle -->
-                            <div class="mb-3">
-                                <label>Contraseña *</label>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Contraseña *</label>
                                 <div class="input-group">
-                                    <input type="password" th:field="*{password}" id="passwordField"
-                                           class="form-control" th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''">
-                                    <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#passwordField">
+                                    <input type="password" class="form-control" th:field="*{password}"
+                                           id="adminPasswordField"
+                                           minlength="6"
+                                           required
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="Crea una contraseña segura (mínimo 6 caracteres).">
+                                    <button class="btn btn-outline-secondary toggle-password" type="button" data-target="#adminPasswordField">
                                         <i class="bi bi-eye-slash"></i>
                                     </button>
                                 </div>
-                                <div class="invalid-feedback" th:errors="*{password}"></div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                                <div class="form-text text-muted">Mínimo 6 caracteres.</div>
                             </div>
 
                             <!-- POSICIÓN -->
@@ -90,7 +99,13 @@
                             <!-- FOTO -->
                             <div class="mb-3">
                                 <label>Foto de perfil (opcional)</label>
-                                <input type="file" name="foto" class="form-control" accept="image/*">
+                                <input type="file"
+                                       name="foto"
+                                       id="fotoInput"
+                                       class="form-control image-upload-input"
+                                       accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif">
+
+                                <div id="fotoAlerta" class="mt-2" style="display:none;"></div>
                             </div>
 
                             <!-- TÉRMINOS -->
