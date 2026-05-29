@@ -13,6 +13,8 @@ import com.lugo.teams_fc.domain.repositories.MatchRepository;
 import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.repositories.PlayerStatsRepository;
 import com.lugo.teams_fc.domain.repositories.TeamRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
 @Service
 public class MatchServiceImpl implements MatchService {
 
+    private static final Logger log = LoggerFactory.getLogger(MatchServiceImpl.class);
     private final MatchRepository matchRepo;
     private final ParticipationPlayerRepository participationRepo;
     private final TeamRepository teamRepo;
@@ -561,11 +564,18 @@ public class MatchServiceImpl implements MatchService {
     protected void actualizarParticipacionesYStats(Long encuentroId, List<RegistroEstadisticasPorUsernameDTO> estadisticas) {
         if (estadisticas == null) return;
 
-        estadisticas.forEach(stat -> {
-            ParticipationPlayer p = participationRepo
-                    .findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Participación no encontrada: " + stat.getUserName()));
+        for (RegistroEstadisticasPorUsernameDTO stat : estadisticas) {
+            Optional<ParticipationPlayer> optionalParticipation = participationRepo
+                    .findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName());
+
+            if (optionalParticipation.isEmpty()) {
+                // Jugador invitado o sin participación: no se actualizan estadísticas
+                log.warn("Participación no encontrada para el jugador '{}' en el encuentro {}. Se omite.",
+                        stat.getUserName(), encuentroId);
+                continue;   // Salta este jugador y sigue con el siguiente
+            }
+
+            ParticipationPlayer p = optionalParticipation.get();
 
             int prevGoles = p.getGolesMarcados() == null ? 0 : p.getGolesMarcados();
             int prevAsis = p.getAsistencias() == null ? 0 : p.getAsistencias();
@@ -584,7 +594,7 @@ public class MatchServiceImpl implements MatchService {
                 gs.setTotalAsistencias(gs.getTotalAsistencias() + deltaAsis);
                 statsRepo.save(gs);
             });
-        });
+        }
     }
 
     private void actualizarStatsResultadoJugadores(Match match) {

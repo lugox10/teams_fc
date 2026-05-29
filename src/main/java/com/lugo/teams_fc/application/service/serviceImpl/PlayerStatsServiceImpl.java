@@ -39,7 +39,7 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
     // ======================== MÉTODO PRINCIPAL ========================
 
     @Override
-   @Transactional
+    @Transactional
     public PlayerStatsDTO obtenerStatsPorUsername(String username) {
         // 1. Buscar jugador
         Player jugador = playerRepo.findByUserNameIgnoreCase(username)
@@ -152,6 +152,10 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
             List<ParticipationPlayer> historial = participationRepo
                     .findByJugadorIdAndLeagueIdAndCanceladaFalse(jugador.getId(), leagueId)
                     .stream()
+                    .collect(Collectors.toList());   // ya no filtro por posición
+
+            // Para el top de posiciones, filtramos aparte
+            List<ParticipationPlayer> historialConPosicion = historial.stream()
                     .filter(p -> p.getPosicionDeJuego() != null)
                     .collect(Collectors.toList());
 
@@ -167,8 +171,8 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
 
             calcularImpactoEquipo(dto);
 
-            // Top posiciones
-            Map<PlayingPosition, Long> posCounts = historial.stream()
+            // --- Top posiciones (CORREGIDO: usando historialConPosicion) ---
+            Map<PlayingPosition, Long> posCounts = historialConPosicion.stream()
                     .collect(Collectors.groupingBy(ParticipationPlayer::getPosicionDeJuego, Collectors.counting()));
 
             var sortedPos = posCounts.entrySet().stream()
@@ -185,10 +189,11 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
             dto.setTopPositions(topPositions);
             dto.setTopPositionsCounts(topPositionsCounts);
 
-            long totalPosiciones = historial.size();
-            if (!sortedPos.isEmpty() && totalPosiciones > 0) {
+            // --- Porcentaje de posición principal (CORREGIDO: usando totalConPosicion) ---
+            long totalConPosicion = historialConPosicion.size();
+            if (!sortedPos.isEmpty() && totalConPosicion > 0) {
                 long principalCount = sortedPos.get(0).getValue();
-                dto.setPorcentajePosicionPrincipal((int) ((principalCount * 100) / totalPosiciones));
+                dto.setPorcentajePosicionPrincipal((int) ((principalCount * 100) / totalConPosicion));
                 dto.setPosicionPrincipal(sortedPos.get(0).getKey().name());
             } else {
                 dto.setPorcentajePosicionPrincipal(0);
@@ -257,7 +262,6 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
         }
         return dto;
     }
-
     // ======================== LISTADOS Y RANKINGS ========================
 
     @Override
