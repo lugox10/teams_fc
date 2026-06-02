@@ -1,55 +1,97 @@
+"""
+SKILL 1 — Revisión funcional
+"""
+import sys
 import os
-import openai
-from openai import OpenAI
 
-# Leer las variables de entorno que pusimos en el workflow
-api_key = os.environ["OPENAI_API_KEY"]
-pr_title = os.environ.get("PR_TITLE", "")
-pr_body = os.environ.get("PR_BODY", "")
+sys.path.insert(0, os.path.dirname(__file__))
+from sdet_base import read_diff, read_project_context, get_pr_context, call_openai, write_output
 
-# Leer el diff que generamos
-with open("pr_diff.diff", "r") as f:
-    diff = f.read()
+OUTPUT_FILE = "review_output.txt"
 
-# Construir el prompt para la IA
-prompt = f"""
-Eres un SDET senior especializado en validación funcional de cambios de código.
+def main():
+    pr      = get_pr_context()
+    diff    = read_diff()
+    context = read_project_context()
 
-Pull Request: {pr_title}
-Descripción: {pr_body}
+    prompt = f"""
+Actúa como un SDET senior especializado en validación funcional de cambios de código.
 
-Diff del código:
+Tu trabajo es revisar el diff y detectar si el cambio cumple la intención funcional
+sin romper flujos existentes. Esta revisión es orientadora, no bloqueante.
+
+**Pull Request #{pr['pr_number']}:** {pr['title']}
+**Descripción:** {pr['body']}
+**Rama base:** {pr['base_ref']}
+{context}
+
+**Diff del código:**
 {diff}
 
-Debes evaluar: reglas de negocio, casos borde, regresiones, contratos, integridad de datos, dependencias externas.
+Evalúa: reglas de negocio, casos borde (null, vacío, duplicados, fuera de rango),
+regresiones en flujos existentes, contratos (endpoints, DTOs), integridad de datos,
+dependencias externas (timeouts, reintentos), efectos asincrónicos, migraciones,
+observabilidad, feature flags, cobertura de pruebas faltante.
 
-Responde EXACTAMENTE en este formato:
+Responde EXACTAMENTE en este formato Markdown:
 
-## Hallazgos Críticos (severidad alta)
-- Problema: ... - Impacto: ... - Recomendación: ...
+---
+### 🧠 SDET Functional Review — PR #{pr['pr_number']}
 
-## Hallazgos de Mejora (severidad media/baja)
-- Problema: ... - Recomendación: ...
+### 📋 Resumen del cambio
+[1-2 líneas. Indica ambigüedad si la hay.]
 
-## Veredicto Final
-Estado: APROBADO | APROBADO CON OBSERVACIONES | REQUIERE CORRECCIÓN
-Riesgo de negocio: ...
-Pruebas sugeridas: ...
+### ⚠️ Supuestos asumidos
+[Lista con [INCIERTO] por cada dato faltante. Si todo fue provisto: "Ninguno."]
+
+### ✅ Cumplimiento funcional
+**SÍ / PARCIAL / NO** — [Justificación en 2-3 líneas.]
+
+### 🔴 Hallazgos críticos
+- **[CRÍTICO]** Descripción.
+  - *Área*: [capa o módulo]
+  - *Prueba sugerida*: [escenario concreto]
+
+[Si no hay: "Ninguno detectado."]
+
+### 🟡 Hallazgos importantes
+- **[IMPORTANTE]** Descripción.
+  - *Área*: ...
+  - *Prueba sugerida*: ...
+
+[Si no hay: "Ninguno detectado."]
+
+### 🔵 Mejoras y observaciones
+- **[MEJORA]** Descripción.
+
+### 🛠️ Observaciones de calidad estática
+- **[SONAR]** ...
+- **[HUSKY]** ...
+
+[Si no hay: "Sin observaciones de calidad estática."]
+
+### 🧪 Cobertura de pruebas faltante
+| Tipo | Escenario | Prioridad |
+|------|-----------|-----------|
+| Unitaria | ... | Alta |
+| Integración | ... | Alta |
+| Contrato | ... | Media |
+| E2E | ... | Media |
+
+[Si la cobertura es adecuada: "Cobertura suficiente para el cambio analizado."]
+
+### 🏁 Veredicto final
+| | |
+|---|---|
+| **Estado** | APROBADO / APROBADO CON OBSERVACIONES / REQUIERE REVISIÓN |
+| **Razón** | [1 línea] |
+| **Acción sugerida** | [Qué debería hacer el desarrollador] |
+
+> 💡 Este veredicto es una recomendación. El merge lo decide el equipo.
+---
 """
+    result = call_openai(prompt)
+    write_output(result, OUTPUT_FILE)
 
-# Llamar a OpenAI
-client = OpenAI(api_key=api_key)
-response = client.chat.completions.create(
-    model="gpt-3.5-turbo",  # o "gpt-4" si tienes acceso
-    messages=[{"role": "user", "content": prompt}],
-    temperature=0.2
-)
-
-review_text = response.choices[0].message.content
-
-# Guardar la revisión en un archivo para luego comentarlo en el PR
-with open("review_output.txt", "w") as f:
-    f.write(review_text)
-
-# Mostrar también en la consola (para verlo en los logs de GitHub)
-print(review_text)
+if __name__ == "__main__":
+    main()

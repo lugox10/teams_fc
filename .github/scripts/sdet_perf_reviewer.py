@@ -1,51 +1,62 @@
+"""
+SKILL 3 — Revisión de rendimiento y escalabilidad
+"""
+import sys
 import os
-from openai import OpenAI
 
-# Configuración
-api_key = os.environ["OPENAI_API_KEY"]
-pr_title = os.environ.get("PR_TITLE", "")
-pr_body = os.environ.get("PR_BODY", "")
+sys.path.insert(0, os.path.dirname(__file__))
+from sdet_base import read_diff, read_project_context, get_pr_context, call_openai, write_output
 
-# Leer el diff generado en el workflow
-with open("pr_diff.diff", "r") as f:
-    diff = f.read()
+OUTPUT_FILE = "review_output_perf.txt"
 
-# Contexto opcional del proyecto
-context = ""
-try:
-    with open("TEAMS_FC_CONTEXT.md", "r") as f:
-        context = f"\n\n## Contexto del proyecto (Teams FC)\n{f.read()}\n"
-except FileNotFoundError:
-    pass
+def main():
+    pr      = get_pr_context()
+    diff    = read_diff()
+    context = read_project_context()
 
-# Prompt completo de la skill de rendimiento (versión refinada que tú definiste)
-prompt = f"""
-Actúa como un SDET senior especializado en performance, escalabilidad, eficiencia y consumo de recursos.
+    prompt = f"""
+Actúa como un SDET senior especializado en performance, escalabilidad, eficiencia
+y consumo de recursos.
 
-**Pull Request:** {pr_title}
-**Descripción:** {pr_body}
+Tu trabajo es detectar si el cambio puede introducir degradaciones de rendimiento,
+problemas de escalabilidad, consumo excesivo de recursos o cuellos de botella.
+Esta revisión es orientadora, no bloqueante.
+
+**Pull Request #{pr['pr_number']}:** {pr['title']}
+**Descripción:** {pr['body']}
+**Rama base:** {pr['base_ref']}
 {context}
+
 **Diff del código:**
 {diff}
 
-Debes evaluar: base de datos (N+1, joins, índices, paginación), backend (complejidad O(n²), bucles, memoria), frontend (renderizados, llamadas repetidas), integraciones (timeouts, caché), escalabilidad (10x, 100x, 1000x), observabilidad de rendimiento.
+Evalúa: base de datos (N+1, consultas en loops, falta de índices, findAll sin paginación,
+eager loading excesivo), backend (O(n²), bucles anidados, memoria sin límite, serialización
+repetitiva), frontend (renderizados innecesarios, llamadas repetidas, lazy loading),
+integraciones (timeout, retries, caché), escalabilidad (10x, 100x, 1000x de volumen),
+observabilidad de rendimiento.
 
-Responde EXACTAMENTE en este formato (con las secciones y emojis indicados):
+Responde EXACTAMENTE en este formato Markdown:
+
+---
+### ⚡ SDET Performance Review — PR #{pr['pr_number']}
 
 ### 📋 Resumen del cambio
-[1-2 líneas]
+[1-2 líneas.]
 
 ### ⚠️ Supuestos asumidos
-[Lista lo que falta, marcando [INCIERTO] si no se proveyó volumen, stack o métricas]
+[Lista con [INCIERTO] si falta volumen, stack o métricas. Si todo fue provisto: "Ninguno."]
 
 ### ✅ Cumplimiento de rendimiento
-SÍ / PARCIAL / NO — [justificación breve]
+**SÍ / PARCIAL / NO** — [Justificación breve.]
 
 ### 🔴 Hallazgos críticos
 - **[CRÍTICO]** Descripción.
   - *Área*: BD / Backend / Frontend / Integración / Escalabilidad
-  - *Impacto esperado*: ...
-  - *Prueba sugerida*: ...
+  - *Impacto esperado*: qué ocurrirá bajo carga.
+  - *Prueba sugerida*: [escenario concreto]
+
+[Si no hay: "Ninguno detectado."]
 
 ### 🟡 Hallazgos importantes
 - **[IMPORTANTE]** Descripción.
@@ -53,20 +64,24 @@ SÍ / PARCIAL / NO — [justificación breve]
   - *Impacto esperado*: ...
   - *Prueba sugerida*: ...
 
+[Si no hay: "Ninguno detectado."]
+
 ### 🔵 Mejoras y observaciones
 - **[MEJORA]** Descripción.
-  - *Aprendizaje*: explicación breve para junior/middle
+  - *Aprendizaje*: explicación breve para junior/middle.
 
 ### 📈 Riesgos de escalabilidad
 | Escenario   | Evaluación |
 |-------------|------------|
-| 10x carga   | [resultado o INCIERTO] |
-| 100x carga  | [resultado o INCIERTO] |
-| 1000x carga | [resultado o INCIERTO] |
+| 10x carga   | [resultado esperado o INCIERTO] |
+| 100x carga  | [resultado esperado o INCIERTO] |
+| 1000x carga | [resultado esperado o INCIERTO] |
 
 ### 🛠️ Observaciones de calidad estática
 - **[SONAR]** ...
 - **[HUSKY]** ...
+
+[Si no hay: "Sin observaciones de calidad estática."]
 
 ### 🧪 Cobertura de pruebas de rendimiento faltante
 | Tipo        | Escenario | Prioridad |
@@ -75,30 +90,22 @@ SÍ / PARCIAL / NO — [justificación breve]
 | Stress      | ... | Alta |
 | Spike       | ... | Alta |
 | Soak        | ... | Media |
+| Integración | ... | Media |
+
+[Si la cobertura es adecuada: "Cobertura suficiente para el cambio analizado."]
 
 ### 🏁 Veredicto final
 | | |
 |---|---|
 | **Estado** | APROBADO / APROBADO CON OBSERVACIONES / REQUIERE REVISIÓN |
-| **Razón** | ... |
-| **Acción sugerida** | ... |
+| **Razón** | [1 línea] |
+| **Acción sugerida** | [Qué debería hacer el desarrollador] |
 
 > 💡 Este veredicto es una recomendación. El merge lo decide el equipo.
+---
 """
+    result = call_openai(prompt)
+    write_output(result, OUTPUT_FILE)
 
-# Llamada a OpenAI
-client = OpenAI(api_key=api_key)
-response = client.chat.completions.create(
-    model="gpt-3.5-turbo",  # o "gpt-4" si tienes acceso
-    messages=[{"role": "user", "content": prompt}],
-    temperature=0.2
-)
-
-review_text = response.choices[0].message.content
-
-# Guardar en archivo para que el workflow lo publique como comentario
-with open("review_output_perf.txt", "w") as f:
-    f.write(review_text)
-
-# Mostrar en logs (debug)
-print(review_text)
+if __name__ == "__main__":
+    main()

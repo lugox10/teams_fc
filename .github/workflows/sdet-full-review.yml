@@ -14,8 +14,13 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.11"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true   # fix Node.js 20 deprecation warning
 
 jobs:
+
+  # ─────────────────────────────────────────
+  # SKILL 1 — Revisión Funcional
+  # ─────────────────────────────────────────
   functional:
     name: 🧠 SDET Functional Reviewer
     runs-on: ubuntu-latest
@@ -41,24 +46,28 @@ jobs:
         run: |
           git fetch origin ${{ github.event.pull_request.base.ref }}
           git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          echo "Diff generado: $(wc -l < pr_diff.diff) líneas"
 
       - name: Run Functional Review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE:  ${{ github.event.pull_request.title }}
+          PR_BODY:   ${{ github.event.pull_request.body }}
+          BASE_REF:  ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          python .github/scripts/sdet_reviewer.py
+        run: python .github/scripts/sdet_reviewer.py
 
       - name: Publish Functional Review
+        if: always()
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-path: review_output.txt
           token: ${{ secrets.GITHUB_TOKEN }}
 
+  # ─────────────────────────────────────────
+  # SKILL 2 — Revisión Seguridad
+  # ─────────────────────────────────────────
   security:
     name: 🔐 SDET Security Reviewer
     runs-on: ubuntu-latest
@@ -88,20 +97,23 @@ jobs:
       - name: Run Security Review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE:  ${{ github.event.pull_request.title }}
+          PR_BODY:   ${{ github.event.pull_request.body }}
+          BASE_REF:  ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          python .github/scripts/sdet_security_reviewer.py
+        run: python .github/scripts/sdet_security_reviewer.py
 
       - name: Publish Security Review
+        if: always()
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-path: review_output_security.txt
           token: ${{ secrets.GITHUB_TOKEN }}
 
+  # ─────────────────────────────────────────
+  # SKILL 3 — Revisión Performance
+  # ─────────────────────────────────────────
   performance:
     name: ⚡ SDET Performance Reviewer
     runs-on: ubuntu-latest
@@ -131,20 +143,23 @@ jobs:
       - name: Run Performance Review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE:  ${{ github.event.pull_request.title }}
+          PR_BODY:   ${{ github.event.pull_request.body }}
+          BASE_REF:  ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          python .github/scripts/sdet_perf_reviewer.py
+        run: python .github/scripts/sdet_perf_reviewer.py
 
       - name: Publish Performance Review
+        if: always()
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-path: review_output_perf.txt
           token: ${{ secrets.GITHUB_TOKEN }}
 
+  # ─────────────────────────────────────────
+  # SKILL 4 — Revisión Coverage
+  # ─────────────────────────────────────────
   coverage:
     name: 🧪 SDET Testing & Coverage Reviewer
     runs-on: ubuntu-latest
@@ -174,14 +189,14 @@ jobs:
       - name: Run Coverage Review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE:  ${{ github.event.pull_request.title }}
+          PR_BODY:   ${{ github.event.pull_request.body }}
+          BASE_REF:  ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          python .github/scripts/sdet_coverage_reviewer.py
+        run: python .github/scripts/sdet_coverage_reviewer.py
 
       - name: Publish Coverage Review
+        if: always()
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
