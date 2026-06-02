@@ -23,7 +23,7 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    @Order(2)
+    @Order(2)//esta opcion es para asegurar que esta configuración se evalúe después de otras configuraciones de seguridad, como la de API. Si no tienes otras configuraciones, puedes omitir el @Order.
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .securityMatcher("/web/**", "/login", "/registro", "/logout", "/", "/player-market/**", "/convocatoria/**")
