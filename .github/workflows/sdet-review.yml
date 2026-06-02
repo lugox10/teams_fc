@@ -1,0 +1,40 @@
+name: SDET Functional Review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Para obtener todo el historial y poder hacer el diff
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install OpenAI
+        run: pip install openai
+
+      - name: Run functional review
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          # Obtener el diff entre la rama base y la rama del PR
+          git fetch origin $BASE_REF
+          git diff origin/$BASE_REF...$HEAD_REF > pr_diff.diff
+
+          # Aquí llamaremos al script (próximo paso)
+          python .github/scripts/sdet_reviewer.py
