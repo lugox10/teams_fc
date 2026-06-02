@@ -122,21 +122,20 @@ public class MatchServiceImpl implements MatchService {
     @Transactional(readOnly = true)
     public Optional<SeeCurrentMeetingDTO> verEncuentroActualPorLiga(Long ligaId) {
         if (ligaId == null) {
-            System.out.println("❌ verEncuentroActualPorLiga: ligaId es null");
+            log.debug("Buscando encuentro ACTUAL para ligaId = {}", ligaId);
             return Optional.empty();
         }
 
-        System.out.println("🔍 verEncuentroActualPorLiga: Buscando encuentro ACTUAL para ligaId = " + ligaId);
+
 
         Optional<Match> matchOpt = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, ligaId);
 
         if (matchOpt.isEmpty()) {
-            System.out.println("❌ verEncuentroActualPorLiga: No se encontró encuentro ACTUAL para ligaId = " + ligaId);
             return Optional.empty();
         }
 
         Match match = matchOpt.get();
-        System.out.println("✅ verEncuentroActualPorLiga: Encuentro encontrado ID = " + match.getId());
+
 
         try {
             List<ParticipationPlayer> confirmados = participationRepo
@@ -991,6 +990,7 @@ public class MatchServiceImpl implements MatchService {
      * Obtiene los jugadores que tienen asistencia confirmada en un encuentro.
      */
     private List<Player> obtenerJugadoresConfirmados(Long encuentroId) {
+        if (encuentroId == null) return Collections.emptyList();
         return participationRepo.findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(encuentroId)
                 .stream()
                 .map(ParticipationPlayer::getJugador)
