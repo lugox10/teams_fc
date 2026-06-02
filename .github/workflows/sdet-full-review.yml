@@ -39,9 +39,8 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
-          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
-          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
+          git fetch origin ${{ github.event.pull_request.base.ref }}
+          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
 
       - name: Run Functional Review
         env:
@@ -83,9 +82,8 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
-          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
-          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
+          git fetch origin ${{ github.event.pull_request.base.ref }}
+          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
 
       - name: Run Security Review
         env:
@@ -127,9 +125,8 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
-          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
-          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
+          git fetch origin ${{ github.event.pull_request.base.ref }}
+          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
 
       - name: Run Performance Review
         env:
@@ -171,9 +168,8 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
-          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
-          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
+          git fetch origin ${{ github.event.pull_request.base.ref }}
+          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
 
       - name: Run Coverage Review
         env:
