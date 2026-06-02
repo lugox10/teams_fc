@@ -2,23 +2,24 @@ name: SDET Full Review (4 Skills)
 
 on:
   pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: sdet-full-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 env:
   PYTHON_VERSION: "3.11"
 
 jobs:
-
   functional:
     name: 🧠 SDET Functional Reviewer
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -38,8 +39,9 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.base_ref }}
-          git diff origin/${{ github.base_ref }}...${{ github.head_ref }} > pr_diff.diff
+          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
+          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
+          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
 
       - name: Run Functional Review
         env:
@@ -47,7 +49,7 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           python .github/scripts/sdet_reviewer.py
 
@@ -56,10 +58,12 @@ jobs:
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-path: review_output.txt
+          token: ${{ secrets.GITHUB_TOKEN }}
 
   security:
     name: 🔐 SDET Security Reviewer
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -79,8 +83,9 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.base_ref }}
-          git diff origin/${{ github.base_ref }}...${{ github.head_ref }} > pr_diff.diff
+          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
+          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
+          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
 
       - name: Run Security Review
         env:
@@ -88,7 +93,7 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           python .github/scripts/sdet_security_reviewer.py
 
@@ -97,10 +102,12 @@ jobs:
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-path: review_output_security.txt
+          token: ${{ secrets.GITHUB_TOKEN }}
 
   performance:
     name: ⚡ SDET Performance Reviewer
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -120,8 +127,9 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.base_ref }}
-          git diff origin/${{ github.base_ref }}...${{ github.head_ref }} > pr_diff.diff
+          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
+          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
+          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
 
       - name: Run Performance Review
         env:
@@ -129,7 +137,7 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           python .github/scripts/sdet_perf_reviewer.py
 
@@ -138,10 +146,12 @@ jobs:
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-path: review_output_perf.txt
+          token: ${{ secrets.GITHUB_TOKEN }}
 
   coverage:
     name: 🧪 SDET Testing & Coverage Reviewer
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -161,8 +171,9 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.base_ref }}
-          git diff origin/${{ github.base_ref }}...${{ github.head_ref }} > pr_diff.diff
+          git fetch --no-tags --prune --depth=1 origin "${{ github.base_ref }}"
+          git fetch --no-tags --prune --depth=1 origin "pull/${{ github.event.pull_request.number }}/head:pr-head"
+          git diff "origin/${{ github.base_ref }}...pr-head" > pr_diff.diff
 
       - name: Run Coverage Review
         env:
@@ -170,7 +181,7 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           python .github/scripts/sdet_coverage_reviewer.py
 
@@ -179,3 +190,4 @@ jobs:
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-path: review_output_coverage.txt
+          token: ${{ secrets.GITHUB_TOKEN }}
