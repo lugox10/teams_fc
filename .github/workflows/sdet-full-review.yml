@@ -51,9 +51,10 @@ jobs:
       - name: Run Functional Review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PR_TITLE:  ${{ github.event.pull_request.title }}
-          PR_BODY:   ${{ github.event.pull_request.body }}
-          BASE_REF:  ${{ github.base_ref }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_reviewer.py
 
@@ -97,6 +98,7 @@ jobs:
       - name: Run Security Review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           PR_TITLE:  ${{ github.event.pull_request.title }}
           PR_BODY:   ${{ github.event.pull_request.body }}
           BASE_REF:  ${{ github.base_ref }}
@@ -143,6 +145,7 @@ jobs:
       - name: Run Performance Review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           PR_TITLE:  ${{ github.event.pull_request.title }}
           PR_BODY:   ${{ github.event.pull_request.body }}
           BASE_REF:  ${{ github.base_ref }}
@@ -188,6 +191,7 @@ jobs:
 
       - name: Run Coverage Review
         env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PR_TITLE:  ${{ github.event.pull_request.title }}
           PR_BODY:   ${{ github.event.pull_request.body }}
