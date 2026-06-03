@@ -1,6 +1,8 @@
 name: SDET Full Review (4 Skills)
 
 on:
+  push:
+    branches: [ lugox1 ]
   pull_request:
     types: [opened, synchronize, reopened]
 
