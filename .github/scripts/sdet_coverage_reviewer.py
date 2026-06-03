@@ -5,10 +5,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-result = call_ai(
-    prompt,
-    "SDET Testing & Coverage Review"
-)
+from sdet_base import read_diff, read_project_context, get_pr_context, call_openai, write_output
 
 OUTPUT_FILE = "review_output_coverage.txt"
 
