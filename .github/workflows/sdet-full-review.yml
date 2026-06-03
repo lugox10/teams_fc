@@ -61,6 +61,10 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_reviewer.py
 
+      - name: Show review output               # ← NUEVO PASO
+        if: always()
+        run: cat review_output.txt
+
       - name: Publish Functional Review
         if: always() && github.event_name == 'pull_request'
         uses: peter-evans/create-or-update-comment@v4
@@ -110,6 +114,10 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_security_reviewer.py
 
+      - name: Show review output               # ← NUEVO PASO
+        if: always()
+        run: cat review_output.txt
+
       - name: Publish Security Review
         if: always() && github.event_name == 'pull_request'
         uses: peter-evans/create-or-update-comment@v4
@@ -158,6 +166,10 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_perf_reviewer.py
 
+      - name: Show review output               # ← NUEVO PASO
+        if: always()
+        run: cat review_output.txt
+
       - name: Publish Performance Review
         if: always() && github.event_name == 'pull_request'
         uses: peter-evans/create-or-update-comment@v4
@@ -205,6 +217,12 @@ jobs:
           BASE_REF:  ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_coverage_reviewer.py
+
+      - name: Show review output               # ← NUEVO PASO
+        if: always()
+        run: cat review_output.txt
+
+
 
       - name: Publish Coverage Review
         if: always() && github.event_name == 'pull_request'
