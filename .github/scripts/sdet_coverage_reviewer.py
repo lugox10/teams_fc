@@ -10,8 +10,8 @@ from sdet_base import read_diff, read_project_context, get_pr_context, call_open
 OUTPUT_FILE = "review_output_coverage.txt"
 
 def main():
-    pr      = get_pr_context()
-    diff    = read_diff()
+    pr = get_pr_context()
+    diff = read_diff()
     context = read_project_context()
 
     prompt = f"""

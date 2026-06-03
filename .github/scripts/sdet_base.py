@@ -1,23 +1,29 @@
 """
 Módulo base compartido por los 4 scripts SDET.
-Maneja: lectura del diff, contexto, llamada a OpenAI con fallback a DeepSeek, escritura de output.
+Estrategia de proveedores (en orden de prioridad):
+  1. Gemini 2.0 Flash   — gratuito, 1500 req/día  (GEMINI_API_KEY)
+  2. DeepSeek Chat      — casi gratuito            (DEEPSEEK_API_KEY)
+  3. OpenAI gpt-4o      — pago, máxima calidad     (OPENAI_API_KEY)
+  4. Fallback           — aviso en el PR, nunca rompe el job
 """
 import os
 import sys
 import requests
 
-MAX_DIFF_CHARS = 20000  # aumentado un poco
+MAX_DIFF_CHARS = 20000
 
-# ------------------------------------------------------------------
-# Configuración de API keys (desde variables de entorno)
-# ------------------------------------------------------------------
-OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+# ─────────────────────────────────────────
+# API Keys
+# ─────────────────────────────────────────
+GEMINI_API_KEY   = os.environ.get("GEMINI_API_KEY",   "")
 DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+OPENAI_API_KEY   = os.environ.get("OPENAI_API_KEY",   "")
 
 
-# ------------------------------------------------------------------
+# ─────────────────────────────────────────
 # Lectura de archivos
-# ------------------------------------------------------------------
+# ─────────────────────────────────────────
+
 def read_diff(path: str = "pr_diff.diff") -> str:
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -25,7 +31,7 @@ def read_diff(path: str = "pr_diff.diff") -> str:
         if not content:
             return "[DIFF VACÍO — no se detectaron cambios en archivos de código]"
         if len(content) > MAX_DIFF_CHARS:
-            content = content[:MAX_DIFF_CHARS] + "\n\n[... diff truncado — supera 12000 caracteres ...]"
+            content = content[:MAX_DIFF_CHARS] + "\n\n[... diff truncado ...]"
         return content
     except FileNotFoundError:
         return "[DIFF NO DISPONIBLE — archivo pr_diff.diff no encontrado]"
@@ -41,73 +47,53 @@ def read_project_context(path: str = "TEAMS_FC_CONTEXT.md") -> str:
 
 def get_pr_context() -> dict:
     return {
-        "title":    os.environ.get("PR_TITLE",  "(sin título)"),
-        "body":     os.environ.get("PR_BODY",   "(sin descripción)"),
-        "base_ref": os.environ.get("BASE_REF",  "(rama base desconocida)"),
-        "pr_number": os.environ.get("PR_NUMBER", "?"),
+        "title":     os.environ.get("PR_TITLE",   "(sin título)"),
+        "body":      os.environ.get("PR_BODY",    "(sin descripción)"),
+        "base_ref":  os.environ.get("BASE_REF",   "(rama base desconocida)"),
+        "pr_number": os.environ.get("PR_NUMBER",  "?"),
     }
 
 
-# ------------------------------------------------------------------
-# Llamadas a APIs con fallback
-# ------------------------------------------------------------------
-def _call_openai_via_chat(prompt_text: str, model: str = "gpt-4o") -> tuple[str | None, str | None]:
-    """Usa la API clásica chat.completions (fallback)."""
+# ─────────────────────────────────────────
+# Proveedores — nombres privados con _
+# para no colisionar con call_openai público
+# ─────────────────────────────────────────
+
+def _provider_gemini(prompt_text: str) -> tuple:
+    """Gemini 2.0 Flash — gratuito, 1500 req/día."""
+    if not GEMINI_API_KEY:
+        return None, "GEMINI_API_KEY no configurada"
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    )
+    payload = {
+        "contents": [{"parts": [{"text": prompt_text}]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 3000},
+    }
     try:
-        from openai import OpenAI
-        if not OPENAI_API_KEY:
-            return None, "OPENAI_API_KEY no configurada"
-        client = OpenAI(api_key=OPENAI_API_KEY)
-        response = client.chat.completions.create(
-            model=model,
-            messages=[{"role": "user", "content": prompt_text}],
-            temperature=0.2,
-            max_tokens=3000,
-        )
-        return response.choices[0].message.content.strip(), None
-    except Exception as e:
-        msg = str(e)
-        if "insufficient_quota" in msg or "429" in msg:
+        resp = requests.post(url, json=payload, timeout=60)
+        if resp.status_code == 200:
+            data = resp.json()
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            return text.strip(), None
+        elif resp.status_code in (429, 403):
             return None, "quota_exceeded"
-        return None, f"OpenAI error: {msg}"
-
-
-def _call_openai_via_responses(prompt_text: str, model: str = "gpt-4o") -> tuple[str | None, str | None]:
-    """Intenta usar la nueva API responses.create (si está disponible en la versión del SDK)."""
-    try:
-        from openai import OpenAI
-        if not OPENAI_API_KEY:
-            return None, "OPENAI_API_KEY no configurada"
-        client = OpenAI(api_key=OPENAI_API_KEY)
-        # Verificar si el método existe
-        if not hasattr(client, "responses") or not hasattr(client.responses, "create"):
-            return _call_openai_via_chat(prompt_text, model)
-        response = client.responses.create(
-            model=model,
-            input=prompt_text
-        )
-        return response.output_text, None
-    except AttributeError:
-        return _call_openai_via_chat(prompt_text, model)
+        else:
+            return None, f"Gemini error {resp.status_code}: {resp.text[:200]}"
+    except (KeyError, IndexError):
+        return None, "Gemini respuesta inesperada"
     except Exception as e:
-        msg = str(e)
-        if "insufficient_quota" in msg or "429" in msg:
-            return None, "quota_exceeded"
-        return None, f"OpenAI error: {msg}"
+        return None, f"Gemini exception: {e}"
 
 
-def call_openai_primary(prompt_text: str, model: str = "gpt-4o") -> tuple[str | None, str | None]:
-    """Intenta OpenAI con responses.create, fallback a chat completions."""
-    return _call_openai_via_responses(prompt_text, model)
-
-
-def call_deepseek(prompt_text: str) -> tuple[str | None, str | None]:
-    """Llama a DeepSeek API (fallback económico)."""
+def _provider_deepseek(prompt_text: str) -> tuple:
+    """DeepSeek Chat — muy barato (~$0.001 por review)."""
     if not DEEPSEEK_API_KEY:
-        return None, "DEEPSEEK_API_KEY no configurada (DeepSeek no disponible)"
+        return None, "DEEPSEEK_API_KEY no configurada"
     headers = {
         "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
     }
     payload = {
         "model": "deepseek-chat",
@@ -116,104 +102,148 @@ def call_deepseek(prompt_text: str) -> tuple[str | None, str | None]:
         "max_tokens": 3000,
     }
     try:
-        response = requests.post(
+        resp = requests.post(
             "https://api.deepseek.com/v1/chat/completions",
             headers=headers,
             json=payload,
-            timeout=30
+            timeout=60,
         )
-        if response.status_code == 200:
-            data = response.json()
-            return data["choices"][0]["message"]["content"].strip(), None
-        if response.status_code == 402 or "insufficient_quota" in response.text:
+        if resp.status_code == 200:
+            return resp.json()["choices"][0]["message"]["content"].strip(), None
+        elif resp.status_code in (402, 429):
             return None, "quota_exceeded"
-        return None, f"DeepSeek error: {response.status_code} - {response.text[:200]}"
+        else:
+            return None, f"DeepSeek error {resp.status_code}: {resp.text[:200]}"
     except Exception as e:
-        return None, f"DeepSeek exception: {str(e)}"
+        return None, f"DeepSeek exception: {e}"
 
 
-def _fallback_message(reason: str, skill_name: str = "SDET Review") -> str:
-    return f"""
-## ⚠️ {skill_name} — No disponible
+def _provider_openai(prompt_text: str) -> tuple:
+    """OpenAI gpt-4o — pago, último recurso."""
+    if not OPENAI_API_KEY:
+        return None, "OPENAI_API_KEY no configurada"
+    try:
+        from openai import OpenAI
+        client = OpenAI(api_key=OPENAI_API_KEY)
 
-**Motivo:** {reason}
+        # Intenta responses.create si está disponible, sino chat.completions
+        if hasattr(client, "responses") and hasattr(client.responses, "create"):
+            response = client.responses.create(
+                model="gpt-4o",
+                input=prompt_text
+            )
+            return response.output_text, None
+        else:
+            response = client.chat.completions.create(
+                model="gpt-4o",
+                messages=[{"role": "user", "content": prompt_text}],
+                temperature=0.2,
+                max_tokens=3000,
+            )
+            return response.choices[0].message.content.strip(), None
 
-**Impacto:** El análisis no se pudo generar. El merge no está bloqueado.
+    except Exception as e:
+        msg = str(e)
+        if "insufficient_quota" in msg or "429" in msg:
+            return None, "quota_exceeded"
+        return None, f"OpenAI error: {msg}"
+
+
+# ─────────────────────────────────────────
+# Orquestador — prueba proveedores en orden
+# ─────────────────────────────────────────
+
+# Orden: Gemini (gratis) → DeepSeek (barato) → OpenAI (pago)
+_PROVIDERS = [
+    ("Gemini 2.0 Flash", _provider_gemini),
+    ("DeepSeek Chat",    _provider_deepseek),
+    ("OpenAI gpt-4o",    _provider_openai),
+]
+
+
+def _detect_skill(prompt: str) -> str:
+    p = prompt.lower()
+    if "estrategia de pruebas" in p or "testing & coverage" in p or "cobertura" in p:
+        return "SDET Testing & Coverage Review"
+    elif "performance" in p or "escalabilidad" in p or "rendimiento" in p:
+        return "SDET Performance Review"
+    elif "seguridad" in p or "security" in p or "autenticaci" in p:
+        return "SDET Security Review"
+    else:
+        return "SDET Functional Review"
+
+
+def _fallback_message(skill_name: str) -> str:
+    configured = [
+        var for var in ["GEMINI_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"]
+        if os.environ.get(var)
+    ]
+    configured_str = (
+        ", ".join(f"`{v}`" for v in configured)
+        if configured else "ninguna key configurada"
+    )
+    return f"""## ⚠️ {skill_name} — Análisis no disponible
+
+**Motivo:** Ningún proveedor de IA pudo generar el análisis.
+**Keys configuradas:** {configured_str}
+
+**Posibles causas:**
+- Cuota agotada en todos los proveedores configurados
+- API key inválida o expirada
+- Error de red en el runner
 
 **Acción sugerida:**
-- Configurar `OPENAI_API_KEY` o `DEEPSEEK_API_KEY` como secretos en GitHub.
-- Recargar créditos en OpenAI/DeepSeek.
-- Luego re-ejecutar el workflow desde Actions → Re-run jobs.
-"""
+1. Verifica las keys en **Settings → Secrets → Actions**
+2. Recarga créditos si aplica
+3. Re-ejecuta desde **Actions → Re-run failed jobs**
+
+**Proveedores soportados (agrega al menos uno):**
+| Secret | Proveedor | Costo |
+|--------|-----------|-------|
+| `GEMINI_API_KEY` | Gemini 2.0 Flash | Gratis (1500 req/día) |
+| `DEEPSEEK_API_KEY` | DeepSeek Chat | ~$0.001/review |
+| `OPENAI_API_KEY` | OpenAI gpt-4o | Pago |
+
+> 💡 El merge no está bloqueado. Esta revisión es orientadora.""".strip()
 
 
-def call_openai_with_fallback(prompt_text: str, skill_name: str = "SDET Review") -> str:
-    """
-    Intenta OpenAI primero, si falla por cuota intenta DeepSeek.
-    Si ambos fallan, retorna un mensaje de fallback (no rompe el workflow).
-    """
-    result = None
-    error_msg = None
+# ─────────────────────────────────────────
+# API pública — única función que usan
+# los 4 scripts (nombre mantenido por
+# compatibilidad)
+# ─────────────────────────────────────────
 
-    # 1. OpenAI
-    if OPENAI_API_KEY:
-        result, error_msg = call_openai_primary(prompt_text)
-        if result:
-            print("✅ Análisis generado con OpenAI")
-            return result
-        if error_msg == "quota_exceeded":
-            print("⚠️ Cuota de OpenAI agotada. Intentando con DeepSeek...")
-        else:
-            print(f"❌ Error en OpenAI: {error_msg}")
-            # Si no es error de cuota, no intentamos DeepSeek (puede ser otro fallo)
-            if "quota" not in error_msg.lower():
-                # Pero aún así, podemos intentar DeepSeek como alternativa, opcional
-                pass
-
-    # 2. Fallback a DeepSeek
-    if DEEPSEEK_API_KEY:
-        result, error_msg = call_deepseek(prompt_text)
-        if result:
-            print("✅ Análisis generado con DeepSeek (fallback)")
-            return result
-        if error_msg == "quota_exceeded":
-            print("⚠️ Cuota de DeepSeek también agotada.")
-        else:
-            print(f"❌ Error en DeepSeek: {error_msg}")
-
-    # 3. Si llegamos aquí, no hay resultado
-    reason = "No se pudo obtener análisis: OpenAI y DeepSeek no disponibles (sin API key, cuota agotada o error)."
-    print(f"❌ {reason}")
-    return _fallback_message(reason, skill_name)
-
-
-# ------------------------------------------------------------------
-# Función principal que usan los scripts (mantiene compatibilidad)
-# ------------------------------------------------------------------
 def call_openai(prompt: str) -> str:
     """
-    Mantiene la interfaz esperada por los scripts.
-    Usa fallback automático y nunca rompe el workflow.
+    Nombre mantenido para compatibilidad con los 4 scripts existentes.
+    Internamente prueba Gemini → DeepSeek → OpenAI en orden.
+    Nunca lanza excepción — en el peor caso retorna un mensaje de aviso.
     """
-    # Detecta skill por el prompt (opcional, puedes pasar un nombre)
-    if "estrategia de pruebas" in prompt or "Testing & Coverage" in prompt:
-        skill = "SDET Testing & Coverage Review"
-    elif "performance" in prompt.lower() or "escalabilidad" in prompt:
-        skill = "SDET Performance Review"
-    elif "seguridad" in prompt or "security" in prompt.lower():
-        skill = "SDET Security Review"
-    else:
-        skill = "SDET Functional Review"
-    return call_openai_with_fallback(prompt, skill)
+    skill_name = _detect_skill(prompt)
 
+    for name, fn in _PROVIDERS:
+        result, error = fn(prompt)
+        if result:
+            print(f"✅ Análisis generado con {name}")
+            return result
+        elif error == "quota_exceeded":
+            print(f"⚠️ {name}: cuota agotada — probando siguiente proveedor...")
+        else:
+            print(f"❌ {name}: {error} — probando siguiente proveedor...")
+
+    print("❌ Ningún proveedor disponible. Publicando aviso en el PR.")
+    return _fallback_message(skill_name)
+
+
+# ─────────────────────────────────────────
+# Escritura de output
+# ─────────────────────────────────────────
 
 def write_output(content: str, path: str) -> None:
     try:
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
         print(f"✅ Output guardado en: {path}")
-        # No imprimimos todo el contenido para no saturar logs, pero está bien
-        # print(content)  # opcional
     except Exception as e:
-        print(f"ERROR al escribir output en {path}: {e}", file=sys.stderr)
-        # No hacemos sys.exit(1) porque el fallback ya generó un mensaje
+        print(f"ERROR al escribir {path}: {e}", file=sys.stderr)
+        sys.exit(1)
