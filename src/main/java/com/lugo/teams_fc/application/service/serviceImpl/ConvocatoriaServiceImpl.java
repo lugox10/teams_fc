@@ -116,6 +116,12 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
     // ------------------ Envío de email con botones directos ------------------
     private void enviarEmailConvocatoria(Player jugador, League liga, Match encuentro, String token, String mensajePersonalizado) {
         try {
+            // ✅ NUEVA VALIDACIÓN: asegurar que el jugador tiene datos de contacto
+            if (jugador.getPersonalData() == null || jugador.getPersonalData().getEmail() == null) {
+                log.error("No se puede enviar email: el jugador {} no tiene datos de contacto (email)", jugador.getId());
+                throw new RuntimeException("El jugador no tiene dirección de correo registrada.");
+            }
+
             Context context = new Context();
             context.setVariable("jugadorNombre", jugador.getName() + " " + (jugador.getLastName() != null ? jugador.getLastName() : ""));
             context.setVariable("ligaNombre", liga.getName());
@@ -140,7 +146,7 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
             String htmlContent = templateEngine.process("mail/convocatoria-email", context);
             String subject = "⚽ Has sido convocado para un partido - Teams FC";
 
-            // 👇 Envío usando el servicio unificado (ya configurado para Brevo)
+            // Envío usando el servicio unificado (ya configurado para Brevo)
             emailService.sendRawSmtpEmail(jugador.getPersonalData().getEmail(), subject, htmlContent);
             log.info("Email de convocatoria enviado a {}", jugador.getPersonalData().getEmail());
         } catch (Exception e) {
@@ -189,6 +195,12 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
     private void crearParticipacionInvitado(Convocatoria convocatoria, PlayingPosition posicion) {
         Match encuentro = convocatoria.getEncuentro();
         if (encuentro == null) throw new RuntimeException("No hay encuentro asociado a esta convocatoria");
+
+        // ✅ NUEVA VALIDACIÓN: evitar NPE si el encuentro no tiene formato
+        if (encuentro.getMatchFormat() == null) {
+            throw new RuntimeException("El encuentro no tiene un formato definido (MatchFormat es null). " +
+                    "No se puede determinar el número de jugadores.");
+        }
 
         // 1. Validar cupo total del encuentro
         int totalJugadores = encuentro.getMatchFormat().getPlayersPerTeam() * 2;
