@@ -983,40 +983,6 @@
         </div>
     </div>
 
-            <!-- Modal para mostrar enlace de invitación -->
-            <div class="modal fade" id="modalInvitacion" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content fifa-modal">
-                        <div class="modal-header bg-success text-white">
-                            <h5 class="modal-title">🔗 Enlace de invitación generado</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p>Comparte este enlace en tus grupos de WhatsApp para que los invitados puedan unirse al partido:</p>
-                            <div class="input-group mb-3">
-                                <input type="text" id="enlaceInvitacionInput" class="form-control bg-dark text-white" readonly>
-                                <button class="btn btn-primary" type="button" onclick="copiarEnlaceInvitacion()">
-                                    <i class="bi bi-clipboard"></i> Copiar
-                                </button>
-                            </div>
-                            <p class="small text-muted">ℹ️ Los invitados podrán unirse como INVITADOS (sin historial).</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cerrar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <script>
-                function copiarEnlace() {
-                    var enlaceInput = document.getElementById('enlaceInvitacionInput');
-                    enlaceInput.select();
-                    document.execCommand('copy');
-                    // Opcional: mostrar un toast o alerta
-                    alert('¡Enlace copiado al portapapeles!');
-                }
-            </script>
 
         <!-- MODAL COMPROBANTE -->
         <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
@@ -1074,6 +1040,52 @@
             </div>
         </div>
 
+            <!-- Modal para mostrar invitación -->
+            <div class="modal fade" id="modalInvitacion" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content fifa-modal">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title">🔗 Invitación generada</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="mb-3">Comparte esta invitación por WhatsApp:</p>
+
+                            <textarea
+                                    id="mensajeInvitacion"
+                                    class="form-control bg-dark text-white mb-3"
+                                    rows="10"
+                                    readonly></textarea>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button
+                                        class="btn btn-primary"
+                                        type="button"
+                                        onclick="copiarEnlaceInvitacion(event)">
+                                    <i class="bi bi-clipboard"></i> Copiar mensaje
+                                </button>
+
+                                <button
+                                        class="btn btn-success"
+                                        type="button"
+                                        onclick="compartirPorWhatsApp()">
+                                    <i class="bi bi-whatsapp"></i> Abrir WhatsApp
+                                </button>
+                            </div>
+
+                            <p class="small text-muted mt-3 mb-0">
+                                ℹ️ Los invitados podrán registrarse y confirmar asistencia al encuentro.
+                            </p>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
     <!-- GUÍA DE AYUDA -->
     <div id="pageGuideContent" style="display: none;">
         <h6>⚙ Panel de Administración</h6>
@@ -1092,7 +1104,9 @@
     </div>
     </div>
     <script th:src="@{/js/admin-tab.js}"></script>
+        <script th:src="@{/js/generar-invitacion.js}"></script>
 </section>
+
 
 <div th:replace="~{fragments/toast :: toast}"></div>
 
@@ -1106,7 +1120,8 @@
 
 <script th:src="@{/js/panel-admin.js}"></script>
 <script th:src="@{/js/tactical-board.js}"></script>
-<script th:src="@{/js/generar-invitacion.js}"></script>
+
+
 
 </body>
 </html>

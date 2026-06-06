@@ -55,7 +55,10 @@ public class WebSecurityConfig {
                                 "/convocatoria/accion-invitado",
                                 "/convocatoria/accion-miembro",
                                 "/convocatoria/accion-cancelar",
-                                "/convocatoria/responder"
+                                "/convocatoria/responder",
+                                "/convocatoria/invitacion-publica",           // ← NUEVO: página pública de invitación
+                                "/convocatoria/confirmar-invitado-publico",
+                                "/convocatoria/exito-invitado"
                         ).permitAll()
 
                         .requestMatchers("/convocatoria/admin/**").authenticated()

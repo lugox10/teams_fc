@@ -75,4 +75,11 @@ public class ParticipationPlayerDTO {
     @Schema(description = "URL de la foto de perfil del jugador")
     private String photoUrl;
 
+    private boolean esInvitado;
+    private String invitadoUsername;
+    private String invitadoNombre;
+    private String invitadoApellido;
+// getters y setterspublic boolean isEsInvitado() { return esInvitado; }
+//public void setEsInvitado(boolean esInvitado) { this.esInvitado = esInvitado; }
+
 }

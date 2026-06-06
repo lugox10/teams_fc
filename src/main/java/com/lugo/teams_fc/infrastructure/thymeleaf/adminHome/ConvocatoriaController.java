@@ -3,6 +3,7 @@ package com.lugo.teams_fc.infrastructure.thymeleaf.adminHome;
 import com.lugo.teams_fc.application.dto.ConvocatoriaRequestDTO;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.PositionDisponibilidadDTO;
 import com.lugo.teams_fc.application.dto.RespuestaConvocatoriaDTO;
+import com.lugo.teams_fc.application.service.serviceImpl.InvitacionService;
 import com.lugo.teams_fc.application.service.services.ConvocatoriaService;
 import com.lugo.teams_fc.application.service.services.ParticipationService;
 import com.lugo.teams_fc.domain.model.*;
@@ -48,6 +49,7 @@ public class ConvocatoriaController {
     private final MatchRepository matchRepository;
     private final PlayerRepository playerRepository;
     private final ParticipationPlayerRepository participationPlayerRepository;
+    private final InvitacionService invitacionService;
 
     @Value("${app.base-url}")
     private String baseUrl;
@@ -438,10 +440,21 @@ public class ConvocatoriaController {
      * No requiere autenticación. Cualquier persona con el enlace puede acceder.
      */
     @GetMapping("/invitacion-publica")
-    public String invitacionPublica(@RequestParam Long encuentroId,
-                                    @RequestParam(required = false) String token,
+    public String invitacionPublica(@RequestParam String token,
                                     Model model,
                                     RedirectAttributes redirectAttributes) {
+
+        // Validar token
+        var invitacionOpt = invitacionService.validarToken(token);
+        if (invitacionOpt.isEmpty()) {
+            redirectAttributes.addFlashAttribute("alertMessage",
+                    "❌ El enlace de invitación no es válido o ha expirado. Solicita uno nuevo al administrador.");
+            redirectAttributes.addFlashAttribute("alertType", "error");
+            return "redirect:/";
+        }
+
+        Invitacion invitacion = invitacionOpt.get();
+        Long encuentroId = invitacion.getEncuentroId();
 
         // Verificar que el encuentro existe y está ACTIVO
         Match encuentro = matchRepository.findById(encuentroId)
@@ -468,68 +481,89 @@ public class ConvocatoriaController {
         // Mostrar la página de confirmación para invitados
         model.addAttribute("encuentro", encuentro);
         model.addAttribute("encuentroId", encuentroId);
-        model.addAttribute("token", token);
+        model.addAttribute("tokenInvitacion", token);
 
-        // Cargar posiciones disponibles
         List<PositionDisponibilidadDTO> posiciones = participationService.obtenerPosicionesDisponiblesParaEncuentro(encuentroId);
         model.addAttribute("posicionesDisponibles", posiciones);
 
-        return "convocatoria/invitacion-publica";
+        return "mail/invitacion-publica";   // en lugar de "convocatoria/invitacion-publica"
     }
 
     @PostMapping("/confirmar-invitado-publico")
     public String confirmarInvitadoPublico(@RequestParam Long encuentroId,
-                                           @RequestParam String nombre,
-                                           @RequestParam String celular,
+                                           @RequestParam String username,
+                                           @RequestParam(required = false) String referidoPor,
                                            @RequestParam String posicion,
-                                           @RequestParam(required = false) String token,
+                                           @RequestParam String tokenInvitacion,
                                            RedirectAttributes redirectAttributes) {
         try {
-            // 1. Verificar que el encuentro existe y está activo
-            Match encuentro = matchRepository.findById(encuentroId)
-                    .orElseThrow(() -> new RuntimeException("Encuentro no encontrado"));
-
-            if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
-                throw new RuntimeException("El encuentro ya no está disponible");
+            // 1. Validar token de invitación
+            var invitacionOpt = invitacionService.validarToken(tokenInvitacion);
+            if (invitacionOpt.isEmpty()) {
+                throw new RuntimeException("El enlace de invitación no es válido o ha expirado.");
             }
 
-            // 2. Verificar cupo
+            // 2. Verificar que el encuentro existe y está ACTIVO
+            Match encuentro = matchRepository.findById(encuentroId)
+                    .orElseThrow(() -> new RuntimeException("Encuentro no encontrado"));
+            if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
+                throw new RuntimeException("El encuentro ya no está disponible para confirmar asistencia.");
+            }
+
+            // 3. Validar cupos disponibles (jugadores registrados + invitados ya guardados)
             long confirmados = participationService.countConfirmadosByEncuentro(encuentroId);
             int totalJugadores = encuentro.getMatchFormat().getPlayersPerTeam() * 2;
             if (confirmados >= totalJugadores) {
-                throw new RuntimeException("❌ No hay cupos disponibles para este encuentro");
+                throw new RuntimeException("❌ No hay cupos disponibles para este encuentro.");
             }
 
-            // 3. Crear o buscar jugador invitado
-            String userName = "invitado_" + celular;
-            Player jugador = playerRepository.findByUserNameIgnoreCase(userName)
-                    .orElseGet(() -> {
-                        Player nuevo = new Player();
-                        nuevo.setUserName(userName);
-                        nuevo.setName(nombre);
-                        nuevo.setLastName("");
-                        nuevo.setRole(RoleType.USER);  // ← usa el rol que tengas
-                        nuevo.setRegistrationDate(LocalDateTime.now());
+            // 4. Validar formato de username (solo letras, números, mínimo 3)
+            if (username == null || !username.matches("^[a-zA-Z0-9áéíóúñÑ]{3,}$")) {
+                throw new RuntimeException("El apodo debe tener al menos 3 caracteres (solo letras y números).");
+            }
 
-                        PersonalData personal = new PersonalData();
-                        personal.setTelefono(celular);
-                        nuevo.setPersonalData(personal);
+            // 5. Validar posición
+            PlayingPosition posicionEnum;
+            try {
+                posicionEnum = PlayingPosition.valueOf(posicion.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException("Posición inválida: " + posicion);
+            }
 
-                        return playerRepository.save(nuevo);
-                    });
+            // 6. Asignar equipo por balance (método auxiliar)
+            Team equipo = asignarEquipoPorBalance(encuentro);
 
-            // 4. Crear la participación como invitado
+            // 7. Crear participación SIN jugador, usando campos de invitado
             ParticipationPlayer participacion = ParticipationPlayer.builder()
-                    .jugador(jugador)
+                    .jugador(null)                       // No asociamos ningún Player
+                    .invitadoUsername(username)          // Apodo elegido
+                    .invitadoNombre(username)            // Mismo nombre
+                    .invitadoApellido("Invitado")        // Fijo
                     .encuentro(encuentro)
-                    .posicionDeJuego(PlayingPosition.valueOf(posicion))
+                    .posicionDeJuego(posicionEnum)
                     .asistenciaConfirmada(true)
                     .esInvitado(true)
                     .leagueId(encuentro.getLeagueId())
+                    .equipo(equipo)
+                    .pagoInmediato(false)
+                    .pagaraDespues(false)
+                    .confirmadoPorAdmin(false)
+                    .cancelada(false)
+                    .golesMarcados(0)
+                    .asistencias(0)
                     .build();
 
-            participationPlayerRepository.save(participacion);  // ← asegúrate de tener este repositorio
+            participationPlayerRepository.save(participacion);
 
+            // 8. Marcar token como usado
+            invitacionService.marcarComoUsado(tokenInvitacion);
+
+            // 9. Registrar quién lo invitó (solo en log)
+            if (referidoPor != null && !referidoPor.isBlank()) {
+                log.info("Invitado {} (apodo {}) fue referido por {}", username, username, referidoPor);
+            }
+
+            // 10. Mensaje de éxito
             redirectAttributes.addFlashAttribute("alertMessage",
                     "✅ ¡Confirmado! Has sido registrado como INVITADO para este partido.");
             redirectAttributes.addFlashAttribute("alertType", "success");
@@ -542,19 +576,44 @@ public class ConvocatoriaController {
         return "redirect:/convocatoria/exito-invitado";
     }
 
-    @GetMapping("/exito-invitado")
-    public String exitoInvitado() {
-        return "convocatoria/exito-invitado";
+    // ==================== MÉTODO AUXILIAR (asignación de equipo) ====================
+    /**
+     * Asigna al invitado al equipo que tenga menos confirmados (jugadores + invitados).
+     * Copiado desde ConvocatoriaServiceImpl y adaptado para usar participationPlayerRepository.
+     */
+    private Team asignarEquipoPorBalance(Match encuentro) {
+        Team equipoA = encuentro.getEquipoA();
+        Team equipoB = encuentro.getEquipoB();
+        if (equipoA == null || equipoB == null) {
+            throw new RuntimeException("Equipos no configurados en el encuentro");
+        }
+
+        List<ParticipationPlayer> confirmados = participationPlayerRepository.findByEncuentroIdAndCanceladaFalse(encuentro.getId())
+                .stream()
+                .filter(p -> p.isAsistenciaConfirmada())
+                .collect(Collectors.toList());
+
+        long countA = confirmados.stream()
+                .filter(p -> p.getEquipo() != null && equipoA.getId().equals(p.getEquipo().getId()))
+                .count();
+        long countB = confirmados.stream()
+                .filter(p -> p.getEquipo() != null && equipoB.getId().equals(p.getEquipo().getId()))
+                .count();
+
+        return (countA <= countB) ? equipoA : equipoB;
     }
 
-
+    @GetMapping("/exito-invitado")
+    public String exitoInvitado() {
+        return "mail/exito-invitado";   // en lugar de "convocatoria/exito-invitado"
+    }
 
     /**
      * Genera un enlace de invitación para un encuentro (devuelve JSON para AJAX)
      */
     @GetMapping("/admin/generar-invitacion-json/{encuentroId}")
     @ResponseBody
-    @PreAuthorize("hasAnyRole('ADMIN', 'ROLE_ADMIN')")  // ← cubre ambos formatos
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public Map<String, String> generarInvitacionJson(@PathVariable Long encuentroId) {
         Map<String, String> response = new HashMap<>();
         try {
@@ -573,8 +632,9 @@ public class ConvocatoriaController {
                 return response;
             }
 
-            String tokenGenerico = "invitacion_" + encuentroId + "_" + System.currentTimeMillis();
-            String urlInvitacion = baseUrl + "/convocatoria/invitacion-publica?encuentroId=" + encuentroId + "&token=" + tokenGenerico;
+            // Crear invitación en BD con UUID y expiración
+            Invitacion invitacion = invitacionService.crearInvitacion(encuentroId);
+            String urlInvitacion = baseUrl + "/convocatoria/invitacion-publica?token=" + invitacion.getToken();
 
             response.put("enlace", urlInvitacion);
             response.put("exito", "true");
