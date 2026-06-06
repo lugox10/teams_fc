@@ -1,5 +1,5 @@
 """
-SKILL 4 — Revisión de cobertura y estrategia de pruebas
+SKILL 4 — Revisión de cobertura y estrategia de pruebas ultimo commit en PR
 """
 import sys
 import os
