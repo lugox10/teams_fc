@@ -64,6 +64,7 @@ public class ParticipationPlayer {
     private League league;
 
     // Dentro de la clase Participacion, agrega:
+    @Builder.Default
     @Column(name = "es_invitado", nullable = false)
     private boolean esInvitado = false;
 

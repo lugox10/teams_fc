@@ -3,6 +3,7 @@ package com.lugo.teams_fc.application.service.serviceImpl;
 import com.lugo.teams_fc.application.dto.DTOsTeamsFC.*;
 import com.lugo.teams_fc.application.dto.DeudaInfoDTO;
 import com.lugo.teams_fc.application.mapper.ParticipationPlayerMapper;
+import com.lugo.teams_fc.application.service.services.EmailService;
 import com.lugo.teams_fc.application.service.services.ParticipationService;
 import com.lugo.teams_fc.application.service.services.PlayerStatsService;
 import com.lugo.teams_fc.application.service.league.ActiveLeagueService;
@@ -58,6 +59,9 @@ public class ParticipationServiceImpl implements ParticipationService {
     private final TeamRepository teamRepo;
     private final ActiveLeagueService activeLeagueService;
     private final PlayerStatsService playerStatsService;
+    private final EmailService emailService;
+    private final WhatsAppService whatsAppService;
+    private final UserLeagueRepository userLeagueRepository;
 
     public ParticipationServiceImpl(PlayerRepository playerRepo,
                                     MatchRepository matchRepo,
@@ -65,7 +69,7 @@ public class ParticipationServiceImpl implements ParticipationService {
                                     PlayerStatsRepository statsRepo,
                                     TeamRepository teamRepo,
                                     ActiveLeagueService activeLeagueService,
-                                    @Lazy PlayerStatsService playerStatsService) {
+                                    @Lazy PlayerStatsService playerStatsService, EmailService emailService, WhatsAppService whatsAppService, UserLeagueRepository userLeagueRepository) {
         this.playerRepo = playerRepo;
         this.matchRepo = matchRepo;
         this.participationRepo = participationRepo;
@@ -73,6 +77,9 @@ public class ParticipationServiceImpl implements ParticipationService {
         this.teamRepo = teamRepo;
         this.activeLeagueService = activeLeagueService;
         this.playerStatsService = playerStatsService;
+        this.emailService = emailService;
+        this.whatsAppService = whatsAppService;
+        this.userLeagueRepository = userLeagueRepository;
     }
 
     // ------------------ Confirmaciones (USER) ------------------
@@ -161,7 +168,48 @@ public class ParticipationServiceImpl implements ParticipationService {
                         "No estás registrado o ya cancelaste"));
 
         aplicarCancelacionYActualizarStats(participacion, encuentro.getLeagueId());
+        aplicarCancelacionYActualizarStats(participacion, encuentro.getLeagueId());
+
+        // 🆕 NOTIFICAR AL ADMIN
+        notificarAdminCancelacion(jugador, encuentro);
     }
+    private void notificarAdminCancelacion(Player jugador, Match encuentro) {
+        try {
+            Long leagueId = encuentro.getLeagueId();
+            List<UserLeague> userLeagues = userLeagueRepository.findByLeagueIdWithPlayer(leagueId);
+            List<Player> admins = userLeagues.stream()
+                    .filter(ul -> "ADMIN".equals(ul.getRole()))
+                    .map(UserLeague::getPlayer)
+                    .collect(Collectors.toList());
+
+            for (Player admin : admins) {
+                if (admin.getPersonalData() != null && admin.getPersonalData().getEmail() != null) {
+                    String subject = "⚠️ Cancelación de participación - Teams FC";
+                    String body = String.format(
+                            "<p>El jugador <strong>%s</strong> ha cancelado su participación en el partido <strong>%s</strong>.</p>" +
+                                    "<p><strong>Fecha:</strong> %s<br>" +
+                                    "<strong>Hora:</strong> %s</p>" +
+                                    "<p>Revisa la lista de confirmados en el panel de administración.</p>",
+                            jugador.getName() + " " + jugador.getLastName(),
+                            encuentro.getJornada(),
+                            encuentro.getFecha(),
+                            encuentro.getHoraInicio()
+                    );
+                    // Usar método existente
+                    emailService.sendRawSmtpEmail(admin.getPersonalData().getEmail(), subject, body);
+
+                    // WhatsApp al admin
+                    if (admin.getPersonalData().getTelefono() != null) {
+                        whatsAppService.enviarMensajeWhatsApp(admin.getPersonalData().getTelefono(),
+                                "⚠️ " + jugador.getUserName() + " canceló su asistencia al partido " + encuentro.getJornada());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error al notificar al admin sobre cancelación: {}", e.getMessage());
+        }
+    }
+
 
     @Override
     @Transactional
@@ -961,4 +1009,18 @@ public class ParticipationServiceImpl implements ParticipationService {
                         .build())
                 .collect(Collectors.toList());
     }
+
+
+    @Override
+    public long countConfirmadosByEncuentro(Long encuentroId) {
+        if (encuentroId == null) {
+            return 0;
+        }
+        return participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId)
+                .stream()
+                .filter(ParticipationPlayer::isAsistenciaConfirmada)
+                .count();
+    }
+
+
 }

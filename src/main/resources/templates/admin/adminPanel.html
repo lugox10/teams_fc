@@ -127,6 +127,13 @@
                                     <i class="bi bi-info-circle"></i> Ver detalle
                                 </a>
 
+                                <button type="button"
+                                        th:if="${matchItem.estado.name() == 'ACTUAL'}"
+                                        class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto"
+                                        th:attr="onclick='generarInvitacion(' + ${matchItem.id} + ', this)'">
+                                    <i class="bi bi-link-45deg me-1"></i> 🔗 Enlace invitación
+                                </button>
+
                                 <!-- Botón para reservar cancha con datos del partido (precargado)
                                 <a th:href="@{${reservsBaseUrl} + '/venues?fecha=' +
                                  ${#temporals.format(matchItem.fecha, 'yyyy-MM-dd')} + '&hora=' +
@@ -142,6 +149,8 @@
                                       th:action="@{'/web/adminHome/admin/partido/' + ${matchItem.id} + '/set-actual'}"
                                       method="post"
                                       class="d-inline w-100 w-md-auto">
+                                    <!-- Enlace de invitación (solo para partidos ACTIVOS) -->
+
                                     <button type="submit"
                                             class="fifa-btn fifa-btn-primary btn-sm px-3 py-1 w-100"
                                             data-bs-toggle="tooltip"
@@ -175,6 +184,8 @@
             <a th:if="${match == null or match.estado != 'ACTUAL'}"
                th:href="@{/web/adminHome/admin/crear-encuentro}"
                class="fifa-btn fifa-btn-primary">➕ Crear Encuentro</a>
+
+
 
             <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
                class="fifa-btn fifa-btn-outline">📆 Historial de encuentros</a>
@@ -972,6 +983,41 @@
         </div>
     </div>
 
+            <!-- Modal para mostrar enlace de invitación -->
+            <div class="modal fade" id="modalInvitacion" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content fifa-modal">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title">🔗 Enlace de invitación generado</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>Comparte este enlace en tus grupos de WhatsApp para que los invitados puedan unirse al partido:</p>
+                            <div class="input-group mb-3">
+                                <input type="text" id="enlaceInvitacionInput" class="form-control bg-dark text-white" readonly>
+                                <button class="btn btn-primary" type="button" onclick="copiarEnlaceInvitacion()">
+                                    <i class="bi bi-clipboard"></i> Copiar
+                                </button>
+                            </div>
+                            <p class="small text-muted">ℹ️ Los invitados podrán unirse como INVITADOS (sin historial).</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                function copiarEnlace() {
+                    var enlaceInput = document.getElementById('enlaceInvitacionInput');
+                    enlaceInput.select();
+                    document.execCommand('copy');
+                    // Opcional: mostrar un toast o alerta
+                    alert('¡Enlace copiado al portapapeles!');
+                }
+            </script>
+
         <!-- MODAL COMPROBANTE -->
         <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -1060,6 +1106,7 @@
 
 <script th:src="@{/js/panel-admin.js}"></script>
 <script th:src="@{/js/tactical-board.js}"></script>
+<script th:src="@{/js/generar-invitacion.js}"></script>
 
 </body>
 </html>

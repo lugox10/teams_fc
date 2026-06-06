@@ -21,6 +21,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -38,6 +39,7 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
     private final PlayerMarketProfileRepository playerMarketProfileRepository;
     private final TemplateEngine templateEngine;
     private final EmailService emailService;
+    private final WhatsAppService whatsAppService;
 
 
     @Value("${app.base-url}")
@@ -110,6 +112,19 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
 
         Convocatoria saved = convocatoriaRepository.save(convocatoria);
         enviarEmailConvocatoria(jugador, liga, encuentro, token, request.getMensajePersonalizado());
+
+        // ========== NUEVO: Envío de WhatsApp ==========
+        if (jugador.getPersonalData() != null && jugador.getPersonalData().getTelefono() != null
+                && !jugador.getPersonalData().getTelefono().isBlank()) {
+            String mensajeWhatsApp = construirMensajeWhatsApp(
+                    jugador.getName(),
+                    liga.getName(),
+                    encuentro,
+                    token
+            );
+            whatsAppService.enviarMensajeWhatsApp(jugador.getPersonalData().getTelefono(), mensajeWhatsApp);
+        }
+
         return saved;
     }
 
@@ -129,15 +144,24 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
             context.setVariable("mensajePersonalizado", mensajePersonalizado);
 
             // URLs de acción directa
+            // URLs con página intermedia (en lugar de acción directa)
             String urlInvitado = UriComponentsBuilder.fromHttpUrl(baseUrl)
-                    .path("/convocatoria/accion-invitado")
-                    .queryParam("token", token).build().toUriString();
+                    .path("/convocatoria/confirmar-accion")
+                    .queryParam("token", token)
+                    .queryParam("tipo", "INVITADO")
+                    .build().toUriString();
+
             String urlMiembro = UriComponentsBuilder.fromHttpUrl(baseUrl)
-                    .path("/convocatoria/accion-miembro")
-                    .queryParam("token", token).build().toUriString();
+                    .path("/convocatoria/confirmar-accion")
+                    .queryParam("token", token)
+                    .queryParam("tipo", "MIEMBRO")
+                    .build().toUriString();
+
             String urlCancelar = UriComponentsBuilder.fromHttpUrl(baseUrl)
-                    .path("/convocatoria/accion-cancelar")
-                    .queryParam("token", token).build().toUriString();
+                    .path("/convocatoria/confirmar-accion")
+                    .queryParam("token", token)
+                    .queryParam("tipo", "CANCELAR")
+                    .build().toUriString();
 
             context.setVariable("urlInvitado", urlInvitado);
             context.setVariable("urlMiembro", urlMiembro);
@@ -154,6 +178,8 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
             throw new RuntimeException("No se pudo enviar la invitación por correo.");
         }
     }
+
+
     // ------------------ Responder convocatoria (unificado) ------------------
     @Override
     @Transactional
@@ -284,6 +310,11 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
         crearParticipacionInvitado(convocatoria, posicion);
     }
 
+    @Override
+    public Optional<Convocatoria> obtenerPorToken(String token) {
+        return convocatoriaRepository.findByToken(token);
+    }
+
     // ------------------ Tarea programada para expirar convocatorias ------------------
     @Override
     @Transactional
@@ -295,5 +326,32 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
             convocatoriaRepository.save(c);
             log.info("Convocatoria expirada: id={}, token={}", c.getId(), c.getToken());
         }
+    }
+
+    private String construirMensajeWhatsApp(String nombreJugador, String nombreLiga,
+                                            Match encuentro, String token) {
+        String fecha = encuentro != null && encuentro.getFecha() != null ?
+                encuentro.getFecha().toString() : "Por definir";
+        String hora = encuentro != null && encuentro.getHoraInicio() != null ?
+                encuentro.getHoraInicio().toString() : "Por definir";
+
+        // Usando LOS MISMOS enlaces originales (NO CAMBIAS NADA)
+        String urlInvitado = baseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=INVITADO";
+        String urlMiembro = baseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=MIEMBRO";
+        String urlCancelar = baseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=CANCELAR";
+
+        return String.format(
+                "⚽ *CONVOCATORIA Teams FC* ⚽\n\n" +
+                        "¡Hola %s!\n\n" +
+                        "Has sido convocado para un partido en la liga *%s*\n" +
+                        "📅 Fecha: %s\n" +
+                        "⏰ Hora: %s\n\n" +
+                        "👉 *CONFIRMAR como INVITADO* (sin historial):\n%s\n\n" +
+                        "👉 *CONFIRMAR como MIEMBRO* (con historial):\n%s\n\n" +
+                        "❌ *CANCELAR asistencia*:\n%s\n\n" +
+                        "_Esta convocatoria expira en 24 horas_\n" +
+                        "📧 También revisa tu correo electrónico.",
+                nombreJugador, nombreLiga, fecha, hora, urlInvitado, urlMiembro, urlCancelar
+        );
     }
 }
