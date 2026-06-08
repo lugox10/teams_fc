@@ -63,5 +63,7 @@ public interface ParticipationService {
 
     List<ParticipationPlayer> findDeudasPendientesByLeague(Long leagueId);
     List<DeudaInfoDTO> findDeudasPendientes(String username);
+
+    long countConfirmadosByEncuentro(Long id);
 }
 

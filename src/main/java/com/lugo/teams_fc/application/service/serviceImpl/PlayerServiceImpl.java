@@ -303,7 +303,7 @@ public class PlayerServiceImpl implements PlayerService {
                         "leagues",
                         "logo_league_" + league.getId()
                 );
-                league.setLogoPath("/uploads/" + logoPath);
+                league.setLogoPath(logoPath);
                 league = leagueRepository.save(league);
             } catch (IOException e) {
                 throw new RuntimeException("Error al guardar el logo de la liga", e);

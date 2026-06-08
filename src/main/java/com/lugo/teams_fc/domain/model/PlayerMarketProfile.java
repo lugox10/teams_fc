@@ -22,9 +22,11 @@ public class PlayerMarketProfile {
     @JoinColumn(name = "player_id", nullable = false, unique = true)
     private Player player;
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean active = false;      // si el jugador se postuló activamente
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean visible = true;      // si oculta temporalmente su perfil
 
@@ -79,6 +81,8 @@ public class PlayerMarketProfile {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+    @Builder.Default
     @Column(name = "fee", nullable = false)
     private Integer fee = 0;
 }

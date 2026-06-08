@@ -11,6 +11,8 @@ import org.mapstruct.MappingTarget;
 @Mapper(componentModel = "spring")
 public interface PlayerMarketMapper {
 
+    @Mapping(target = "playerId", ignore = true)
+    @Mapping(target = "email", ignore = true)
     PlayerMarketProfileDTO toProfileDTO(PlayerMarketProfile profile);
 
     @Mapping(source = "profile.player.id", target = "playerId")   // <-- AGREGA ESTA LÍNEA
@@ -42,6 +44,11 @@ public interface PlayerMarketMapper {
                                   int participations,
                                   int age);
 
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "player", ignore = true)
+    @Mapping(target = "marketScore", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromDTO(PlayerMarketProfileDTO dto, @MappingTarget PlayerMarketProfile profile);
 
     default String buildFullName(Player player) {

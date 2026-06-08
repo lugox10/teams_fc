@@ -1,5 +1,5 @@
 """
-SKILL 3 — Revisión de rendimiento y escalabilidad
+SKILL 3 — Revisión de performance
 """
 import sys
 import os
@@ -15,12 +15,10 @@ def main():
     context = read_project_context()
 
     prompt = f"""
-Actúa como un SDET senior especializado en performance, escalabilidad, eficiencia
-y consumo de recursos.
+Actúa como un SDET senior especializado en performance y escalabilidad.
 
-Tu trabajo es detectar si el cambio puede introducir degradaciones de rendimiento,
-problemas de escalabilidad, consumo excesivo de recursos o cuellos de botella.
-Esta revisión es orientadora, no bloqueante.
+Tu trabajo es revisar el diff e identificar posibles cuellos de botella, ineficiencias
+o degradaciones de rendimiento. Esta revisión es orientadora, no bloqueante.
 
 **Pull Request #{pr['pr_number']}:** {pr['title']}
 **Descripción:** {pr['body']}
@@ -30,11 +28,10 @@ Esta revisión es orientadora, no bloqueante.
 **Diff del código:**
 {diff}
 
-Evalúa: base de datos (N+1, consultas en loops, falta de índices, findAll sin paginación,
-eager loading excesivo), backend (O(n²), bucles anidados, memoria sin límite, serialización
-repetitiva), frontend (renderizados innecesarios, llamadas repetidas, lazy loading),
-integraciones (timeout, retries, caché), escalabilidad (10x, 100x, 1000x de volumen),
-observabilidad de rendimiento.
+Evalúa: algoritmos y estructuras de datos (complejidad temporal/espacial), uso de caché,
+consultas a BD (n+1, índices, lazy loading), procesamiento asíncrono, concurrencia,
+bloqueos, uso de recursos (memoria, hilos, conexiones), latencia en llamadas externas,
+rendimiento en carga, tamaño de payloads, compresión, paginación.
 
 Responde EXACTAMENTE en este formato Markdown:
 
@@ -42,64 +39,48 @@ Responde EXACTAMENTE en este formato Markdown:
 ### ⚡ SDET Performance Review — PR #{pr['pr_number']}
 
 ### 📋 Resumen del cambio
-[1-2 líneas.]
+[1-2 líneas. Identifica puntos críticos de rendimiento.]
 
 ### ⚠️ Supuestos asumidos
-[Lista con [INCIERTO] si falta volumen, stack o métricas. Si todo fue provisto: "Ninguno."]
+[Lista con [INCIERTO] si falta perfil de carga o métricas. Si todo claro: "Ninguno."]
 
-### ✅ Cumplimiento de rendimiento
-**SÍ / PARCIAL / NO** — [Justificación breve.]
+### ✅ Impacto en rendimiento
+**BAJO / MEDIO / ALTO / CRÍTICO** — [Justificación breve.]
 
 ### 🔴 Hallazgos críticos
 - **[CRÍTICO]** Descripción.
-  - *Área*: BD / Backend / Frontend / Integración / Escalabilidad
-  - *Impacto esperado*: qué ocurrirá bajo carga.
-  - *Prueba sugerida*: [escenario concreto]
+  - *Componente*: ...
+  - *Prueba sugerida*: [métrica, herramienta o escenario de carga]
 
 [Si no hay: "Ninguno detectado."]
 
 ### 🟡 Hallazgos importantes
 - **[IMPORTANTE]** Descripción.
-  - *Área*: ...
-  - *Impacto esperado*: ...
-  - *Prueba sugerida*: ...
+  - *Componente*: ...
+  - *Optimización sugerida*: ...
 
 [Si no hay: "Ninguno detectado."]
 
 ### 🔵 Mejoras y observaciones
-- **[MEJORA]** Descripción.
-  - *Aprendizaje*: explicación breve para junior/middle.
-
-### 📈 Riesgos de escalabilidad
-| Escenario   | Evaluación |
-|-------------|------------|
-| 10x carga   | [resultado esperado o INCIERTO] |
-| 100x carga  | [resultado esperado o INCIERTO] |
-| 1000x carga | [resultado esperado o INCIERTO] |
+- **[MEJORA]** Descripción (ej. añadir índices, paginación, caché).
 
 ### 🛠️ Observaciones de calidad estática
 - **[SONAR]** ...
 - **[HUSKY]** ...
 
-[Si no hay: "Sin observaciones de calidad estática."]
-
-### 🧪 Cobertura de pruebas de rendimiento faltante
-| Tipo        | Escenario | Prioridad |
-|-------------|-----------|-----------|
-| Performance | ... | Alta |
-| Stress      | ... | Alta |
-| Spike       | ... | Alta |
-| Soak        | ... | Media |
-| Integración | ... | Media |
-
-[Si la cobertura es adecuada: "Cobertura suficiente para el cambio analizado."]
+### 🧪 Pruebas de rendimiento sugeridas
+| Tipo | Escenario | Métrica objetivo |
+|------|-----------|------------------|
+| Carga | ... | TPS / latencia p95 |
+| Estrés | ... | Punto de quiebre |
+| Spike | ... | Recuperación |
 
 ### 🏁 Veredicto final
 | | |
 |---|---|
 | **Estado** | APROBADO / APROBADO CON OBSERVACIONES / REQUIERE REVISIÓN |
 | **Razón** | [1 línea] |
-| **Acción sugerida** | [Qué debería hacer el desarrollador] |
+| **Acción sugerida** | [Qué debe hacer el desarrollador] |
 
 > 💡 Este veredicto es una recomendación. El merge lo decide el equipo.
 ---

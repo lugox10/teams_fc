@@ -121,71 +121,70 @@ public class MatchServiceImpl implements MatchService {
     @Override
     @Transactional(readOnly = true)
     public Optional<SeeCurrentMeetingDTO> verEncuentroActualPorLiga(Long ligaId) {
+        // 1. Validación temprana (ya existente)
         if (ligaId == null) {
-            log.debug("Buscando encuentro ACTUAL para ligaId = {}", ligaId);
+            log.debug("verEncuentroActualPorLiga llamado con ligaId null");
             return Optional.empty();
         }
 
+        log.debug("Buscando encuentro ACTUAL para ligaId = {}", ligaId);
 
-
+        // 2. Obtener encuentro (una sola vez)
         Optional<Match> matchOpt = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, ligaId);
-
         if (matchOpt.isEmpty()) {
+            log.debug("No se encontró encuentro ACTUAL para ligaId {}", ligaId);
             return Optional.empty();
         }
 
         Match match = matchOpt.get();
+        log.debug("Encuentro encontrado ID = {}", match.getId());
 
-
+        // 3. Obtener confirmados (usar cache si está disponible, por simplicidad lo dejamos así)
+        List<ParticipationPlayer> confirmados;
         try {
-            List<ParticipationPlayer> confirmados = participationRepo
-                    .findByEncuentroIdAndCanceladaFalse(match.getId())
+            confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
                     .stream()
                     .filter(ParticipationPlayer::isAsistenciaConfirmada)
                     .toList();
-
-            Map<Long, List<ParticipationPlayerDTO>> jugadoresPorEquipo = confirmados.stream()
-                    .collect(Collectors.groupingBy(
-                            pp -> pp.getEquipo() != null ? pp.getEquipo().getId() : -1L,
-                            Collectors.mapping(ParticipationPlayerMapper::toDTO, Collectors.toList())
-                    ));
-
-            List<TeamDTO> equipos = new ArrayList<>();
-            if (match.getEquipoA() != null) {
-                TeamDTO equipoA = teamMapper.toDTO(
-                        match.getEquipoA(),
-                        jugadoresPorEquipo.getOrDefault(match.getEquipoA().getId(), List.of())
-                );
-                equipos.add(equipoA);
-            }
-            if (match.getEquipoB() != null) {
-                TeamDTO equipoB = teamMapper.toDTO(
-                        match.getEquipoB(),
-                        jugadoresPorEquipo.getOrDefault(match.getEquipoB().getId(), List.of())
-                );
-                equipos.add(equipoB);
-            }
-
-            SeeCurrentMeetingDTO dto = SeeCurrentMeetingDTO.builder()
-                    .id(match.getId())
-                    .fecha(match.getFecha())
-                    .jornada(match.getJornada())
-                    .ubicacion(match.getUbicacion())
-                    .horaInicio(match.getHoraInicio())
-                    .duracion(match.getDuracion())
-                    .tipoDeCancha(match.getTipoDeCancha())
-                    .fotoCancha(match.getFotoCancha())
-                    .observaciones(match.getObservaciones())
-                    .equipos(equipos)
-                    .build();
-
-            return Optional.of(dto);
-
         } catch (Exception e) {
-            System.err.println("❌ verEncuentroActualPorLiga: Error al construir el DTO para encuentro ID = " + match.getId());
-            e.printStackTrace();
+            log.error("Error al obtener participantes confirmados para encuentro ID {}: {}", match.getId(), e.getMessage());
             return Optional.empty();
         }
+
+        // 4. Construcción del DTO usando funciones auxiliares (mejor legibilidad)
+        Map<Long, List<ParticipationPlayerDTO>> jugadoresPorEquipo = confirmados.stream()
+                .collect(Collectors.groupingBy(
+                        pp -> pp.getEquipo() != null ? pp.getEquipo().getId() : -1L,
+                        Collectors.mapping(ParticipationPlayerMapper::toDTO, Collectors.toList())
+                ));
+
+        List<TeamDTO> equipos = new ArrayList<>();
+        if (match.getEquipoA() != null) {
+            equipos.add(teamMapper.toDTO(
+                    match.getEquipoA(),
+                    jugadoresPorEquipo.getOrDefault(match.getEquipoA().getId(), List.of())
+            ));
+        }
+        if (match.getEquipoB() != null) {
+            equipos.add(teamMapper.toDTO(
+                    match.getEquipoB(),
+                    jugadoresPorEquipo.getOrDefault(match.getEquipoB().getId(), List.of())
+            ));
+        }
+
+        // 5. Construcción y retorno del DTO
+        return Optional.of(SeeCurrentMeetingDTO.builder()
+                .id(match.getId())
+                .fecha(match.getFecha())
+                .jornada(match.getJornada())
+                .ubicacion(match.getUbicacion())
+                .horaInicio(match.getHoraInicio())
+                .duracion(match.getDuracion())
+                .tipoDeCancha(match.getTipoDeCancha())
+                .fotoCancha(match.getFotoCancha())
+                .observaciones(match.getObservaciones())
+                .equipos(equipos)
+                .build());
     }
 
     @Override

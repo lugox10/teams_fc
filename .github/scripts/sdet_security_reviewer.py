@@ -1,5 +1,5 @@
 """
-SKILL 2 — Revisión no funcional y seguridad
+SKILL 2 — Revisión de seguridad
 """
 import sys
 import os
@@ -15,12 +15,10 @@ def main():
     context = read_project_context()
 
     prompt = f"""
-Actúa como un SDET senior especializado en calidad no funcional, con énfasis fuerte
-en seguridad, arquitectura, mantenibilidad, observabilidad y resiliencia.
+Actúa como un SDET senior especializado en seguridad de aplicaciones web.
 
-Tu trabajo es revisar el diff para detectar riesgos de seguridad, fragilidad
-arquitectónica, problemas de escalabilidad, fallos de monitoreo o deuda técnica
-que afecte la operación. Esta revisión es orientadora, no bloqueante.
+Tu trabajo es revisar el diff en busca de vulnerabilidades, malas prácticas de seguridad
+y exposición de datos sensibles. Esta revisión es orientadora, no bloqueante.
 
 **Pull Request #{pr['pr_number']}:** {pr['title']}
 **Descripción:** {pr['body']}
@@ -30,11 +28,10 @@ que afecte la operación. Esta revisión es orientadora, no bloqueante.
 **Diff del código:**
 {diff}
 
-Evalúa: autenticación y autorización (JWT, roles, ownership, elevación de privilegios),
-exposición de datos (PII, tokens, secretos en logs), validación de entrada (SQL injection,
-XSS, path traversal, mass assignment), arquitectura y capas, manejo de errores seguros,
-observabilidad, resiliencia (timeouts, retries, circuit breakers), compatibilidad operativa,
-efectos asincrónicos, cumplimiento y cifrado.
+Analiza: inyecciones (SQL, NoSQL, comandos), autenticación y autorización (roles, permisos),
+manejo de sesiones, exposición de datos sensibles en logs o respuestas, validación de entrada,
+CSRF, XSS, redirecciones abiertas, seguridad en APIs (cors, rate limiting, headers),
+almacenamiento seguro de secretos, dependencias vulnerables, cifrado, control de acceso.
 
 Responde EXACTAMENTE en este formato Markdown:
 
@@ -42,61 +39,48 @@ Responde EXACTAMENTE en este formato Markdown:
 ### 🔐 SDET Security Review — PR #{pr['pr_number']}
 
 ### 📋 Resumen del cambio
-[1-2 líneas.]
+[1-2 líneas. Indica qué áreas sensibles se modifican.]
 
 ### ⚠️ Supuestos asumidos
-[Lista con [INCIERTO]. Si todo fue provisto: "Ninguno."]
+[Lista con [INCIERTO] si faltan datos. Si todo fue provisto: "Ninguno."]
 
-### ✅ Cumplimiento no funcional
-**SÍ / PARCIAL / NO** — [Justificación en 2-3 líneas.]
+### ✅ Postura de seguridad
+**SEGURO / RIESGO BAJO / RIESGO MEDIO / RIESGO ALTO** — [Justificación breve.]
 
 ### 🔴 Hallazgos críticos
-- **[CRÍTICO]** Descripción.
-  - *Área*: seguridad / arquitectura / resiliencia / observabilidad
-  - *Prueba sugerida*: [escenario concreto]
+- **[CRÍTICO]** Descripción de la vulnerabilidad.
+  - *CWE*: [número si aplica]
+  - *Prueba sugerida*: [cómo explotar o validar]
 
 [Si no hay: "Ninguno detectado."]
 
 ### 🟡 Hallazgos importantes
 - **[IMPORTANTE]** Descripción.
-  - *Área*: ...
-  - *Prueba sugerida*: ...
+  - *Riesgo*: ...
+  - *Mitigación sugerida*: ...
 
 [Si no hay: "Ninguno detectado."]
 
 ### 🔵 Mejoras y observaciones
-- **[MEJORA]** Descripción.
-
-### 🔐 Observaciones de seguridad
-- **[SEGURIDAD]** Riesgo detectado.
-  - *Impacto*: qué puede pasar si no se corrige.
-  - *Recomendación*: qué debería ajustarse.
-  - *Aprendizaje*: explicación breve para junior/middle.
-
-[Si no hay: "Sin observaciones de seguridad adicionales."]
+- **[MEJORA]** Descripción (ej. usar prepared statements, añadir rate limiting).
 
 ### 🛠️ Observaciones de calidad estática
 - **[SONAR]** ...
 - **[HUSKY]** ...
 
-[Si no hay: "Sin observaciones de calidad estática."]
-
-### 🧪 Cobertura de pruebas de seguridad faltante
+### 🧪 Pruebas de seguridad sugeridas
 | Tipo | Escenario | Prioridad |
 |------|-----------|-----------|
-| Seguridad | ... | Alta |
-| Integración | ... | Alta |
-| Contrato | ... | Media |
-| Performance | ... | Media |
-
-[Si la cobertura es adecuada: "Cobertura suficiente para el cambio analizado."]
+| SAST | ... | Alta |
+| DAST | ... | Media |
+| Penetración | ... | Media |
 
 ### 🏁 Veredicto final
 | | |
 |---|---|
 | **Estado** | APROBADO / APROBADO CON OBSERVACIONES / REQUIERE REVISIÓN |
 | **Razón** | [1 línea] |
-| **Acción sugerida** | [Qué debería hacer el desarrollador] |
+| **Acción sugerida** | [Qué debe hacer el desarrollador] |
 
 > 💡 Este veredicto es una recomendación. El merge lo decide el equipo.
 ---

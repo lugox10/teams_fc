@@ -127,6 +127,13 @@
                                     <i class="bi bi-info-circle"></i> Ver detalle
                                 </a>
 
+                                <button type="button"
+                                        th:if="${matchItem.estado.name() == 'ACTUAL'}"
+                                        class="fifa-btn fifa-btn-outline btn-sm px-3 py-1 w-100 w-md-auto"
+                                        th:attr="onclick='generarInvitacion(' + ${matchItem.id} + ', this)'">
+                                    <i class="bi bi-link-45deg me-1"></i> 🔗 Enlace invitación
+                                </button>
+
                                 <!-- Botón para reservar cancha con datos del partido (precargado)
                                 <a th:href="@{${reservsBaseUrl} + '/venues?fecha=' +
                                  ${#temporals.format(matchItem.fecha, 'yyyy-MM-dd')} + '&hora=' +
@@ -142,6 +149,8 @@
                                       th:action="@{'/web/adminHome/admin/partido/' + ${matchItem.id} + '/set-actual'}"
                                       method="post"
                                       class="d-inline w-100 w-md-auto">
+                                    <!-- Enlace de invitación (solo para partidos ACTIVOS) -->
+
                                     <button type="submit"
                                             class="fifa-btn fifa-btn-primary btn-sm px-3 py-1 w-100"
                                             data-bs-toggle="tooltip"
@@ -175,6 +184,8 @@
             <a th:if="${match == null or match.estado != 'ACTUAL'}"
                th:href="@{/web/adminHome/admin/crear-encuentro}"
                class="fifa-btn fifa-btn-primary">➕ Crear Encuentro</a>
+
+
 
             <a th:href="@{/web/adminHome/admin/public/encuentros/entre-fechas}"
                class="fifa-btn fifa-btn-outline">📆 Historial de encuentros</a>
@@ -972,6 +983,7 @@
         </div>
     </div>
 
+
         <!-- MODAL COMPROBANTE -->
         <div class="modal fade" id="modalPaymentProof" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -1028,6 +1040,52 @@
             </div>
         </div>
 
+            <!-- Modal para mostrar invitación -->
+            <div class="modal fade" id="modalInvitacion" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content fifa-modal">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title">🔗 Invitación generada</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="mb-3">Comparte esta invitación por WhatsApp:</p>
+
+                            <textarea
+                                    id="mensajeInvitacion"
+                                    class="form-control bg-dark text-white mb-3"
+                                    rows="10"
+                                    readonly></textarea>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button
+                                        class="btn btn-primary"
+                                        type="button"
+                                        onclick="copiarEnlaceInvitacion(event)">
+                                    <i class="bi bi-clipboard"></i> Copiar mensaje
+                                </button>
+
+                                <button
+                                        class="btn btn-success"
+                                        type="button"
+                                        onclick="compartirPorWhatsApp()">
+                                    <i class="bi bi-whatsapp"></i> Abrir WhatsApp
+                                </button>
+                            </div>
+
+                            <p class="small text-muted mt-3 mb-0">
+                                ℹ️ Los invitados podrán registrarse y confirmar asistencia al encuentro.
+                            </p>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="fifa-btn fifa-btn-outline" data-bs-dismiss="modal">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
     <!-- GUÍA DE AYUDA -->
     <div id="pageGuideContent" style="display: none;">
         <h6>⚙ Panel de Administración</h6>
@@ -1046,7 +1104,9 @@
     </div>
     </div>
     <script th:src="@{/js/admin-tab.js}"></script>
+        <script th:src="@{/js/generar-invitacion.js}"></script>
 </section>
+
 
 <div th:replace="~{fragments/toast :: toast}"></div>
 
@@ -1060,6 +1120,8 @@
 
 <script th:src="@{/js/panel-admin.js}"></script>
 <script th:src="@{/js/tactical-board.js}"></script>
+
+
 
 </body>
 </html>

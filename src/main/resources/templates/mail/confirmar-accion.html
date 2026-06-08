@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Confirmar asistencia - Teams FC</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: #16213e;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 550px;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            border: 1px solid #0f3460;
+        }
+        .title {
+            color: #e94560;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .subtitle {
+            color: #ccc;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        .message {
+            background-color: #0f3460;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            white-space: pre-line;
+            color: #fff;
+        }
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 12px 28px;
+            font-size: 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+        .btn-primary {
+            background-color: #e94560;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #c62a45;
+            transform: scale(1.02);
+        }
+        .btn-secondary {
+            background-color: #2c3e66;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #1e2a4a;
+        }
+        .info {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #888;
+        }
+        .football-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="football-icon">⚽</div>
+    <h2 class="title">Teams FC</h2>
+    <div class="subtitle">Confirmación de asistencia</div>
+
+    <div class="message" th:utext="${mensaje}"></div>
+
+    <div class="buttons">
+        <a th:href="${siguienteUrl}" class="btn btn-primary" th:text="${botonTexto}"></a>
+        <a href="#" class="btn btn-secondary" onclick="window.history.back();return false;">🔙 Volver</a>
+    </div>
+
+    <div class="info">
+        💡 Esta convocatoria expira en 24 horas
+    </div>
+</div>
+</body>
+</html>

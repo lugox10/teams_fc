@@ -90,6 +90,18 @@
                                title="Regístrate como miembro de esta liga para participar en partidos y torneos">
                                 <i class="bi bi-person-plus-fill"></i>Registrarme en esta liga
                             </a>
+                            <div>
+                                <p class="text-black-50 small text-center mb-1">
+                                    Mirá quién lidera el escalafón esta semana ⚽🔥
+                                </p>
+                                <a th:href="@{/web/public/ranking(ligaId=${liga.id})}"
+                                   class="fifa-btn fifa-btn-outline w-100"
+                                   data-bs-toggle="tooltip"
+                                   data-bs-placement="top"
+                                   title="Ver los mejores jugadores por goles, asistencias y rendimiento">
+                                    Ver Ranking
+                                </a>
+                            </div>
 
 
                             <!-- Home público -->

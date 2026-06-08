@@ -1,6 +1,8 @@
 name: SDET Full Review (4 Skills)
 
 on:
+  push:
+    branches: [ lugox1 ]
   pull_request:
     types: [opened, synchronize, reopened]
 
@@ -50,16 +52,21 @@ jobs:
 
       - name: Run Functional Review
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_REF: ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python .github/scripts/sdet_reviewer.py
+        run: python .github/scripts/sdet_function_reviewer.py
+
+      - name: Show review output               # ← NUEVO PASO
+        if: always()
+        run: cat review_output.txt
 
       - name: Publish Functional Review
-        if: always()
+        if: always() && github.event_name == 'pull_request'
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
@@ -98,6 +105,7 @@ jobs:
 
       - name: Run Security Review
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           PR_TITLE:  ${{ github.event.pull_request.title }}
@@ -106,12 +114,16 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_security_reviewer.py
 
-      - name: Publish Security Review
+      - name: Show review output               # ← NUEVO PASO
         if: always()
+        run: cat review_output_security.txt
+
+      - name: Publish Security Review
+        if: always() && github.event_name == 'pull_request'
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
-          body-path: review_output_security.txt
+          body-path: review_output.txt
           token: ${{ secrets.GITHUB_TOKEN }}
 
   # ─────────────────────────────────────────
@@ -145,6 +157,7 @@ jobs:
 
       - name: Run Performance Review
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           PR_TITLE:  ${{ github.event.pull_request.title }}
@@ -153,12 +166,16 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_perf_reviewer.py
 
-      - name: Publish Performance Review
+      - name: Show review output               # ← NUEVO PASO
         if: always()
+        run: cat review_output_perf.txt
+
+      - name: Publish Performance Review
+        if: always() && github.event_name == 'pull_request'
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
-          body-path: review_output_perf.txt
+          body-path: review_output.txt
           token: ${{ secrets.GITHUB_TOKEN }}
 
   # ─────────────────────────────────────────
@@ -192,6 +209,7 @@ jobs:
 
       - name: Run Coverage Review
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PR_TITLE:  ${{ github.event.pull_request.title }}
@@ -200,10 +218,16 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/sdet_coverage_reviewer.py
 
-      - name: Publish Coverage Review
+      - name: Show review output               # ← NUEVO PASO
         if: always()
+        run: cat review_output_coverage.txt
+
+
+
+      - name: Publish Coverage Review
+        if: always() && github.event_name == 'pull_request'
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
-          body-path: review_output_coverage.txt
+          body-path: review_output.txt
           token: ${{ secrets.GITHUB_TOKEN }}

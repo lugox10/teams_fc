@@ -30,10 +30,12 @@ public class ParticipationPlayer {
     @Enumerated(EnumType.STRING)
     private PlayingPosition posicionDeJuego;
 
+
+    // Relación con jugador (ahora permitiendo null)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "jugador_id", nullable = false)
+    @JoinColumn(name = "jugador_id")
     @JsonBackReference
-    private Player jugador;
+    private Player jugador;   // puede ser null para invitados
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "encuentro_id", nullable = false)
@@ -64,8 +66,14 @@ public class ParticipationPlayer {
     private League league;
 
     // Dentro de la clase Participacion, agrega:
+    @Builder.Default
     @Column(name = "es_invitado", nullable = false)
     private boolean esInvitado = false;
+
+    // Nuevos campos para invitados
+    private String invitadoUsername;
+    private String invitadoNombre;
+    private String invitadoApellido;
 
 }
 

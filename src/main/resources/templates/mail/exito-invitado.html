@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Invitación confirmada - Teams FC</title>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background: #16213e;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 500px;
+            text-align: center;
+            border: 1px solid #0f3460;
+        }
+        h2 { color: #e94560; }
+        .btn {
+            background-color: #e94560;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>✅ ¡Invitación confirmada!</h2>
+    <p>Has sido registrado como INVITADO para este partido.</p>
+    <p>Recuerda llegar 15 minutos antes.</p>
+    <a th:href="@{/}" class="btn">Ir al inicio</a>
+</div>
+</body>
+</html>
