@@ -90,6 +90,7 @@ public class LeagueServiceImpl implements LeagueService {
         }
 
         // Guardar logo si existe
+        // Guardar logo si existe
         if (request.getLogo() != null && !request.getLogo().isEmpty()) {
             String logoPath = fileStorageService.guardarArchivo(
                     request.getLogo(),
@@ -97,8 +98,10 @@ public class LeagueServiceImpl implements LeagueService {
                     "logo",
                     "logo_league_" + league.getId()
             );
-            league.setLogoPath("/uploads/" + logoPath);
+            // Almacenar solo el nombre (ya sin ruta)
+            league.setLogoPath(logoPath);
             league = leagueRepository.save(league);
+            log.info("Logo guardado: {}", logoPath);
         }
 
         // Asignar leagueId al player (administrador)
