@@ -26,7 +26,8 @@ OPENAI_API_KEY   = os.environ.get("OPENAI_API_KEY",   "")
 
 def read_diff(path: str = "pr_diff.diff") -> str:
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        # ✅ SOLUCIÓN: ignorar errores de codificación (bytes no válidos en UTF-8)
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
             content = f.read().strip()
         if not content:
             return "[DIFF VACÍO — no se detectaron cambios en archivos de código]"
@@ -39,7 +40,8 @@ def read_diff(path: str = "pr_diff.diff") -> str:
 
 def read_project_context(path: str = "TEAMS_FC_CONTEXT.md") -> str:
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        # ✅ También añadimos errors='ignore' por seguridad
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
             return f"\n\n## Contexto del proyecto\n{f.read().strip()}\n"
     except FileNotFoundError:
         return ""
