@@ -330,15 +330,18 @@ public class ConvocatoriaServiceImpl implements ConvocatoriaService {
 
     private String construirMensajeWhatsApp(String nombreJugador, String nombreLiga,
                                             Match encuentro, String token) {
+
+        // Limpia la base URL solo para este uso (no modifica la variable de instancia)
+        String cleanBaseUrl = (baseUrl != null) ? baseUrl.replaceAll("/+$", "") : "";
+
         String fecha = encuentro != null && encuentro.getFecha() != null ?
                 encuentro.getFecha().toString() : "Por definir";
         String hora = encuentro != null && encuentro.getHoraInicio() != null ?
                 encuentro.getHoraInicio().toString() : "Por definir";
 
-        // Usando LOS MISMOS enlaces originales (NO CAMBIAS NADA)
-        String urlInvitado = baseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=INVITADO";
-        String urlMiembro = baseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=MIEMBRO";
-        String urlCancelar = baseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=CANCELAR";
+        String urlInvitado = cleanBaseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=INVITADO";
+        String urlMiembro = cleanBaseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=MIEMBRO";
+        String urlCancelar = cleanBaseUrl + "/convocatoria/confirmar-accion?token=" + token + "&tipo=CANCELAR";
 
         return String.format(
                 "⚽ *CONVOCATORIA Teams FC* ⚽\n\n" +
