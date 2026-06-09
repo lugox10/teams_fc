@@ -46,8 +46,16 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.event.pull_request.base.ref }}
-          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin ${{ github.event.pull_request.base.ref }}
+            git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          else
+            # Opción A: comparar con el commit anterior (último cambio)
+            git diff HEAD~1 HEAD > pr_diff.diff
+            # Opción B (descomenta si quieres comparar contra lugotfcx):
+            # git fetch origin lugotfcx
+            # git diff origin/lugotfcx HEAD > pr_diff.diff
+          fi
           echo "Diff generado: $(wc -l < pr_diff.diff) líneas"
 
       - name: Run Functional Review
@@ -99,9 +107,18 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.event.pull_request.base.ref }}
-          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin ${{ github.event.pull_request.base.ref }}
+            git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          else
+            # Opción A: comparar con el commit anterior (último cambio)
+            git diff HEAD~1 HEAD > pr_diff.diff
+            # Opción B (descomenta si quieres comparar contra lugotfcx):
+            # git fetch origin lugotfcx
+            # git diff origin/lugotfcx HEAD > pr_diff.diff
+          fi
           echo "Diff generado: $(wc -l < pr_diff.diff) líneas"
+        
 
       - name: Run Security Review
         env:
@@ -123,7 +140,7 @@ jobs:
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
-          body-path: review_output.txt
+          body-path: review_output_security.txt
           token: ${{ secrets.GITHUB_TOKEN }}
 
   # ─────────────────────────────────────────
@@ -152,8 +169,17 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.event.pull_request.base.ref }}
-          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin ${{ github.event.pull_request.base.ref }}
+            git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          else
+            # Opción A: comparar con el commit anterior (último cambio)
+            git diff HEAD~1 HEAD > pr_diff.diff
+            # Opción B (descomenta si quieres comparar contra lugotfcx):
+            # git fetch origin lugotfcx
+            # git diff origin/lugotfcx HEAD > pr_diff.diff
+          fi
+          echo "Diff generado: $(wc -l < pr_diff.diff) líneas"
 
       - name: Run Performance Review
         env:
@@ -175,7 +201,7 @@ jobs:
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
-          body-path: review_output.txt
+          body-path: review_output_perf.txt
           token: ${{ secrets.GITHUB_TOKEN }}
 
   # ─────────────────────────────────────────
@@ -204,8 +230,17 @@ jobs:
 
       - name: Generate Diff
         run: |
-          git fetch origin ${{ github.event.pull_request.base.ref }}
-          git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin ${{ github.event.pull_request.base.ref }}
+            git diff ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} > pr_diff.diff
+          else
+            # Opción A: comparar con el commit anterior (último cambio)
+            git diff HEAD~1 HEAD > pr_diff.diff
+            # Opción B (descomenta si quieres comparar contra lugotfcx):
+            # git fetch origin lugotfcx
+            # git diff origin/lugotfcx HEAD > pr_diff.diff
+          fi
+          echo "Diff generado: $(wc -l < pr_diff.diff) líneas"
 
       - name: Run Coverage Review
         env:
@@ -229,5 +264,5 @@ jobs:
         uses: peter-evans/create-or-update-comment@v4
         with:
           issue-number: ${{ github.event.pull_request.number }}
-          body-path: review_output.txt
+          body-path: review_output_coverage.txt
           token: ${{ secrets.GITHUB_TOKEN }}
