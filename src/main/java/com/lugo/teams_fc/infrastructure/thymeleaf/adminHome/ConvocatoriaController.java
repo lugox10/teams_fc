@@ -419,7 +419,9 @@ public class ConvocatoriaController {
             }
 
             String tokenGenerico = "invitacion_" + encuentroId + "_" + System.currentTimeMillis();
-            String urlInvitacion = baseUrl + "/convocatoria/invitacion-publica?encuentroId=" + encuentroId + "&token=" + tokenGenerico;
+            Map<String, Object> params = new HashMap<>();
+            params.put("encuentroId", encuentroId);
+            String urlInvitacion = buildInvitacionUrl("/convocatoria/invitacion-publica", tokenGenerico, params);
 
             // 🔥 En lugar de redirigir con mensaje, agregar a model y mostrar modal
             redirectAttributes.addFlashAttribute("enlaceInvitacion", urlInvitacion);
@@ -634,7 +636,7 @@ public class ConvocatoriaController {
 
             // Crear invitación en BD con UUID y expiración
             Invitacion invitacion = invitacionService.crearInvitacion(encuentroId);
-            String urlInvitacion = baseUrl + "/convocatoria/invitacion-publica?token=" + invitacion.getToken();
+            String urlInvitacion = buildInvitacionUrl("/convocatoria/invitacion-publica", invitacion.getToken());
 
             response.put("enlace", urlInvitacion);
             response.put("exito", "true");
@@ -644,5 +646,43 @@ public class ConvocatoriaController {
             response.put("error", e.getMessage());
         }
         return response;
+    }
+
+    /**
+     * Construye una URL limpia para invitaciones, evitando dobles barras.
+     * @param path la ruta relativa (ej. "/convocatoria/invitacion-publica")
+     * @param token el token de invitación (opcional, puede ser null)
+     * @return URL completa lista para usar
+     */
+    private String buildInvitacionUrl(String path, String token) {
+        // Normalizar baseUrl: eliminar cualquier barra al final
+        String normalizedBase = (baseUrl != null) ? baseUrl.replaceAll("/+$", "") : "";
+
+        // Normalizar path: asegurar que empiece con una sola barra
+        String normalizedPath = path.startsWith("/") ? path : "/" + path;
+
+        // Construir la URL base
+        String url = normalizedBase + normalizedPath;
+
+        // Agregar token si existe
+        if (token != null && !token.isBlank()) {
+            url += "?token=" + token;
+        }
+
+        return url;
+    }
+
+    /**
+     * Versión con parámetros adicionales (ej. encuentroId)
+     */
+    private String buildInvitacionUrl(String path, String token, Map<String, Object> extraParams) {
+        String url = buildInvitacionUrl(path, token);
+        if (extraParams != null && !extraParams.isEmpty()) {
+            String query = extraParams.entrySet().stream()
+                    .map(e -> e.getKey() + "=" + e.getValue())
+                    .collect(Collectors.joining("&"));
+            url += (url.contains("?") ? "&" : "?") + query;
+        }
+        return url;
     }
 }
