@@ -97,4 +97,28 @@ public interface DataParticipationPlayerRepository extends JpaRepository<Partici
 
 
     List<ParticipationPlayer> findAllByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
+
+    // Cuenta partidos en los que el jugador anotó al menos un gol (cancelada = false)
+    @Query("SELECT COUNT(p) FROM ParticipationPlayer p " +
+            "WHERE p.jugador.id = :jugadorId " +
+            "AND p.leagueId = :leagueId " +
+            "AND p.cancelada = false " +
+            "AND p.golesMarcados > 0")
+    int countPartidosConGol(@Param("jugadorId") Long jugadorId, @Param("leagueId") Long leagueId);
+
+    // Cuenta partidos en los que el jugador dio al menos una asistencia (cancelada = false)
+    @Query("SELECT COUNT(p) FROM ParticipationPlayer p " +
+            "WHERE p.jugador.id = :jugadorId " +
+            "AND p.leagueId = :leagueId " +
+            "AND p.cancelada = false " +
+            "AND p.asistencias > 0")
+    int countPartidosConAsistencia(@Param("jugadorId") Long jugadorId, @Param("leagueId") Long leagueId);
+
+    @Query("SELECT COUNT(DISTINCT p.encuentro.id) FROM ParticipationPlayer p " +
+            "WHERE p.jugador.id = :jugadorId " +
+            "AND p.leagueId = :leagueId " +
+            "AND p.cancelada = false " +
+            "AND (p.golesMarcados > 0 OR p.asistencias > 0)")
+    int countPartidosConImpacto(@Param("jugadorId") Long jugadorId, @Param("leagueId") Long leagueId);
+
 }

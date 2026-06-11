@@ -574,7 +574,12 @@ public class MatchServiceImpl implements MatchService {
             }
 
             ParticipationPlayer p = optionalParticipation.get();
-
+            // 🛡️ NUEVO: Saltar si el jugador es null (invitado)
+            if (p.getJugador() == null) {
+                log.debug("Participación de invitado (sin jugador) encontrada para '{}'. Se omite actualización de estadísticas.",
+                        stat.getUserName());
+                continue;
+            }
             int prevGoles = p.getGolesMarcados() == null ? 0 : p.getGolesMarcados();
             int prevAsis = p.getAsistencias() == null ? 0 : p.getAsistencias();
             int newGoles = stat.getGoles() == null ? 0 : stat.getGoles();
@@ -610,6 +615,7 @@ public class MatchServiceImpl implements MatchService {
 
         for (ParticipationPlayer p : team.getParticipaciones()) {
             if (!p.isAsistenciaConfirmada()) continue;
+            if (p.getJugador() == null) continue;   // ← SALTA INVITADOS
 
             statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(stats -> {
                 if (resultado == ResultadoEquipo.GANO) {
@@ -993,6 +999,7 @@ public class MatchServiceImpl implements MatchService {
         return participationRepo.findByEncuentroIdAndCanceladaFalseAndAsistenciaConfirmadaTrue(encuentroId)
                 .stream()
                 .map(ParticipationPlayer::getJugador)
+                .filter(Objects::nonNull)   // ← FILTRO CLAVE
                 .collect(Collectors.toList());
     }
 
@@ -1120,11 +1127,13 @@ public class MatchServiceImpl implements MatchService {
         return matchRepo.findById(matchId).map(Match::getLeagueId);
     }
 
+    // Método convertirJugadoresADTO (opcional, pero por seguridad)
     private List<DatosNotificacionJugador> convertirJugadoresADTO(List<Player> jugadores) {
         if (jugadores == null || jugadores.isEmpty()) {
             return Collections.emptyList();
         }
         return jugadores.stream()
+                .filter(Objects::nonNull)   // ← PROTECCIÓN ADICIONAL
                 .map(player -> {
                     PersonalData personal = player.getPersonalData();
                     return new DatosNotificacionJugador(

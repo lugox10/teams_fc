@@ -66,4 +66,8 @@ public interface ParticipationPlayerRepository {
 
     List<ParticipationPlayer> findAllByJugadorIdAndEncuentroId(Long jugadorId, Long encuentroId);
 
+    int countPartidosConGol(Long jugadorId, Long leagueId);
+    int countPartidosConAsistencia(Long jugadorId, Long leagueId);
+    int countPartidosConImpacto(Long jugadorId, Long leagueId);
+
 }

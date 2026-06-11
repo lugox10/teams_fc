@@ -159,15 +159,12 @@ public class PlayerStatsServiceImpl implements PlayerStatsService {
                     .filter(p -> p.getPosicionDeJuego() != null)
                     .collect(Collectors.toList());
 
-            int partidosConGolTotal = 0, partidosConAsistenciaTotal = 0;
-            for (ParticipationPlayer p : historial) {
-                int goles = Optional.ofNullable(p.getGolesMarcados()).orElse(0);
-                int asist = Optional.ofNullable(p.getAsistencias()).orElse(0);
-                if (goles > 0) partidosConGolTotal++;
-                if (asist > 0) partidosConAsistenciaTotal++;
-            }
+            // Después de:
+            int partidosConGolTotal = participationRepo.countPartidosConGol(jugador.getId(), leagueId);
+            int partidosConAsistenciaTotal = participationRepo.countPartidosConAsistencia(jugador.getId(), leagueId);
             dto.setPartidosConGol(partidosConGolTotal);
             dto.setPartidosConAsistencia(partidosConAsistenciaTotal);
+
 
             calcularImpactoEquipo(dto);
 
