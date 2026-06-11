@@ -42,4 +42,10 @@ public class InvitacionService {
             invitacionRepository.save(invitacion);
         });
     }
+
+    // Busca cualquier invitación por token (sin filtrar por usado o expiración)
+    @Transactional(readOnly = true)
+    public Optional<Invitacion> findByToken(String token) {
+        return invitacionRepository.findByToken(token);
+    }
 }

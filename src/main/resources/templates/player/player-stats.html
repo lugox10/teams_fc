@@ -272,6 +272,7 @@
             <!-- ===================== FIN PANEL IZQUIERDO ===================== -->
 
             <!-- ===================== PANEL DERECHO (ESTADÍSTICAS) ===================== -->
+            <!-- ===================== PANEL DERECHO (ESTADÍSTICAS) ===================== -->
             <div class="col-lg-8">
                 <div class="row g-4">
 
@@ -283,6 +284,7 @@
                                 <h5 class="fw-bold mb-3 section-title">📊 Resumen General</h5>
 
                                 <div class="row mb-3">
+
                                     <!-- Participaciones -->
                                     <div class="col-md-4 mb-3">
                                         <div class="metric-card soft-primary h-100 d-flex flex-column justify-content-between">
@@ -295,10 +297,11 @@
                                                     <div class="progress-bar progress-bar-custom bg-primary"
                                                          th:style="'width:' + ${stats.porcentajeAsistencia} + '%'"></div>
                                                 </div>
-                                                <div class="small text-muted mt-1" th:text="${stats.porcentajeAsistencia} + '% de asistencia'">0% de asistencia</div>
+                                                <div class="small text-muted mt-1"
+                                                     th:text="${#numbers.formatInteger(stats.porcentajeAsistencia, 0)} + '% de asistencia'">0% de asistencia</div>
                                             </div>
-                                        </div>
-                                    </div>
+                                        </div>  <!-- ✅ cierra metric-card -->
+                                    </div>  <!-- ✅ cierra col-md-4 -->
 
                                     <!-- Goles -->
                                     <div class="col-md-4 mb-3">
@@ -312,7 +315,8 @@
                                                     <div class="progress-bar progress-bar-custom bg-success"
                                                          th:style="'width:' + ${stats.porcentajePartidosConGol} + '%'"></div>
                                                 </div>
-                                                <div class="small text-muted mt-1" th:text="${stats.promedioGolesPorPartido} + ' por partido'">0 por partido</div>
+                                                <div class="small text-muted mt-1"
+                                                     th:text="${stats.promedioGolesPorPartido} + ' por partido'">0 por partido</div>
                                             </div>
                                         </div>
                                     </div>
@@ -329,11 +333,13 @@
                                                     <div class="progress-bar progress-bar-custom bg-info"
                                                          th:style="'width:' + ${stats.porcentajePartidosConAsistencia} + '%'"></div>
                                                 </div>
-                                                <div class="small text-muted mt-1" th:text="${stats.promedioAsistenciasPorPartido} + ' por partido'">0 por partido</div>
+                                                <div class="small text-muted mt-1"
+                                                     th:text="${stats.promedioAsistenciasPorPartido} + ' por partido'">0 por partido</div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+
+                                </div> <!-- ✅ cierra row mb-3 -->
 
                                 <!-- Resultados compactos -->
                                 <div class="row mb-1">
@@ -341,14 +347,16 @@
                                         <div class="result-box">
                                             <div class="display-6 fw-bold text-success" th:text="${stats.partidosGanados}">0</div>
                                             <small class="text-muted fw-bold">🏆 Ganados</small>
-                                            <div class="small text-success fw-bold mt-1" th:text="${stats.winRate} + '%'">0%</div>
+                                            <div class="small text-success fw-bold mt-1"
+                                                 th:text="${#numbers.formatInteger(stats.winRate, 0)} + '%'">0%</div>
                                         </div>
                                     </div>
                                     <div class="col-4">
                                         <div class="result-box">
                                             <div class="display-6 fw-bold text-warning" th:text="${stats.partidosEmpatados}">0</div>
                                             <small class="text-muted fw-bold">🤝 Empatados</small>
-                                            <div class="small text-warning fw-bold mt-1" th:text="${stats.drawRate} + '%'">0%</div>
+                                            <div class="small text-warning fw-bold mt-1"
+                                                 th:text="${#numbers.formatInteger(stats.drawRate, 0)} + '%'">0%</div>
                                         </div>
                                     </div>
                                     <div class="col-4">
@@ -359,9 +367,9 @@
                                     </div>
                                 </div>
 
-                            </div>
-                        </div>
-                    </div>
+                            </div> <!-- ✅ cierra card-body -->
+                        </div> <!-- ✅ cierra stats-card -->
+                    </div> <!-- ✅ cierra col-12 sección 1 -->
 
                     <!-- ========== SECCIÓN 2: IMPACTO OFENSIVO ========== -->
                     <div class="col-md-6 animate-fadeInUp" style="animation-delay: 0.1s;" th:if="${stats != null}">
@@ -371,7 +379,8 @@
                                 <h5 class="fw-bold mb-3 section-title">⚡ Impacto Ofensivo</h5>
 
                                 <div class="text-center mb-3">
-                                    <div class="display-1 kpi-number" th:text="${stats.porcentajePartidosConImpacto} + '%'">0%</div>
+                                    <div class="display-1 kpi-number"
+                                         th:text="${#numbers.formatInteger(stats.porcentajePartidosConImpacto, 0)} + '%'">0%</div>
                                     <small class="kpi-sub">Impacto ofensivo total</small>
                                 </div>
 
@@ -397,10 +406,9 @@
                                 </div>
 
                                 <div class="text-center mt-3">
-                                    <span class="badge"
-                                          th:classappend="${stats.nivelForma == 2 ? 'bg-success' :
-                                              (stats.nivelForma == 1 ? 'bg-warning text-dark' : 'bg-danger')}"
-                                          th:text="${stats.labelForma}">Rendimiento</span>
+                        <span class="badge"
+                              th:classappend="${stats.nivelForma == 2 ? 'bg-success' : (stats.nivelForma == 1 ? 'bg-warning text-dark' : 'bg-danger')}"
+                              th:text="${stats.labelForma}">Rendimiento</span>
                                 </div>
 
                             </div>
@@ -415,7 +423,8 @@
                                 <h5 class="fw-bold mb-3 section-title">🏆 Impacto en el Equipo</h5>
 
                                 <div class="text-center mb-3">
-                                    <div class="display-1 kpi-number" th:text="${stats.impactoEquipo} + '%'">0%</div>
+                                    <div class="display-1 kpi-number"
+                                         th:text="${#numbers.formatInteger(stats.impactoEquipo, 0)} + '%'">0%</div>
                                     <small class="kpi-sub">Impacto general en el equipo</small>
                                 </div>
 
@@ -426,11 +435,11 @@
                                 </div>
 
                                 <ul class="list-unstyled mt-2 mb-0 small">
-                                    <li>🏆 Victorias: <strong th:text="${stats.winRate} + '%'">0%</strong></li>
-                                    <li>🤝 Empates: <strong th:text="${stats.drawRate} + '%'">0%</strong></li>
-                                    <li>⚽ Con gol: <strong th:text="${stats.golRate} + '%'">0%</strong></li>
-                                    <li>🎯 Asistencias: <strong th:text="${stats.asistenciaRate} + '%'">0%</strong></li>
-                                    <li>🧍 Participaciones: <strong th:text="${stats.participacionRate} + '%'">0%</strong></li>
+                                    <li>🏆 Victorias: <strong th:text="${#numbers.formatInteger(stats.winRate, 0)} + '%'">0%</strong></li>
+                                    <li>🤝 Empates: <strong th:text="${#numbers.formatInteger(stats.drawRate, 0)} + '%'">0%</strong></li>
+                                    <li>⚽ Con gol: <strong th:text="${#numbers.formatInteger(stats.golRate, 0)} + '%'">0%</strong></li>
+                                    <li>🎯 Asistencias: <strong th:text="${#numbers.formatInteger(stats.asistenciaRate, 0)} + '%'">0%</strong></li>
+                                    <li>🧍 Participaciones: <strong th:text="${#numbers.formatInteger(stats.participacionRate, 0)} + '%'">0%</strong></li>
                                 </ul>
 
                                 <div class="mt-auto pt-3 border-top">
@@ -442,7 +451,10 @@
                                         <div class="progress-bar progress-bar-custom bg-dark"
                                              th:style="'width:' + ${stats.porcentajePosicionPrincipal} + '%'"></div>
                                     </div>
-                                    <div class="text-end mt-1"><small class="fw-bold" th:text="${stats.porcentajePosicionPrincipal} + '%'">0%</small></div>
+                                    <div class="text-end mt-1">
+                                        <small class="fw-bold"
+                                               th:text="${#numbers.formatInteger(stats.porcentajePosicionPrincipal, 0)} + '%'">0%</small>
+                                    </div>
                                 </div>
 
                             </div>
@@ -470,7 +482,10 @@
                                              th:classappend="${stats.partidosRecientesConGol >= 3 ? 'bg-success' : (stats.partidosRecientesConGol == 2 ? 'bg-warning' : 'bg-danger')}"
                                              th:style="'width:' + (${stats.partidosRecientesConGol} * 20) + '%'"></div>
                                     </div>
-                                    <div class="text-center"><div class="fs-3 fw-bold" th:text="${stats.partidosRecientesConGol}">0</div><small class="text-muted">partidos con gol</small></div>
+                                    <div class="text-center">
+                                        <div class="fs-3 fw-bold" th:text="${stats.partidosRecientesConGol}">0</div>
+                                        <small class="text-muted">partidos con gol</small>
+                                    </div>
                                 </div>
 
                                 <!-- Asistencias recientes -->
@@ -486,7 +501,10 @@
                                              th:classappend="${stats.partidosRecientesConAsistencia >= 3 ? 'bg-primary' : (stats.partidosRecientesConAsistencia == 2 ? 'bg-warning' : 'bg-secondary')}"
                                              th:style="'width:' + (${stats.partidosRecientesConAsistencia} * 20) + '%'"></div>
                                     </div>
-                                    <div class="text-center"><div class="fs-3 fw-bold" th:text="${stats.partidosRecientesConAsistencia}">0</div><small class="text-muted">partidos con asistencia</small></div>
+                                    <div class="text-center">
+                                        <div class="fs-3 fw-bold" th:text="${stats.partidosRecientesConAsistencia}">0</div>
+                                        <small class="text-muted">partidos con asistencia</small>
+                                    </div>
                                 </div>
 
                             </div>
@@ -498,16 +516,18 @@
                         <div class="stats-card h-100 glow-on-hover">
                             <div class="card-body d-flex flex-column">
 
-                                <h5 class="fw-bold mb-3 section-title">🧤 Arquero </h5>
-                                <h6>Cuando me toco tapar</h6>
+                                <h5 class="fw-bold mb-3 section-title">🧤 Arquero</h5>
+                                <h6>Cuando me tocó tapar</h6>
 
                                 <div class="text-center mb-3">
-                                    <div class="display-1 kpi-number text-success" th:text="${stats.impactoArquero} + '%'">0%</div>
+                                    <div class="display-1 kpi-number text-success"
+                                         th:text="${#numbers.formatInteger(stats.impactoArquero, 0)} + '%'">0%</div>
                                     <small class="kpi-sub">Impacto como arquero</small>
                                 </div>
 
                                 <div class="progress rounded-pill mb-3 thin">
-                                    <div class="progress-bar rounded-pill bg-success progress-bar-custom" role="progressbar"
+                                    <div class="progress-bar rounded-pill bg-success progress-bar-custom"
+                                         role="progressbar"
                                          th:style="'width:' + ${stats.impactoArquero} + '%'"></div>
                                 </div>
 
@@ -517,7 +537,8 @@
                                         <small class="text-muted">Veces como arquero</small>
                                     </div>
                                     <div class="col-6">
-                                        <div class="display-5 fw-bold text-primary" th:text="${stats.porcentajeComoArquero} + '%'">0%</div>
+                                        <div class="display-5 fw-bold text-primary"
+                                             th:text="${#numbers.formatInteger(stats.porcentajeComoArquero, 0)} + '%'">0%</div>
                                         <small class="text-muted">Frecuencia</small>
                                     </div>
                                 </div>
@@ -548,7 +569,8 @@
                                 <h5 class="fw-bold mb-3 section-title">📍 Posiciones Frecuentes</h5>
 
                                 <div class="row">
-                                    <div th:each="pos, iterStat : ${stats != null ? stats.topPositions : T(java.util.Collections).emptyList()}" class="col-md-4 mb-3">
+                                    <div th:each="pos, iterStat : ${stats != null ? stats.topPositions : T(java.util.Collections).emptyList()}"
+                                         class="col-md-4 mb-3">
                                         <div class="metric-card soft-info h-100">
                                             <div class="fw-bold fs-5 mb-2" th:text="${pos != null ? pos : '-'}">DELANTERO</div>
                                             <div class="display-2 fw-bold text-center mb-2"
@@ -556,12 +578,12 @@
                                             <div class="progress thin">
                                                 <div class="progress-bar progress-bar-custom bg-info" role="progressbar"
                                                      th:style="${(stats != null and stats.totalParticipaciones > 0 and stats.topPositionsCounts != null and stats.topPositionsCounts.size() > iterStat.index) ?
-                                                    'width:' + ((stats.topPositionsCounts[iterStat.index]*100)/stats.totalParticipaciones) + '%' : 'width:0%'}"></div>
+                                            'width:' + ((stats.topPositionsCounts[iterStat.index]*100)/stats.totalParticipaciones) + '%' : 'width:0%'}"></div>
                                             </div>
                                             <div class="text-center mt-2">
-                                                <span class="badge bg-dark"
-                                                      th:text="${(stats != null and stats.totalParticipaciones > 0 and stats.topPositionsCounts != null and stats.topPositionsCounts.size() > iterStat.index) ?
-                                                    ((stats.topPositionsCounts[iterStat.index]*100)/stats.totalParticipaciones) + '%' : '0%'}">0%</span>
+                                    <span class="badge bg-dark"
+                                          th:text="${(stats != null and stats.totalParticipaciones > 0 and stats.topPositionsCounts != null and stats.topPositionsCounts.size() > iterStat.index) ?
+                                            #numbers.formatInteger((stats.topPositionsCounts[iterStat.index]*100)/stats.totalParticipaciones, 0) + '%' : '0%'}">0%</span>
                                             </div>
                                         </div>
                                     </div>
@@ -577,10 +599,12 @@
                             <div class="card-body">
                                 <h5 class="fw-bold mb-3 section-title">💬 Racha & Feedback</h5>
 
-                                <div class="feedback-card" th:classappend="${stats.nivelForma == 2 ? 'border-success' : (stats.nivelForma == 1 ? 'border-warning' : 'border-danger')}">
+                                <div class="feedback-card"
+                                     th:classappend="${stats.nivelForma == 2 ? 'border-success' : (stats.nivelForma == 1 ? 'border-warning' : 'border-danger')}">
                                     <div class="d-flex align-items-start">
                                         <div class="me-3">
-                                            <i class="bi bi-bullseye fs-3" th:classappend="${stats.nivelForma == 2 ? 'text-success' : (stats.nivelForma == 1 ? 'text-warning' : 'text-danger')}"></i>
+                                            <i class="bi bi-bullseye fs-3"
+                                               th:classappend="${stats.nivelForma == 2 ? 'text-success' : (stats.nivelForma == 1 ? 'text-warning' : 'text-danger')}"></i>
                                         </div>
                                         <div class="flex-grow-1">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -624,12 +648,10 @@
                         </div>
                     </div>
 
-                </div>
-            </div>
-            <!-- ===================== FIN PANEL DERECHO ===================== -->
+                </div> <!-- ✅ cierra row g-4 -->
+            </div> <!-- ✅ cierra col-lg-8 -->
 
-        </div>
-    </div>
+
 
     <!-- Guía de ayuda (se mostrará en el modal) -->
     <div id="pageGuideContent" style="display: none;">
@@ -647,7 +669,8 @@
         </ul>
         <p class="small text-muted">¿Problemas con los datos? Contacta al administrador de la liga.</p>
     </div>
-
+        </div>
+    </div>
 </section>
 
 <!-- Data bridge para JS -->

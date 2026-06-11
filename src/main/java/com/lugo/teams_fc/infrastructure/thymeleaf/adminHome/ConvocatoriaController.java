@@ -30,10 +30,7 @@ import com.lugo.teams_fc.domain.repositories.ParticipationPlayerRepository;
 import com.lugo.teams_fc.domain.model.PersonalData;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -446,41 +443,47 @@ public class ConvocatoriaController {
                                     Model model,
                                     RedirectAttributes redirectAttributes) {
 
-        // Validar token
-        var invitacionOpt = invitacionService.validarToken(token);
+        // 1. Buscar la invitación sin restricciones para poder dar mensaje específico
+        Optional<Invitacion> invitacionOpt = invitacionService.findByToken(token);
         if (invitacionOpt.isEmpty()) {
-            redirectAttributes.addFlashAttribute("alertMessage",
-                    "❌ El enlace de invitación no es válido o ha expirado. Solicita uno nuevo al administrador.");
-            redirectAttributes.addFlashAttribute("alertType", "error");
-            return "redirect:/";
+            model.addAttribute("errorMessage", "❌ El enlace de invitación no es válido. Verifica que la URL sea correcta.");
+            return "mail/invitacion-error";
         }
 
         Invitacion invitacion = invitacionOpt.get();
+
+        // 2. Verificar si ya fue usado
+        if (invitacion.isUsado()) {
+            model.addAttribute("errorMessage", "⚠️ Esta invitación ya fue utilizada por otro jugador. Cada enlace es de un solo uso.");
+            return "mail/invitacion-error";
+        }
+
+        // 3. Verificar si expiró
+        if (invitacion.getFechaExpiracion().isBefore(LocalDateTime.now())) {
+            model.addAttribute("errorMessage", "⏰ La invitación ha expirado. El administrador debe generar un nuevo enlace.");
+            return "mail/invitacion-error";
+        }
+
         Long encuentroId = invitacion.getEncuentroId();
 
-        // Verificar que el encuentro existe y está ACTIVO
+        // 4. Verificar que el encuentro existe y está ACTIVO
         Match encuentro = matchRepository.findById(encuentroId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Encuentro no encontrado"));
 
         if (encuentro.getEstado() != EstadoEncuentro.ACTUAL) {
-            redirectAttributes.addFlashAttribute("alertMessage",
-                    "Este encuentro ya no está disponible para confirmar asistencia.");
-            redirectAttributes.addFlashAttribute("alertType", "error");
-            return "redirect:/";
+            model.addAttribute("errorMessage", "📅 El partido ya no está disponible para confirmar asistencia (no está activo).");
+            return "mail/invitacion-error";
         }
 
-        // Verificar cupos disponibles
+        // 5. Verificar cupos disponibles
         long confirmados = participationService.countConfirmadosByEncuentro(encuentroId);
         int totalJugadores = encuentro.getMatchFormat().getPlayersPerTeam() * 2;
-
         if (confirmados >= totalJugadores) {
-            redirectAttributes.addFlashAttribute("alertMessage",
-                    "❌ El encuentro ya está completo. No hay cupos disponibles.");
-            redirectAttributes.addFlashAttribute("alertType", "error");
-            return "redirect:/";
+            model.addAttribute("errorMessage", "❌ El partido ya está completo. No hay cupos disponibles para nuevos invitados.");
+            return "mail/invitacion-error";
         }
 
-        // Mostrar la página de confirmación para invitados
+        // 6. Si todo está bien, mostrar el formulario de registro para invitados
         model.addAttribute("encuentro", encuentro);
         model.addAttribute("encuentroId", encuentroId);
         model.addAttribute("tokenInvitacion", token);
@@ -488,7 +491,7 @@ public class ConvocatoriaController {
         List<PositionDisponibilidadDTO> posiciones = participationService.obtenerPosicionesDisponiblesParaEncuentro(encuentroId);
         model.addAttribute("posicionesDisponibles", posiciones);
 
-        return "mail/invitacion-publica";   // en lugar de "convocatoria/invitacion-publica"
+        return "mail/invitacion-publica";
     }
 
     @PostMapping("/confirmar-invitado-publico")

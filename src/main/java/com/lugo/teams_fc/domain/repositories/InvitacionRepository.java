@@ -9,4 +9,6 @@ public interface InvitacionRepository extends JpaRepository<Invitacion, Long> {
     Optional<Invitacion> findByTokenAndUsadoFalse(String token);
     Optional<Invitacion> findByTokenAndUsadoFalseAndFechaExpiracionAfter(String token, LocalDateTime now);
     long countByEncuentroIdAndUsadoFalse(Long encuentroId);
+    Optional<Invitacion> findByToken(String token);  // ← NUEVO
+
 }

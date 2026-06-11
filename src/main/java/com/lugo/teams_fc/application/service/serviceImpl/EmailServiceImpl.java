@@ -526,8 +526,16 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private void sendHtmlMatchFinishedEmail(String to, String userName, Match match, String resultado) throws MessagingException {
-        String subject = "🏁 Resultados del encuentro - Teams FC";
+        String subject = "🏁 Resultado final - Teams FC";
         String matchUrl = baseUrl.replaceAll("/$", "") + "/web/player/match/" + match.getId();
+
+        // Obtener nombres de equipos (evitar null)
+        String equipoANombre = match.getEquipoA() != null ? match.getEquipoA().getNombre() : "Equipo A";
+        String equipoBNombre = match.getEquipoB() != null ? match.getEquipoB().getNombre() : "Equipo B";
+
+        // Construir el título con los nombres
+        String tituloResultado = equipoANombre + " " + resultado + " " + equipoBNombre;
+
         String content = String.format("""
     <!DOCTYPE html>
     <html>
@@ -566,7 +574,7 @@ public class EmailServiceImpl implements EmailService {
     """,
                 userName,
                 match.getJornada(),
-                resultado,
+                tituloResultado,
                 matchUrl
         );
         sendRawSmtpEmail(to, subject, content);
@@ -619,9 +627,11 @@ public class EmailServiceImpl implements EmailService {
 
     private void sendPlainTextMatchFinishedEmail(String to, String userName, Match match, String resultado) {
         String subject = "🏁 Resultados del encuentro - Teams FC";
+        String equipoANombre = match.getEquipoA() != null ? match.getEquipoA().getNombre() : "Equipo A";
+        String equipoBNombre = match.getEquipoB() != null ? match.getEquipoB().getNombre() : "Equipo B";
         String text = String.format(
-                "Hola %s,\n\nEl encuentro %s ha finalizado con el resultado: %s\n\nPuedes ver las estadísticas completas en la plataforma.\n\n%s",
-                userName, match.getJornada(), resultado, baseUrl + "/web/player/home");
+                "Hola %s,\n\nEl encuentro %s ha finalizado con el resultado: %s %s %s\n\nPuedes ver las estadísticas completas en la plataforma.\n\n%s",
+                userName, match.getJornada(), equipoANombre, resultado, equipoBNombre, baseUrl + "/web/player/home");
         sendPlainTextEmail(to, subject, text);
     }
 
