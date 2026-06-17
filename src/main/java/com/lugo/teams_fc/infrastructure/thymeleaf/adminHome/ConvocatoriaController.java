@@ -541,9 +541,11 @@ public class ConvocatoriaController {
             // 7. Crear participación SIN jugador, usando campos de invitado
             ParticipationPlayer participacion = ParticipationPlayer.builder()
                     .jugador(null)                       // No asociamos ningún Player
-                    .invitadoUsername(username)          // Apodo elegido
-                    .invitadoNombre(username)            // Mismo nombre
-                    .invitadoApellido("Invitado")        // Fijo
+                    .invitadoUsername(username)                           // ← apodo del invitado
+                    .invitadoNombre(referidoPor != null && !referidoPor.isBlank()
+                            ? referidoPor : "Invitado")           // ← lo que escribe en "referidoPor"
+                    .invitadoApellido("Invitado")                         // ← fijo
+
                     .encuentro(encuentro)
                     .posicionDeJuego(posicionEnum)
                     .asistenciaConfirmada(true)

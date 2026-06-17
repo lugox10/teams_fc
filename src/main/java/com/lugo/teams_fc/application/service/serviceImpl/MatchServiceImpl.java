@@ -198,7 +198,7 @@ public class MatchServiceImpl implements MatchService {
     // Listar confirmados del encuentro actual
     // ----------------------------------------------------------------------
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public List<JugadorParaRegistroDTO> listarConfirmadosDelEncuentroActual() {
         Long leagueId = activeLeagueService.getCurrentLeagueId();
         Optional<Match> matchOpt = matchRepo.findByEstadoAndLeagueId(EstadoEncuentro.ACTUAL, leagueId);
@@ -206,11 +206,37 @@ public class MatchServiceImpl implements MatchService {
             return Collections.emptyList();
         }
         Match match = matchOpt.get();
-        List<ParticipationPlayer> confirmados = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
+        List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(match.getId())
                 .stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
                 .toList();
-        return confirmados.stream().map(JugadorParaRegistroMapper::toDto).toList();
+
+        return participaciones.stream()
+                .map(p -> {
+                    JugadorParaRegistroDTO dto = new JugadorParaRegistroDTO();
+
+                    // Datos del jugador (registrado o invitado)
+                    if (p.getJugador() != null) {
+                        dto.setUserName(p.getJugador().getUserName());
+                        dto.setNombreCompleto(p.getJugador().getName() + " " + p.getJugador().getLastName());
+                        dto.setPosicionDeJuego(p.getJugador().getPlayingPosition());
+                    } else {
+                        dto.setUserName(p.getInvitadoUsername());
+                        dto.setNombreCompleto(p.getInvitadoNombre() + " " + p.getInvitadoApellido());
+                        dto.setPosicionDeJuego(p.getPosicionDeJuego()); // la posición que eligió en el partido
+                    }
+
+                    // Datos del equipo
+                    dto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
+                    dto.setEquipoNombre(p.getEquipo() != null ? p.getEquipo().getNombre() : null);
+
+                    // Estadísticas actuales (si ya tienen)
+                    dto.setGoles(p.getGolesMarcados() != null ? p.getGolesMarcados() : 0);
+                    dto.setAsistencias(p.getAsistencias() != null ? p.getAsistencias() : 0);
+
+                    return dto;
+                })
+                .collect(Collectors.toList());
     }
 
     // ----------------------------------------------------------------------
@@ -562,24 +588,35 @@ public class MatchServiceImpl implements MatchService {
     protected void actualizarParticipacionesYStats(Long encuentroId, List<RegistroEstadisticasPorUsernameDTO> estadisticas) {
         if (estadisticas == null) return;
 
+        // Obtener todas las participaciones del encuentro (una sola consulta)
+        List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
+
         for (RegistroEstadisticasPorUsernameDTO stat : estadisticas) {
-            Optional<ParticipationPlayer> optionalParticipation = participationRepo
-                    .findByEncuentroIdAndJugador_UserName(encuentroId, stat.getUserName());
+            String userName = stat.getUserName();
+            if (userName == null || userName.isBlank()) continue;
 
-            if (optionalParticipation.isEmpty()) {
-                // Jugador invitado o sin participación: no se actualizan estadísticas
-                log.warn("Participación no encontrada para el jugador '{}' en el encuentro {}. Se omite.",
-                        stat.getUserName(), encuentroId);
-                continue;   // Salta este jugador y sigue con el siguiente
-            }
+            // Buscar participación por userName (jugador registrado o invitado)
+            ParticipationPlayer p = participaciones.stream()
+                    .filter(part -> {
+                        // Caso 1: Jugador registrado
+                        if (part.getJugador() != null && userName.equalsIgnoreCase(part.getJugador().getUserName())) {
+                            return true;
+                        }
+                        // Caso 2: Invitado (por su apodo)
+                        if (part.isEsInvitado() && userName.equalsIgnoreCase(part.getInvitadoUsername())) {
+                            return true;
+                        }
+                        return false;
+                    })
+                    .findFirst()
+                    .orElse(null);
 
-            ParticipationPlayer p = optionalParticipation.get();
-            // 🛡️ NUEVO: Saltar si el jugador es null (invitado)
-            if (p.getJugador() == null) {
-                log.debug("Participación de invitado (sin jugador) encontrada para '{}'. Se omite actualización de estadísticas.",
-                        stat.getUserName());
+            if (p == null) {
+                log.warn("Participación no encontrada para el jugador/invitado '{}' en el encuentro {}. Se omite.", userName, encuentroId);
                 continue;
             }
+
+            // Calcular diferencias
             int prevGoles = p.getGolesMarcados() == null ? 0 : p.getGolesMarcados();
             int prevAsis = p.getAsistencias() == null ? 0 : p.getAsistencias();
             int newGoles = stat.getGoles() == null ? 0 : stat.getGoles();
@@ -588,15 +625,23 @@ public class MatchServiceImpl implements MatchService {
             int deltaGoles = newGoles - prevGoles;
             int deltaAsis = newAsis - prevAsis;
 
+            // Guardar en participación (siempre, tanto para registrados como invitados)
             p.setGolesMarcados(newGoles);
             p.setAsistencias(newAsis);
             participationRepo.save(p);
 
-            statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(gs -> {
-                gs.setTotalGoles(gs.getTotalGoles() + deltaGoles);
-                gs.setTotalAsistencias(gs.getTotalAsistencias() + deltaAsis);
-                statsRepo.save(gs);
-            });
+            // Solo si es jugador registrado, actualizar PlayerStats
+            if (p.getJugador() != null) {
+                statsRepo.findByJugadorId(p.getJugador().getId()).ifPresent(gs -> {
+                    gs.setTotalGoles(gs.getTotalGoles() + deltaGoles);
+                    gs.setTotalAsistencias(gs.getTotalAsistencias() + deltaAsis);
+                    statsRepo.save(gs);
+                });
+            } else {
+                // Es invitado: solo registramos en log (opcional)
+                log.debug("Estadísticas de invitado actualizadas: {} (goles: {}, asistencias: {})",
+                        userName, newGoles, newAsis);
+            }
         }
     }
 
@@ -636,10 +681,36 @@ public class MatchServiceImpl implements MatchService {
     public List<JugadorParaRegistroDTO> obtenerJugadoresParaRegistro(Long encuentroId) {
         verificarAccesoAEncuentro(encuentroId);
         List<ParticipationPlayer> participaciones = participationRepo.findByEncuentroIdAndCanceladaFalse(encuentroId);
+
         return participaciones.stream()
                 .filter(ParticipationPlayer::isAsistenciaConfirmada)
-                .map(JugadorParaRegistroMapper::toDto)
-                .toList();
+                .map(p -> {
+                    JugadorParaRegistroDTO dto = new JugadorParaRegistroDTO();
+
+                    // Datos del jugador (registrado o invitado)
+                    if (p.getJugador() != null) {
+                        // Jugador registrado
+                        dto.setUserName(p.getJugador().getUserName());
+                        dto.setNombreCompleto(p.getJugador().getName() + " " + p.getJugador().getLastName());
+                        dto.setPosicionDeJuego(p.getJugador().getPlayingPosition());
+                    } else {
+                        // Invitado
+                        dto.setUserName(p.getInvitadoUsername());
+                        dto.setNombreCompleto(p.getInvitadoNombre() + " " + p.getInvitadoApellido());
+                        dto.setPosicionDeJuego(p.getPosicionDeJuego()); // la posición que eligió en el partido
+                    }
+
+                    // Datos del equipo
+                    dto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
+                    dto.setEquipoNombre(p.getEquipo() != null ? p.getEquipo().getNombre() : null);
+
+                    // Estadísticas actuales (si ya tienen)
+                    dto.setGoles(p.getGolesMarcados() != null ? p.getGolesMarcados() : 0);
+                    dto.setAsistencias(p.getAsistencias() != null ? p.getAsistencias() : 0);
+
+                    return dto;
+                })
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -865,12 +936,26 @@ public class MatchServiceImpl implements MatchService {
                 .mapToInt(p -> Optional.ofNullable(p.getAsistencias()).orElse(0))
                 .sum();
 
+        // 🔥 NUEVO: Agrupa goles por usuario (registrado o invitado)
         Map<String, Integer> golesPorUser = parts.stream()
-                .filter(p -> p.getGolesMarcados() != null && p.getGolesMarcados() > 0)
-                .filter(p -> p.getJugador() != null && p.getJugador().getUserName() != null)
+                .filter(p -> {
+                    Integer goles = p.getGolesMarcados();
+                    return goles != null && goles > 0;
+                })
+                .filter(p -> {
+                    // Solo incluir si tiene un identificador válido
+                    if (p.getJugador() != null && p.getJugador().getUserName() != null) return true;
+                    return p.isEsInvitado() && p.getInvitadoUsername() != null;
+                })
                 .collect(Collectors.groupingBy(
-                        p -> p.getJugador().getUserName(),
-                        Collectors.summingInt(ParticipationPlayer::getGolesMarcados)
+                        p -> {
+                            if (p.getJugador() != null) {
+                                return p.getJugador().getUserName();
+                            } else {
+                                return p.getInvitadoUsername();
+                            }
+                        },
+                        Collectors.summingInt(p -> p.getGolesMarcados() == null ? 0 : p.getGolesMarcados())
                 ));
 
         Optional<Map.Entry<String, Integer>> goleadorOpt = golesPorUser.entrySet().stream()
@@ -884,21 +969,42 @@ public class MatchServiceImpl implements MatchService {
             goleadorGoles = goleadorOpt.get().getValue();
             goleadorUser = goleadorKey;
 
+            // Buscar nombre asociado (jugador o invitado)
             goleadorNombre = parts.stream()
-                    .map(ParticipationPlayer::getJugador)
-                    .filter(Objects::nonNull)
-                    .filter(pl -> goleadorKey.equals(pl.getUserName()))
-                    .map(pl -> Optional.ofNullable(pl.getUserName()).filter(s -> !s.isBlank()).orElse(pl.getUserName()))
+                    .filter(p -> {
+                        if (p.getJugador() != null && goleadorKey.equals(p.getJugador().getUserName())) return true;
+                        return p.isEsInvitado() && goleadorKey.equals(p.getInvitadoUsername());
+                    })
+                    .map(p -> {
+                        if (p.getJugador() != null) {
+                            return Optional.ofNullable(p.getJugador().getUserName()).filter(s -> !s.isBlank()).orElse(goleadorKey);
+                        } else {
+                            return Optional.ofNullable(p.getInvitadoUsername()).filter(s -> !s.isBlank()).orElse(goleadorKey);
+                        }
+                    })
                     .findFirst()
                     .orElse(goleadorKey);
         }
 
+        // 🔥 NUEVO: Agrupa asistencias por usuario (registrado o invitado)
         Map<String, Integer> asistPorUser = parts.stream()
-                .filter(p -> p.getAsistencias() != null && p.getAsistencias() > 0)
-                .filter(p -> p.getJugador() != null && p.getJugador().getUserName() != null)
+                .filter(p -> {
+                    Integer asis = p.getAsistencias();
+                    return asis != null && asis > 0;
+                })
+                .filter(p -> {
+                    if (p.getJugador() != null && p.getJugador().getUserName() != null) return true;
+                    return p.isEsInvitado() && p.getInvitadoUsername() != null;
+                })
                 .collect(Collectors.groupingBy(
-                        p -> p.getJugador().getUserName(),
-                        Collectors.summingInt(ParticipationPlayer::getAsistencias)
+                        p -> {
+                            if (p.getJugador() != null) {
+                                return p.getJugador().getUserName();
+                            } else {
+                                return p.getInvitadoUsername();
+                            }
+                        },
+                        Collectors.summingInt(p -> p.getAsistencias() == null ? 0 : p.getAsistencias())
                 ));
 
         Optional<Map.Entry<String, Integer>> asistidorOpt = asistPorUser.entrySet().stream()
@@ -913,10 +1019,17 @@ public class MatchServiceImpl implements MatchService {
             asistidorUser = asistidorKey;
 
             asistidorNombre = parts.stream()
-                    .map(ParticipationPlayer::getJugador)
-                    .filter(Objects::nonNull)
-                    .filter(pl -> asistidorKey.equals(pl.getUserName()))
-                    .map(pl -> Optional.ofNullable(pl.getUserName()).filter(s -> !s.isBlank()).orElse(pl.getUserName()))
+                    .filter(p -> {
+                        if (p.getJugador() != null && asistidorKey.equals(p.getJugador().getUserName())) return true;
+                        return p.isEsInvitado() && asistidorKey.equals(p.getInvitadoUsername());
+                    })
+                    .map(p -> {
+                        if (p.getJugador() != null) {
+                            return Optional.ofNullable(p.getJugador().getUserName()).filter(s -> !s.isBlank()).orElse(asistidorKey);
+                        } else {
+                            return Optional.ofNullable(p.getInvitadoUsername()).filter(s -> !s.isBlank()).orElse(asistidorKey);
+                        }
+                    })
                     .findFirst()
                     .orElse(asistidorKey);
         }

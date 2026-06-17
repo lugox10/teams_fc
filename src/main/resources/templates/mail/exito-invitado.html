@@ -1,31 +1,121 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es"
       th:replace="~{layout :: layout('Invitación confirmada - Teams FC', ~{::section})}">
+<head>
+    <title th:fragment="titulo">Invitación confirmada</title>
+</head>
 <body>
 <section th:fragment="section" class="auth-page">
     <div class="container py-5">
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-7">
                 <div class="card fifa-card home-card border-0 shadow-lg">
+
+                    <!-- HEADER -->
                     <div class="card-header bg-success text-white text-center py-3">
                         <h3 class="mb-0">
                             <i class="bi bi-check-circle-fill me-2"></i>
                             ¡Invitación confirmada!
                         </h3>
                     </div>
-                    <div class="card-body p-4 text-center">
-                        <p>Has sido registrado como <strong>INVITADO</strong> para este partido.</p>
-                        <p>Recuerda llegar 15 minutos antes.</p>
+
+                    <!-- BODY -->
+                    <div class="card-body p-4">
+
+                        <div class="text-center mb-4">
+                            <p class="lead">
+                                Has sido registrado como <strong class="text-success">INVITADO</strong> para este partido.
+                            </p>
+                            <div class="alert alert-warning d-flex align-items-center p-3 mt-3" role="alert" style="background-color: #fff3cd !important; color: #856404 !important; border-left: 4px solid #ffc107;">
+                                <i class="bi bi-clock-history me-3 fs-4"></i>
+                                <div>
+                                    <strong>Recuerda:</strong> Llega <strong>15 minutos antes</strong> para calentar y ubicarte.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 🔔 Recordatorios importantes -->
+                        <div class="conv-details mt-4">
+                            <div class="details-title">
+                                <i class="bi bi-info-circle me-2"></i>Información importante
+                            </div>
+                            <ul class="list-unstyled">
+                                <li class="py-2 border-bottom">
+                                    <i class="bi bi-calendar-check me-2 text-success"></i>
+                                    <strong>Confirmaste tu asistencia</strong> – ¡Te esperamos!
+                                </li>
+                                <li class="py-2 border-bottom">
+                                    <i class="bi bi-x-circle me-2 text-danger"></i>
+                                    <strong>¿No podrás ir?</strong> Por favor, avisa con <strong>al menos 2 horas de antelación</strong> al administrador. Así otro jugador puede ocupar tu lugar.
+                                </li>
+                                <li class="py-2 border-bottom">
+                                    <i class="bi bi-people me-2 text-primary"></i>
+                                    <strong>¿Quieres unirte a la liga?</strong> Si te gusta la experiencia, pide el enlace de registro a tu amigo o al administrador. Así podrás tener tu historial de goles y asistencias.
+                                </li>
+                                <li class="py-2">
+                                    <i class="bi bi-whatsapp me-2 text-success"></i>
+                                    <strong>Contacto:</strong> Cualquier duda, contacta al administrador por WhatsApp o correo.
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- 👋 Mensaje final -->
+                        <div class="text-center mt-4">
+                            <p class="text-muted small">
+                                <i class="bi bi-emoji-smile me-1"></i>
+                                ¡Disfruta el partido y juega limpio!
+                            </p>
+                        </div>
+
+                        <!-- BOTÓN -->
                         <div class="d-grid mt-4">
-                            <a th:href="@{/}" class="fifa-btn fifa-btn-primary">
-                                Ir al inicio
+                            <a th:href="@{/}" class="btn btn-success btn-lg w-100 py-2 fw-bold">
+                                <i class="bi bi-house-door me-2"></i> Ir al inicio
                             </a>
                         </div>
-                    </div>
+
+                        <p class="text-center text-muted small mt-3">
+                            <i class="bi bi-info-circle"></i>
+                            Esta confirmación es de un solo uso. Si tienes dudas, consulta al administrador.
+                        </p>
+
+                    </div><!-- /card-body -->
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+<!-- Estilos adicionales (si el layout no los incluye) -->
+<style>
+    .conv-details {
+        background: rgba(0, 0, 0, 0.03);
+        border-radius: 12px;
+        padding: 16px 18px;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    .details-title {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #2c3e50;
+        margin-bottom: 12px;
+    }
+    .conv-details ul li {
+        font-size: 0.95rem;
+        color: #2c3e50;
+    }
+    .conv-details ul li i {
+        font-size: 1.1rem;
+    }
+    .conv-alert {
+        background-color: rgba(255, 193, 7, 0.1) !important;
+        border: 1px solid #ffc107 !important;
+    }
+    @media (max-width: 576px) {
+        .conv-details ul li {
+            font-size: 0.85rem;
+        }
+    }
+</style>
 </body>
 </html>
