@@ -15,8 +15,12 @@ pipeline {
 
         stage('🔨 Build JAR') {
             steps {
-                sh 'chmod +x gradlew'
-                sh './gradlew clean bootJar -x test --no-daemon'
+                retry(2) {                         // 🔁 Intenta esto hasta 2 veces
+                    timeout(time: 10, unit: 'MINUTES') {  // ⏰ Si pasa de 15 min, cancela
+                        sh 'chmod +x gradlew'
+                        sh './gradlew clean bootJar -x test --no-daemon'
+                    }
+                }
             }
         }
 
