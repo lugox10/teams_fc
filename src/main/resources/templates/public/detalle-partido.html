@@ -86,35 +86,37 @@
                         <ul class="list-group list-group-flush">
                             <li class="list-group-item py-2 px-3"
                                 th:each="jugador : ${detalle.jugadores}"
-                                th:if="${jugador.equipoId == detalle.equipoA.id}">
+                                th:if="${jugador.equipoId == detalle.equipoA.id}"
+                                style="border-bottom: 1px solid #f0f0f0;">
 
-                                <div class="d-flex align-items-center justify-content-between gap-3 w-100 flex-nowrap">
+                                <div class="d-flex align-items-center justify-content-between">
 
-                                    <!-- IZQUIERDA -->
-                                    <div class="d-flex align-items-center gap-2 flex-nowrap min-w-0">
-                                        <strong class="text-dark text-nowrap"
-                                                th:text="${jugador.nombreJugador}">Jugador</strong>
+                                    <!-- IZQUIERDA: nombre + etiqueta -->
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <strong class="text-dark" th:text="${jugador.nombreJugador}">Jugador</strong>
 
-                                        <span class="text-muted small text-nowrap"
-                                              th:if="${jugador.posicionDeJuego != null and !jugador.esInvitado}">
-                                    [<span th:text="${jugador.posicionDeJuego}">DEFENSA</span>]
+                                        <!-- Posición (solo registrados) -->
+                                        <span th:if="${jugador.posicionDeJuego != null and !jugador.esInvitado}"
+                                              class="text-muted small fst-italic">
+                                    · <span th:text="${jugador.posicionDeJuego}">DEFENSA</span>
                                 </span>
 
-                                        <span th:if="${jugador.esInvitado}" class="text-secondary small text-nowrap">
-                                    🎟️ invitado
+                                        <!-- Invitado (solo texto) -->
+                                        <span th:if="${jugador.esInvitado}"
+                                              class="text-muted small">
+                                    · 🎟️ invitado
                                 </span>
                                     </div>
 
-                                    <!-- DERECHA -->
-                                    <div class="d-flex align-items-center gap-3 flex-nowrap ms-auto text-nowrap">
+                                    <!-- DERECHA: goles + asistencias con etiquetas -->
+                                    <div class="d-flex align-items-center gap-3 text-nowrap">
                                 <span th:if="${jugador.golesMarcados != null and jugador.golesMarcados > 0}"
-                                      class="d-inline-flex align-items-center gap-1 text-success small fw-semibold">
-                                    ⚽ <span>Gol:</span> <strong th:text="${jugador.golesMarcados}">0</strong>
+                                      class="text-success fw-semibold">
+                                    ⚽ Gol: <span th:text="${jugador.golesMarcados}">0</span>
                                 </span>
-
                                         <span th:if="${jugador.asistencias != null and jugador.asistencias > 0}"
-                                              class="d-inline-flex align-items-center gap-1 text-info small fw-semibold">
-                                    🎯 <span>Asist:</span> <strong th:text="${jugador.asistencias}">0</strong>
+                                              class="text-primary fw-semibold">
+                                    🎯 Asist: <span th:text="${jugador.asistencias}">0</span>
                                 </span>
                                     </div>
                                 </div>
@@ -151,35 +153,37 @@
                         <ul class="list-group list-group-flush">
                             <li class="list-group-item py-2 px-3"
                                 th:each="jugador : ${detalle.jugadores}"
-                                th:if="${jugador.equipoId == detalle.equipoB.id}">
+                                th:if="${jugador.equipoId == detalle.equipoB.id}"
+                                style="border-bottom: 1px solid #f0f0f0;">
 
-                                <div class="d-flex align-items-center justify-content-between gap-3 w-100 flex-nowrap">
+                                <div class="d-flex align-items-center justify-content-between">
 
-                                    <!-- IZQUIERDA -->
-                                    <div class="d-flex align-items-center gap-2 flex-nowrap min-w-0">
-                                        <strong class="text-dark text-nowrap"
-                                                th:text="${jugador.nombreJugador}">Jugador</strong>
+                                    <!-- IZQUIERDA: nombre + etiqueta -->
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <strong class="text-dark" th:text="${jugador.nombreJugador}">Jugador</strong>
 
-                                        <span class="text-muted small text-nowrap"
-                                              th:if="${jugador.posicionDeJuego != null and !jugador.esInvitado}">
-                                    [<span th:text="${jugador.posicionDeJuego}">DEFENSA</span>]
+                                        <!-- Posición (solo registrados) -->
+                                        <span th:if="${jugador.posicionDeJuego != null and !jugador.esInvitado}"
+                                              class="text-muted small fst-italic">
+                                    · <span th:text="${jugador.posicionDeJuego}">DEFENSA</span>
                                 </span>
 
-                                        <span th:if="${jugador.esInvitado}" class="text-secondary small text-nowrap">
-                                    🎟️ invitado
+                                        <!-- Invitado (solo texto) -->
+                                        <span th:if="${jugador.esInvitado}"
+                                              class="text-muted small">
+                                    · 🎟️ invitado
                                 </span>
                                     </div>
 
-                                    <!-- DERECHA -->
-                                    <div class="d-flex align-items-center gap-3 flex-nowrap ms-auto text-nowrap">
+                                    <!-- DERECHA: goles + asistencias con etiquetas -->
+                                    <div class="d-flex align-items-center gap-3 text-nowrap">
                                 <span th:if="${jugador.golesMarcados != null and jugador.golesMarcados > 0}"
-                                      class="d-inline-flex align-items-center gap-1 text-success small fw-semibold">
-                                    ⚽ <span>Gol:</span> <strong th:text="${jugador.golesMarcados}">0</strong>
+                                      class="text-success fw-semibold">
+                                    ⚽ Gol: <span th:text="${jugador.golesMarcados}">0</span>
                                 </span>
-
                                         <span th:if="${jugador.asistencias != null and jugador.asistencias > 0}"
-                                              class="d-inline-flex align-items-center gap-1 text-info small fw-semibold">
-                                    🎯 <span>Asist:</span> <strong th:text="${jugador.asistencias}">0</strong>
+                                              class="text-primary fw-semibold">
+                                    🎯 Asist: <span th:text="${jugador.asistencias}">0</span>
                                 </span>
                                     </div>
                                 </div>
