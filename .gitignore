@@ -39,3 +39,4 @@ out/
 .env
 application-secret.properties
 application-dev.properties
+.vscode/
