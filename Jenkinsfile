@@ -31,6 +31,105 @@ pipeline {
             }
         }
 
+        stage('🧪 E2E Smoke') {
+            steps {
+                script {
+                    def e2eSuffix = (env.BUILD_TAG ?: "build-${env.BUILD_NUMBER}").toLowerCase().replaceAll('[^a-z0-9_.-]', '-')
+                    def e2eNetwork = "teamsfc-e2e-net-${e2eSuffix}"
+                    def e2eDb = "teamsfc-e2e-db-${e2eSuffix}"
+                    def e2eApp = "teamsfc-e2e-app-${e2eSuffix}"
+                    def e2ePlaywright = "teamsfc-e2e-playwright-${e2eSuffix}"
+                    def e2eEnvFile = "${env.APP_DIR}/.env"
+                    def requiredEnv = [
+                        'MYSQL_ROOT_PASSWORD',
+                        'JWT_SECRET',
+                        'APP_BASE_URL',
+                        'EPAYCO_PUBLIC_KEY',
+                        'EPAYCO_PRIVATE_KEY',
+                        'EPAYCO_API_URL',
+                        'SPRING_MAIL_HOST',
+                        'SPRING_MAIL_PORT',
+                        'SPRING_MAIL_USERNAME',
+                        'SPRING_MAIL_PASSWORD'
+                    ]
+                    def envSourceArgs
+
+                    try {
+                        def hasEnvFile = sh(
+                            script: "test -f '${e2eEnvFile}' && echo yes || echo no",
+                            returnStdout: true
+                        ).trim() == 'yes'
+
+                        if (hasEnvFile) {
+                            envSourceArgs = "--env-file '${e2eEnvFile}'"
+                        } else {
+                            def missingEnv = requiredEnv.findAll { !env[it] }
+                            if (!missingEnv.isEmpty()) {
+                                error("No existe ${e2eEnvFile} y faltan variables de entorno para E2E: ${missingEnv.join(', ')}")
+                            }
+                            envSourceArgs = requiredEnv.collect { "-e ${it}" }.join(' ')
+                        }
+
+                        sh "docker network create '${e2eNetwork}'"
+
+                        sh """docker run -d \
+                            --name '${e2eDb}' \
+                            --network '${e2eNetwork}' \
+                            --network-alias mariadb \
+                            ${envSourceArgs} \
+                            -e MYSQL_DATABASE=teams_fc2 \
+                            mariadb:10.11"""
+
+                        timeout(time: 90, unit: 'SECONDS') {
+                            sh """until docker exec '${e2eDb}' mariadb-admin ping --silent >/dev/null 2>&1; do
+                                sleep 3
+                            done"""
+                        }
+
+                        sh """docker run -d \
+                            --name '${e2eApp}' \
+                            --network '${e2eNetwork}' \
+                            -p 127.0.0.1::8080 \
+                            ${envSourceArgs} \
+                            -e SPRING_PROFILES_ACTIVE=prod \
+                            -e SPRING_DATASOURCE_URL='jdbc:mariadb://mariadb:3306/teams_fc2' \
+                            -e SPRING_DATASOURCE_USERNAME=root \
+                            -e APP_BASE_URL='http://${e2eApp}:8080' \
+                            --entrypoint /bin/sh \
+                            '${env.DOCKER_IMAGE}:${env.DOCKER_TAG}' \
+                            -c 'export SPRING_DATASOURCE_PASSWORD="\$MYSQL_ROOT_PASSWORD"; exec /entrypoint.sh'"""
+
+                        def e2ePort = sh(
+                            script: "docker port '${e2eApp}' 8080/tcp | head -n1 | cut -d: -f2",
+                            returnStdout: true
+                        ).trim()
+
+                        timeout(time: 120, unit: 'SECONDS') {
+                            sh """until curl -fsS --max-time 5 -o /dev/null 'http://127.0.0.1:${e2ePort}/health' 2>/dev/null; do
+                                sleep 5
+                            done"""
+                        }
+
+                        sh """docker run --rm \
+                            --name '${e2ePlaywright}' \
+                            --network '${e2eNetwork}' \
+                            -v '${env.WORKSPACE}/e2e:/e2e' \
+                            -w /e2e \
+                            -e BASE_URL='http://${e2eApp}:8080' \
+                            mcr.microsoft.com/playwright:v1.66.1-noble \
+                            bash -lc 'npm ci && npm run test:smoke'"""
+                    } finally {
+                        sh """
+                            docker rm -f '${e2ePlaywright}' >/dev/null 2>&1 || true
+                            docker rm -f '${e2eApp}' >/dev/null 2>&1 || true
+                            docker rm -f '${e2eDb}' >/dev/null 2>&1 || true
+                            docker network rm '${e2eNetwork}' >/dev/null 2>&1 || true
+                        """
+                    }
+                }
+            }
+        }
+
         stage('🚀 Deploy to Production') {
             steps {
                 script {
