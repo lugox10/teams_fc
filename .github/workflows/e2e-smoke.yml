@@ -1,0 +1,237 @@
+name: E2E + K6 Smoke
+
+on:
+  pull_request:
+    branches:
+      - lugotfcx
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-smoke:
+    name: e2e-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build application JAR
+        run: ./gradlew bootJar -x test --no-daemon
+
+      - name: Build local Docker image
+        run: docker build -t andrexluqo/teams-fc:latest .
+
+      - name: Write .env from GitHub secrets
+        shell: bash
+        run: |
+          cat > .env <<'EOF'
+          MYSQL_ROOT_PASSWORD=${{ secrets.MYSQL_ROOT_PASSWORD }}
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          APP_BASE_URL=${{ secrets.APP_BASE_URL }}
+          EPAYCO_PUBLIC_KEY=${{ secrets.EPAYCO_PUBLIC_KEY }}
+          EPAYCO_PRIVATE_KEY=${{ secrets.EPAYCO_PRIVATE_KEY }}
+          EPAYCO_API_URL=${{ secrets.EPAYCO_API_URL }}
+          SPRING_MAIL_HOST=${{ secrets.SPRING_MAIL_HOST }}
+          SPRING_MAIL_PORT=${{ secrets.SPRING_MAIL_PORT }}
+          SPRING_MAIL_USERNAME=${{ secrets.SPRING_MAIL_USERNAME }}
+          SPRING_MAIL_PASSWORD=${{ secrets.SPRING_MAIL_PASSWORD }}
+          EOF
+
+      - name: Start MariaDB
+        run: docker compose up -d mariadb
+
+      - name: Wait for MariaDB
+        shell: bash
+        run: |
+          for attempt in $(seq 1 18); do
+            if docker exec teamsfc-db mariadb-admin ping --silent >/dev/null 2>&1; then
+              echo "MariaDB is ready"
+              exit 0
+            fi
+            echo "Waiting for MariaDB... ($attempt/18)"
+            sleep 5
+          done
+          echo "MariaDB did not become ready within 90 seconds"
+          docker logs teamsfc-db --tail=200 || true
+          exit 1
+
+      - name: Start application
+        run: docker compose up -d app
+
+      - name: Wait for application health
+        shell: bash
+        run: |
+          for attempt in $(seq 1 24); do
+            if curl -fsS --max-time 5 -o /dev/null http://localhost:8080/health 2>/dev/null; then
+              echo "Application is healthy"
+              exit 0
+            fi
+            echo "Waiting for application... ($attempt/24)"
+            sleep 5
+          done
+          echo "Application did not become healthy within 120 seconds"
+          docker compose logs app --tail=200 || true
+          exit 1
+
+      - name: Install E2E dependencies
+        working-directory: e2e
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright smoke tests
+        working-directory: e2e
+        env:
+          BASE_URL: http://localhost:8080
+        run: npm run test:smoke
+
+      - name: Clean up Docker Compose
+        if: always()
+        shell: bash
+        run: |
+          if [ -f .env ]; then
+            docker compose down -v --remove-orphans || true
+          fi
+
+      - name: Upload Playwright artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  k6-smoke:
+    name: k6-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build application JAR
+        run: ./gradlew bootJar -x test --no-daemon
+
+      - name: Build local Docker image
+        run: docker build -t andrexluqo/teams-fc:latest .
+
+      - name: Write .env from GitHub secrets
+        shell: bash
+        run: |
+          cat > .env <<'EOF'
+          MYSQL_ROOT_PASSWORD=${{ secrets.MYSQL_ROOT_PASSWORD }}
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          APP_BASE_URL=${{ secrets.APP_BASE_URL }}
+          EPAYCO_PUBLIC_KEY=${{ secrets.EPAYCO_PUBLIC_KEY }}
+          EPAYCO_PRIVATE_KEY=${{ secrets.EPAYCO_PRIVATE_KEY }}
+          EPAYCO_API_URL=${{ secrets.EPAYCO_API_URL }}
+          SPRING_MAIL_HOST=${{ secrets.SPRING_MAIL_HOST }}
+          SPRING_MAIL_PORT=${{ secrets.SPRING_MAIL_PORT }}
+          SPRING_MAIL_USERNAME=${{ secrets.SPRING_MAIL_USERNAME }}
+          SPRING_MAIL_PASSWORD=${{ secrets.SPRING_MAIL_PASSWORD }}
+          EOF
+
+      - name: Start MariaDB
+        run: docker compose up -d mariadb
+
+      - name: Wait for MariaDB
+        shell: bash
+        run: |
+          for attempt in $(seq 1 18); do
+            if docker exec teamsfc-db mariadb-admin ping --silent >/dev/null 2>&1; then
+              echo "MariaDB is ready"
+              exit 0
+            fi
+            echo "Waiting for MariaDB... ($attempt/18)"
+            sleep 5
+          done
+          echo "MariaDB did not become ready within 90 seconds"
+          docker logs teamsfc-db --tail=200 || true
+          exit 1
+
+      - name: Start application
+        run: docker compose up -d app
+
+      - name: Wait for application health
+        shell: bash
+        run: |
+          for attempt in $(seq 1 24); do
+            if curl -fsS --max-time 5 -o /dev/null http://localhost:8080/health 2>/dev/null; then
+              echo "Application is healthy"
+              exit 0
+            fi
+            echo "Waiting for application... ($attempt/24)"
+            sleep 5
+          done
+          echo "Application did not become healthy within 120 seconds"
+          docker compose logs app --tail=200 || true
+          exit 1
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '2.2.0'
+
+      - name: Run K6 smoke
+        run: k6 run --summary-export=k6-summary.json -e BASE_URL=http://localhost:8080 performance/smoke/health.js
+
+      - name: Clean up Docker Compose
+        if: always()
+        shell: bash
+        run: |
+          if [ -f .env ]; then
+            docker compose down -v --remove-orphans || true
+          fi
+
+      - name: Upload K6 summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-smoke-summary
+          path: k6-summary.json
+          retention-days: 7
+          if-no-files-found: ignore
