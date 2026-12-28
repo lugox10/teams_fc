@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 60, unit: 'MINUTES')
+    }
+
     environment {
         DOCKER_IMAGE   = 'andrexluqo/teams-fc'
         DOCKER_TAG     = "${env.BUILD_NUMBER}"
