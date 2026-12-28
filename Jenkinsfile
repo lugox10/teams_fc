@@ -53,6 +53,9 @@ pipeline {
                         'SPRING_MAIL_PASSWORD'
                     ]
                     def envSourceArgs
+                    def dbEnvArgs
+                    def e2eDbEnvFile = "${env.WORKSPACE}/.e2e-db.env"
+                    def e2eFailed = false
 
                     try {
                         def hasEnvFile = sh(
@@ -61,13 +64,21 @@ pipeline {
                         ).trim() == 'yes'
 
                         if (hasEnvFile) {
+                            sh """
+                                umask 077
+                                rm -f '${e2eDbEnvFile}'
+                                grep -m1 '^MYSQL_ROOT_PASSWORD=' '${e2eEnvFile}' > '${e2eDbEnvFile}'
+                                test -s '${e2eDbEnvFile}'
+                            """
                             envSourceArgs = "--env-file '${e2eEnvFile}'"
+                            dbEnvArgs = "--env-file '${e2eDbEnvFile}'"
                         } else {
                             def missingEnv = requiredEnv.findAll { !env[it] }
                             if (!missingEnv.isEmpty()) {
                                 error("No existe ${e2eEnvFile} y faltan variables de entorno para E2E: ${missingEnv.join(', ')}")
                             }
                             envSourceArgs = requiredEnv.collect { "-e ${it}" }.join(' ')
+                            dbEnvArgs = "-e MYSQL_ROOT_PASSWORD"
                         }
 
                         sh "docker network create '${e2eNetwork}'"
@@ -76,7 +87,7 @@ pipeline {
                             --name '${e2eDb}' \
                             --network '${e2eNetwork}' \
                             --network-alias mariadb \
-                            ${envSourceArgs} \
+                            ${dbEnvArgs} \
                             -e MYSQL_DATABASE=teams_fc2 \
                             mariadb:10.11"""
 
@@ -104,26 +115,44 @@ pipeline {
                             returnStdout: true
                         ).trim()
 
+                        if (!(e2ePort ==~ /\d+/)) {
+                            error("No se pudo obtener un puerto host válido para E2E: '${e2ePort}'")
+                        }
+
                         timeout(time: 120, unit: 'SECONDS') {
                             sh """until curl -fsS --max-time 5 -o /dev/null 'http://127.0.0.1:${e2ePort}/health' 2>/dev/null; do
                                 sleep 5
                             done"""
                         }
 
-                        sh """docker run --rm \
-                            --name '${e2ePlaywright}' \
-                            --network '${e2eNetwork}' \
-                            -v '${env.WORKSPACE}/e2e:/e2e' \
-                            -w /e2e \
-                            -e BASE_URL='http://${e2eApp}:8080' \
-                            mcr.microsoft.com/playwright:v1.66.1-noble \
-                            bash -lc 'npm ci && npm run test:smoke'"""
+                        timeout(time: 10, unit: 'MINUTES') {
+                            sh """docker run --rm \
+                                --name '${e2ePlaywright}' \
+                                --network '${e2eNetwork}' \
+                                -v '${env.WORKSPACE}/e2e:/e2e' \
+                                -w /e2e \
+                                -e BASE_URL='http://${e2eApp}:8080' \
+                                mcr.microsoft.com/playwright:v1.66.1-noble \
+                                bash -lc 'npm ci && npm run test:smoke'"""
+                        }
+                    } catch (Throwable err) {
+                        e2eFailed = true
+                        throw err
                     } finally {
+                        if (e2eFailed) {
+                            sh """
+                                echo '--- E2E app logs (tail 100) ---'
+                                docker logs '${e2eApp}' --tail 100 || true
+                                echo '--- E2E DB logs (tail 100) ---'
+                                docker logs '${e2eDb}' --tail 100 || true
+                            """
+                        }
                         sh """
                             docker rm -f '${e2ePlaywright}' >/dev/null 2>&1 || true
                             docker rm -f '${e2eApp}' >/dev/null 2>&1 || true
                             docker rm -f '${e2eDb}' >/dev/null 2>&1 || true
                             docker network rm '${e2eNetwork}' >/dev/null 2>&1 || true
+                            rm -f '${e2eDbEnvFile}' || true
                         """
                     }
                 }

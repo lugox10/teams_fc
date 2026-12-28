@@ -50,14 +50,5 @@ e2e/.env
 e2e/.env.*
 !e2e/.env.example
 
-# E2E artifacts
-e2e/node_modules/
-e2e/playwright-report/
-e2e/test-results/
-e2e/fixtures/auth-states/
-e2e/.env
-e2e/.env.*
-!e2e/.env.example
-
 # Choreo local para codegen (desechable)
 scratch/
