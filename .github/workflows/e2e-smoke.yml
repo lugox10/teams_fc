@@ -6,6 +6,10 @@ on:
       - lugotfcx
   workflow_dispatch:
 
+concurrency:
+  group: e2e-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
