@@ -96,7 +96,7 @@ pipeline {
                             -e MYSQL_DATABASE=teams_fc2 \
                             mariadb:10.11"""
 
-                        timeout(time: 90, unit: 'SECONDS') {
+                        timeout(time: 120, unit: 'SECONDS') {
                             sh """until docker exec '${e2eDb}' mariadb-admin ping --silent >/dev/null 2>&1; do
                                 sleep 3
                             done"""
@@ -124,7 +124,7 @@ pipeline {
                             error("No se pudo obtener un puerto host válido para E2E: '${e2ePort}'")
                         }
 
-                        timeout(time: 120, unit: 'SECONDS') {
+                        timeout(time: 240, unit: 'SECONDS') {
                             sh """until curl -fsS --max-time 5 -o /dev/null 'http://127.0.0.1:${e2ePort}/health' 2>/dev/null; do
                                 sleep 5
                             done"""
