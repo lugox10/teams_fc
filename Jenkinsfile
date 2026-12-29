@@ -105,6 +105,7 @@ pipeline {
                         sh """docker run -d \
                             --name '${e2eApp}' \
                             --network '${e2eNetwork}' \
+                            -p 127.0.0.1::8080 \
                             ${envSourceArgs} \
                             -e SPRING_PROFILES_ACTIVE=prod \
                             -e SPRING_DATASOURCE_URL='jdbc:mariadb://mariadb:3306/teams_fc2' \
@@ -120,11 +121,22 @@ pipeline {
                             done"""
                         }
 
+                        def e2ePort = sh(
+                            script: "docker port '${e2eApp}' 8080/tcp | head -n1 | cut -d: -f2",
+                            returnStdout: true
+                        ).trim()
+
+                        if (!(e2ePort ==~ /\d+/)) {
+                            error("No se pudo obtener un puerto host válido para E2E: '${e2ePort}'")
+                        }
+
                         timeout(time: 10, unit: 'MINUTES') {
+                            // SecurityInterceptor solo permite Host localhost/127.0.0.1:
+                            // Playwright comparte la red del host y usa el puerto loopback publicado.
                             sh """docker create --name '${e2ePlaywright}' \
-                                --network '${e2eNetwork}' \
+                                --network host \
                                 -w /e2e \
-                                -e BASE_URL='http://${e2eApp}:8080' \
+                                -e BASE_URL='http://127.0.0.1:${e2ePort}' \
                                 mcr.microsoft.com/playwright:v1.66.1-noble \
                                 bash -lc 'npm ci && npm run test:smoke'
                             docker cp '${env.WORKSPACE}/e2e/.' '${e2ePlaywright}:/e2e'
