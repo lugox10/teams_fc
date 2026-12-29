@@ -121,14 +121,15 @@ pipeline {
                         }
 
                         timeout(time: 10, unit: 'MINUTES') {
-                            sh """docker run --rm \
-                                --name '${e2ePlaywright}' \
+                            sh """docker create --name '${e2ePlaywright}' \
                                 --network '${e2eNetwork}' \
-                                -v '${env.WORKSPACE}/e2e:/e2e' \
                                 -w /e2e \
                                 -e BASE_URL='http://${e2eApp}:8080' \
                                 mcr.microsoft.com/playwright:v1.66.1-noble \
-                                bash -lc 'npm ci && npm run test:smoke'"""
+                                bash -lc 'npm ci && npm run test:smoke'
+                            docker cp '${env.WORKSPACE}/e2e/.' '${e2ePlaywright}:/e2e'
+                            docker start -a '${e2ePlaywright}'
+                            docker inspect --format '{{.State.ExitCode}}' '${e2ePlaywright}' | grep -qx '0'"""
                         }
                     } catch (Throwable err) {
                         e2eFailed = true
