@@ -11,7 +11,7 @@ pipeline {
         DOCKER_TAG     = "${env.BUILD_NUMBER}"
         APP_DIR        = '/opt/teams_fc'
         HEALTH_URL     = 'http://localhost:8080/health'
-        HEALTH_TIMEOUT = '90'
+        HEALTH_TIMEOUT = '240'
         COMPOSE        = '/usr/local/bin/docker-compose'
         APP_SERVICE    = 'app'
     }
@@ -203,58 +203,59 @@ pipeline {
                     def healthy = false
 
                     for (int i = 0; i < maxRetries; i++) {
-
-                        def httpCode = sh(
-                            script: "curl -L -s -o /dev/null -w '%{http_code}' ${HEALTH_URL} --connect-timeout 3",
+                        def healthBody = sh(
+                            script: "curl -fsS --max-time 5 ${HEALTH_URL} 2>/dev/null || true",
                             returnStdout: true
                         ).trim()
 
-                        // 🔥 Validación real
-                        if (httpCode == '200') {
-                            echo "✅ HTTP OK"
-
-                            // 🔥 Validación PRO: logs de Spring Boot
-                            def logsOk = sh(
-                                script: "docker logs teamsfc-app 2>&1 | grep 'Started' | wc -l",
-                                returnStdout: true
-                            ).trim()
-
-                            if (logsOk != '0') {
-                                healthy = true
-                                echo "🔥 App completamente levantada"
-                                break
-                            }
+                        // /health devuelve 200 + body OK; no dependemos del idioma de los logs.
+                        if (healthBody == 'OK') {
+                            healthy = true
+                            echo "🔥 App completamente levantada (health=OK)"
+                            break
                         }
 
-                        echo "⏳ Intento ${(i+1)} - HTTP ${httpCode}"
+                        echo "⏳ Intento ${(i+1)} - health: ${healthBody ?: 'sin respuesta'}"
                         sleep 5
+                    }
+
+                    if (healthy) {
+                        def runningImage = sh(
+                            script: "docker inspect teamsfc-app --format '{{.Config.Image}}'",
+                            returnStdout: true
+                        ).trim()
+
+                        if (runningImage != "${DOCKER_IMAGE}:${DOCKER_TAG}") {
+                            error("❌ La imagen en ejecución no coincide con la desplegada: ${runningImage} (esperada ${DOCKER_IMAGE}:${DOCKER_TAG})")
+                        }
                     }
 
                     // 🔁 Rollback real
                     if (!healthy) {
                         echo "❌ Falló deploy, iniciando rollback..."
 
-                        if (previousTag) {
-                            sh """
-                                cd ${APP_DIR}
-                                APP_IMAGE_TAG=${previousTag} ${COMPOSE} up -d --no-deps --force-recreate ${APP_SERVICE}
-                            """
-
-                            sleep 5
-
-                            def rollbackCode = sh(
-                                script: "curl -L -s -o /dev/null -w '%{http_code}' ${HEALTH_URL}",
-                                returnStdout: true
-                            ).trim()
-
-                            if (rollbackCode != '200') {
-                                error("💀 Rollback falló también (HTTP ${rollbackCode})")
-                            }
-
-                            echo "✅ Rollback exitoso"
-                        } else {
+                        if (!previousTag) {
                             error("❌ No hay versión previa para rollback")
                         }
+
+                        sh """
+                            cd ${APP_DIR}
+                            APP_IMAGE_TAG=${previousTag} ${COMPOSE} up -d --no-deps --force-recreate ${APP_SERVICE}
+                        """
+
+                        sleep 5
+
+                        def rollbackHealth = sh(
+                            script: "curl -fsS --max-time 5 ${HEALTH_URL} 2>/dev/null || true",
+                            returnStdout: true
+                        ).trim()
+
+                        if (rollbackHealth != 'OK') {
+                            error("💀 Rollback falló también (health: '${rollbackHealth ?: 'sin respuesta'}')")
+                        }
+
+                        echo "✅ Rollback exitoso"
+                        error("❌ Deploy de versión ${DOCKER_TAG} falló; se restauró la versión ${previousTag}")
                     }
 
                     // Limpieza
