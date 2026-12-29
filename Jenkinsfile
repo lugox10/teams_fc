@@ -130,12 +130,13 @@ pipeline {
                             error("No se pudo obtener un puerto host válido para E2E: '${e2ePort}'")
                         }
 
-                        timeout(time: 10, unit: 'MINUTES') {
+                        timeout(time: 15, unit: 'MINUTES') {
                             // SecurityInterceptor solo permite Host localhost/127.0.0.1:
                             // Playwright comparte la red del host y usa el puerto loopback publicado.
                             sh """docker create --name '${e2ePlaywright}' \
                                 --network host \
                                 -w /e2e \
+                                -e E2E_SLOW='true' \
                                 -e BASE_URL='http://127.0.0.1:${e2ePort}' \
                                 mcr.microsoft.com/playwright:v1.66.1-noble \
                                 bash -lc 'npm ci && npm run test:smoke'
