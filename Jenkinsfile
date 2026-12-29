@@ -105,7 +105,6 @@ pipeline {
                         sh """docker run -d \
                             --name '${e2eApp}' \
                             --network '${e2eNetwork}' \
-                            -p 127.0.0.1::8080 \
                             ${envSourceArgs} \
                             -e SPRING_PROFILES_ACTIVE=prod \
                             -e SPRING_DATASOURCE_URL='jdbc:mariadb://mariadb:3306/teams_fc2' \
@@ -115,17 +114,8 @@ pipeline {
                             '${env.DOCKER_IMAGE}:${env.DOCKER_TAG}' \
                             -c 'export SPRING_DATASOURCE_PASSWORD="\$MYSQL_ROOT_PASSWORD"; exec /entrypoint.sh'"""
 
-                        def e2ePort = sh(
-                            script: "docker port '${e2eApp}' 8080/tcp | head -n1 | cut -d: -f2",
-                            returnStdout: true
-                        ).trim()
-
-                        if (!(e2ePort ==~ /\d+/)) {
-                            error("No se pudo obtener un puerto host válido para E2E: '${e2ePort}'")
-                        }
-
                         timeout(time: 240, unit: 'SECONDS') {
-                            sh """until curl -fsS --max-time 5 -o /dev/null 'http://127.0.0.1:${e2ePort}/health' 2>/dev/null; do
+                            sh """until docker exec '${e2eApp}' wget -q -O- http://localhost:8080/health >/dev/null 2>&1; do
                                 sleep 5
                             done"""
                         }
