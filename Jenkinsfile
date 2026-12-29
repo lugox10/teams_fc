@@ -204,7 +204,7 @@ pipeline {
 
                     for (int i = 0; i < maxRetries; i++) {
                         def healthBody = sh(
-                            script: "curl -fsS --max-time 5 ${HEALTH_URL} 2>/dev/null || true",
+                                script: "docker exec teamsfc-app wget -T 5 -q -O- http://localhost:8080/health 2>/dev/null || true",
                             returnStdout: true
                         ).trim()
 
@@ -246,7 +246,7 @@ pipeline {
                         sleep 5
 
                         def rollbackHealth = sh(
-                            script: "curl -fsS --max-time 5 ${HEALTH_URL} 2>/dev/null || true",
+                            script: "docker exec teamsfc-app wget -T 5 -q -O- http://localhost:8080/health 2>/dev/null || true",
                             returnStdout: true
                         ).trim()
 
