@@ -156,6 +156,11 @@ pipeline {
                             """
                         }
                         sh """
+                            docker cp '${e2ePlaywright}:/e2e/test-results' '${env.WORKSPACE}/e2e/' >/dev/null 2>&1 || true
+                            docker cp '${e2ePlaywright}:/e2e/playwright-report' '${env.WORKSPACE}/e2e/' >/dev/null 2>&1 || true
+                        """
+                        archiveArtifacts artifacts: 'e2e/playwright-report/**,e2e/test-results/**', allowEmptyArchive: true
+                        sh """
                             docker rm -f '${e2ePlaywright}' >/dev/null 2>&1 || true
                             docker rm -f '${e2eApp}' >/dev/null 2>&1 || true
                             docker rm -f '${e2eDb}' >/dev/null 2>&1 || true
