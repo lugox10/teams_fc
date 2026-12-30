@@ -110,7 +110,7 @@ jobs:
         working-directory: e2e
         env:
           BASE_URL: http://localhost:8080
-        run: npm run test:smoke
+        run: npm test
 
       - name: Clean up Docker Compose
         if: always()

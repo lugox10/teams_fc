@@ -139,7 +139,7 @@ pipeline {
                                 -e E2E_SLOW='true' \
                                 -e BASE_URL='http://127.0.0.1:${e2ePort}' \
                                 mcr.microsoft.com/playwright:v1.66.1-noble \
-                                bash -lc 'npm ci && npm run test:smoke'
+                                bash -lc 'npm ci && npm test'
                             docker cp '${env.WORKSPACE}/e2e/.' '${e2ePlaywright}:/e2e'
                             docker start -a '${e2ePlaywright}'
                             docker inspect --format '{{.State.ExitCode}}' '${e2ePlaywright}' | grep -qx '0'"""
